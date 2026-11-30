@@ -528,6 +528,7 @@ class Recorder:
                             for s in lab['text']]
                 _, lh, ld = r.get_text_width_height_descent('lp', fp, ismath=False)
                 lab['lp'] = [_r(lh, 3), _r(ld, 3)]
+                lab['gx'] = [_glyph_x(r, fp, s) for s in lab['text']]
         # texts placed on the map with ax.text()
         for op in self.ops:
             if op['t'] == 'text':
@@ -643,6 +644,19 @@ class Recorder:
         return gzip.compress(raw, GZIP_LEVEL, mtime=0)
 
 
+def _glyph_x(r, prop, s):
+    """Pen x of every character of s (px from the line's origin), exactly where Agg puts the glyphs: matplotlib's
+    hinted advances + kerning (they differ from a browser's by ~1%, which adds up along a title)."""
+    try:
+        from matplotlib.backends.backend_agg import get_hinting_flag
+        font = r._prepare_font(prop)
+        xs = font.set_text(s, 0.0, flags=get_hinting_flag())
+        xs = np.asarray(xs, dtype=float).reshape(-1, 2)[:, 0] / 64.0
+        return [round(float(v), 2) for v in xs] if len(xs) == len(s) else None
+    except Exception:
+        return None
+
+
 def _text_prim(t, r, P):
     """A Text artist as drawn: each line's text and baseline-left position in PNG pixels."""
     try:
@@ -655,13 +669,13 @@ def _text_prim(t, r, P):
     lines = []
     for item in info:
         if len(item) == 3:
-            line, _, (x, y) = item
+            line, wad, (x, y) = item          # matplotlib >= 3.11: (line, (width, ascent, descent), (x, y))
         else:
-            line, _, x, y = item[:4]
+            line, wad, x, y = item[:4]        # older: (line, (width, height), x, y)
         if not line:
             continue
-        px_, py_ = P(x + posx, y + posy)
-        lines.append([line, _r(px_), _r(py_)])
+        px_, py_ = P(x + posx, y + posy)      # pen origin on the baseline
+        lines.append([line, _r(px_), _r(py_), _glyph_x(r, t.get_fontproperties(), line)])
     if not lines:
         return None
     prim = {'t': 'text', 'lines': lines, 'size': float(t.get_fontsize()), 'bold': _is_bold(t.get_fontweight()),
@@ -1035,14 +1049,15 @@ def write_summary(path, timing):
         rec = [x['record_s'] for x in b]
         lines += [f"B record (data + field math + layout, no drawing): {len(b)} maps, "
                   f"median {np.median(rec):.2f}s, max {max(rec):.2f}s per map; "
-                  f"median {np.median([x['kb'] for x in b]):.0f} KB per map"]
+                  f"median {np.median([x['kb'] for x in b]):.0f} KB per map, {sum(x['kb'] for x in b) / 1024:.1f} MB in all"]
     for wv in timing.get('b_wall', []):
         lines.append(f"B wall clock {wv['hour']}: warm-up {wv['warm_s']:.1f}s + {wv['pool_s']:.1f}s "
                      f"({wv['maps']} maps, {wv['workers']} workers)")
     if a:
         sec = [x['secs'] for x in a]
         lines.append(f"A draw (same maps, same machine): median {np.median(sec):.2f}s, max {max(sec):.2f}s per map; "
-                     f"median {np.median([x['kb'] for x in a]):.0f} KB per picture")
+                     f"median {np.median([x['kb'] for x in a]):.0f} KB per picture, "
+                     f"{sum(x['kb'] for x in a) / 1024:.1f} MB in all")
     for wv in timing.get('a_wall', []):
         lines.append(f"A wall clock {wv['hour']}: {wv['secs']:.1f}s ({wv['maps']} maps)")
     lines += ['', '| area | map | B record s | B KB | A draw s | A KB |', '|---|---|---|---|---|---|']

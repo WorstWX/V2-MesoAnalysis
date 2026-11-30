@@ -67,7 +67,7 @@ function poly(c, deg, a, b) {
 function geom(rec) {
   const [fx, fy, fw, fh] = rec.frame, [x0, x1] = rec.xlim, [y0, y1] = rec.ylim;
   const kx = fw / (x1 - x0), ky = fh / (y1 - y0);
-  return {fx, fy, fw, fh, PT: rec.dpi / 72,
+  return {fx, fy, fw, fh, W: rec.W, H: rec.H, PT: rec.dpi / 72,
           px: x => fx + (x - x0) * kx, py: y => fy + (y1 - y) * ky,
           mx: p => x0 + (p - fx) / kx, my: p => y1 - (p - fy) / ky};
 }
@@ -333,7 +333,7 @@ function prepContour(rec, G, op) {
         const [x, y, idx] = locateLabel(cp.pts, lw, placed);
         const [rot, parts] = splitPath(cp.pts, cp.closed, idx, lw, lab.spacing, lab.rsu);
         placed.push([x, y]);
-        out.push({x, y, rot, text: lab.text[k], color: lab.color[k], w: lw});
+        out.push({x, y, rot, text: lab.text[k], color: lab.color[k], w: lw, gx: lab.gx ? lab.gx[k] : null});
         if (lab.inline) for (const p of parts) next.push({pts: p, closed: false});
         else next.push(cp);
       }
@@ -344,6 +344,28 @@ function prepContour(rec, G, op) {
   return {comps, labelSets};
 }
 const css = c => `rgba(${c[0]},${c[1]},${c[2]},${c[3]})`;
+// Agg clips every unfilled path to the picture (+1 px) before dashing, so a dash pattern restarts where a line
+// enters the picture. Same here (Liang-Barsky per segment).
+function clipPolyline(P, x0, y0, x1, y1) {
+  const out = [];
+  let cur = null;
+  for (let i = 0; i < P.length - 1; i++) {
+    const [ax, ay] = P[i], [bx, by] = P[i + 1], dx = bx - ax, dy = by - ay;
+    let t0 = 0, t1 = 1, ok = true;
+    const pp = [-dx, dx, -dy, dy], qq = [ax - x0, x1 - ax, ay - y0, y1 - ay];
+    for (let k = 0; k < 4 && ok; k++) {
+      if (pp[k] === 0) { if (qq[k] < 0) ok = false; continue; }
+      const t = qq[k] / pp[k];
+      if (pp[k] < 0) { if (t > t1) ok = false; else if (t > t0) t0 = t; }
+      else { if (t < t0) ok = false; else if (t < t1) t1 = t; }
+    }
+    if (!ok) { cur = null; continue; }
+    if (!cur || t0 > 0) { cur = [[ax + t0 * dx, ay + t0 * dy]]; out.push(cur); }
+    cur.push([ax + t1 * dx, ay + t1 * dy]);
+    if (t1 < 1) cur = null;
+  }
+  return out;
+}
 function drawLines(ctx, G, op, comps) {
   ctx.lineCap = "butt"; ctx.lineJoin = "round";
   op.levels.forEach((_, i) => {
@@ -354,12 +376,15 @@ function drawLines(ctx, G, op, comps) {
     ctx.setLineDash(ds ? ds[1].map(v => v * G.PT) : []);
     ctx.lineDashOffset = ds ? ds[0] * G.PT : 0;
     for (const cp of comps[i]) {
-      const P = cp.pts;
-      ctx.beginPath();
-      ctx.moveTo(P[0][0], P[0][1]);
-      for (let k = 1; k < P.length; k++) ctx.lineTo(P[k][0], P[k][1]);
-      if (cp.closed) ctx.closePath();
-      ctx.stroke();
+      const pieces = clipPolyline(cp.pts, -1, -1, G.W + 1, G.H + 1);
+      const whole = pieces.length === 1 && pieces[0].length === cp.pts.length;
+      for (const P of pieces) {
+        ctx.beginPath();
+        ctx.moveTo(P[0][0], P[0][1]);
+        for (let k = 1; k < P.length; k++) ctx.lineTo(P[k][0], P[k][1]);
+        if (cp.closed && whole) ctx.closePath();
+        ctx.stroke();
+      }
     }
   });
   ctx.setLineDash([]);
@@ -374,7 +399,8 @@ function drawLabels(ctx, G, set) {
     ctx.translate(L.x, L.y);
     ctx.rotate(-L.rot * Math.PI / 180);
     ctx.fillStyle = css(L.color);
-    ctx.fillText(L.text, -L.w / 2, lh / 2 - ld);
+    ctx.translate(-L.w / 2, lh / 2 - ld);
+    glyphText(ctx, L.text, L.gx);
     ctx.restore();
   }
 }
@@ -438,6 +464,13 @@ function drawBarbs(ctx, rec, G, op) {
 }
 
 // ---------- text, lines, rectangles (positions measured by matplotlib) ----------
+// Draw at the origin; each character at matplotlib's own glyph position when the record has them (its hinted
+// advances and kerning differ from the browser's by ~1%, which adds up along a title).
+function glyphText(ctx, s, gx) {
+  const ch = [...s];
+  if (gx && gx.length === ch.length) for (let i = 0; i < ch.length; i++) ctx.fillText(ch[i], gx[i], 0);
+  else ctx.fillText(s, 0, 0);
+}
 function drawText(ctx, G, p) {
   if (p.box) {
     const b = p.box, rad = b.round ? Math.min(b.w, b.h) * 0.15 : 0;
@@ -449,10 +482,11 @@ function drawText(ctx, G, p) {
   ctx.font = `${p.bold ? "bold " : ""}${p.size * G.PT}px ${FONT}`;
   ctx.fillStyle = css(p.color);
   ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
-  for (const [s, x, y] of p.lines) {
-    if (p.rot) {
-      ctx.save(); ctx.translate(x, y); ctx.rotate(-p.rot * Math.PI / 180); ctx.fillText(s, 0, 0); ctx.restore();
-    } else ctx.fillText(s, x, y);
+  for (const [s, x, y, gx] of p.lines) {
+    ctx.save(); ctx.translate(x, y);
+    if (p.rot) ctx.rotate(-p.rot * Math.PI / 180);
+    glyphText(ctx, s, gx);
+    ctx.restore();
   }
 }
 function drawPolyline(ctx, G, p) {

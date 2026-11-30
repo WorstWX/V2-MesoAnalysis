@@ -36,6 +36,9 @@ on:
         description: "Test only: longitudes -180..180 for meso_core in this run (see fix_longitudes)"
         type: boolean
         default: false
+      sample_branch:
+        description: "Branch for the sample"
+        default: "b-samples"
 
 concurrency:
   group: export-maps-b
@@ -93,4 +96,4 @@ jobs:
             "${{ github.run_id }}" "$(date -u +%FT%TZ)" > README.md
           git add -A
           git commit -qm "Option B sample from run ${{ github.run_id }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:b-samples
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:${{ inputs.sample_branch || 'b-samples' }}
