@@ -1,20 +1,28 @@
 """Hourly static renderer for the CWA-Based MesoViewer.
 
 Runs on GitHub Actions (see .github/workflows/render.yml). For every new SPC SFCOA-HRRR analysis hour it
-draws every map for Full CONUS, the 7 regions and the offices in WFOS with the same code as the Streamlit
-app (meso_core.py), then uploads them to S3 for the static viewer in docs/.
+draws every map for Full CONUS, the 7 regions and every CONUS forecast office with the same code as the
+Streamlit app (meso_core.py), then uploads them to S3 for the static viewer in docs/.
 
-Storage layout (one bundle file per area per hour keeps S3 upload requests ~1,200x lower than one file
-per map; the viewer reads single maps out of a bundle with HTTP range requests):
+The work is split across several GitHub machines running at once:
+    plan    decide which hours need drawing (light: no map code)              -> 1 machine
+    shard   draw every map for its share of the areas, upload them           -> SHARDS machines
+    finish  merge the shards' pieces into each hour's index + manifest.json  -> 1 machine
 
-    manifest.json                          hours, menus, areas, overlay files   (no-cache)
-    maps/<YYYYMMDDHH>/<ver>/index.json     byte offsets + map-frame box of every map in each bundle
-    maps/<YYYYMMDDHH>/<ver>/<area>.bin     PNG maps of one area, back to back
-    overlays/<area>-<hash>.png             transparent CWA outlines for the "Show CWA boundaries" toggle
+Storage layout (one bundle file per area per hour; the viewer reads single maps out of a bundle with HTTP
+range requests, so uploads stay ~1,000x fewer than one file per map):
+
+    manifest.json                               hours, menus, areas, overlay files   (no-cache)
+    maps/<YYYYMMDDHH>/<ver>/index.json          byte offsets + map-frame box of every map
+    maps/<YYYYMMDDHH>/<ver>/<area>.bin          PNG maps of one area, back to back
+    maps/<YYYYMMDDHH>/<ver>/parts/<n>.json      one shard's piece of index.json
+    overlays/<area>-<hash>.png                  transparent CWA outlines for the "Show CWA boundaries" toggle
 
 Usage:
-    python render_hourly.py                    # S3 (needs S3_BUCKET + AWS credentials in the environment)
-    python render_hourly.py --out ./site_data  # write the same files to a folder instead (testing)
+    python render_hourly.py plan [--force]           # GitHub: writes plan/shards/of to $GITHUB_OUTPUT
+    python render_hourly.py shard --shard 3 --of 12  # GitHub: plan JSON in $PLAN
+    python render_hourly.py finish --of 12           # GitHub: plan JSON in $PLAN
+    python render_hourly.py --out ./site_data        # everything on this machine, written to a folder
     python render_hourly.py --out ./t --hours 1 --areas SLC --params "Surface-based CAPE & CIN"
 """
 import argparse
@@ -28,7 +36,7 @@ import re
 import sys
 import time
 import traceback
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 os.environ.setdefault('MPLBACKEND', 'Agg')
 # Outside `streamlit run`, Streamlit's cache decorators still work but log a warning on every call
@@ -37,12 +45,16 @@ logging.getLogger('streamlit').setLevel(logging.ERROR)
 # ------------------------------------------------------------------------------------------
 # SETTINGS
 # ------------------------------------------------------------------------------------------
-WFOS = ['SLC', 'GJT', 'PIH', 'BOI', 'LKN', 'VEF', 'FGZ', 'RIW']   # office views to pre-draw
+WFOS = 'ALL'              # 'ALL' = every CONUS office, or a list such as ['SLC', 'GJT', 'PIH']
+SHARDS = 12               # GitHub machines drawing at once (free public repos allow 20 jobs at a time)
 KEEP_HOURS = 4            # Latest + 3 past (matches the Streamlit slider)
-TIME_BUDGET_MIN = 45      # stop starting new hours after this long (workflow timeout is 58 min)
+MAX_HOURS_PER_RUN = 2     # hours drawn per run (the first run fills the rest over the next runs)
+TIME_BUDGET_MIN = 60      # a shard stops starting new hours after this long (job timeout is 80 min)
+REDRAW_FINAL = False      # True = redraw an hour once SPC posts its 'final' analysis (doubles drawing time)
 PNG_COLORS = 256          # palette size for PNG compression (maps use few colors; 256 is visually lossless)
-ANA_RANK = {'firstguess': 0, 'prel': 1, 'final': 2}   # a 'final' analysis replaces an earlier one
+ANA_RANK = {'firstguess': 0, 'prel': 1, 'final': 2}
 SKIP = {('Hodographs', 'Full CONUS')}   # viewer shows a note instead
+NOMADS_BASE = "https://nomads.ncep.noaa.gov/pub/data/nccf/com/spc_post/prod"
 
 
 def log(msg):
@@ -130,11 +142,79 @@ class LocalStore:
                 pass
 
 
+def open_store(args):
+    if args.out:
+        return LocalStore(args.out)
+    bucket = os.environ.get('S3_BUCKET')
+    if not bucket:
+        sys.exit('Set S3_BUCKET (or use --out DIR).')
+    return S3Store(bucket, os.environ.get('S3_PREFIX', ''))
+
+
+# ------------------------------------------------------------------------------------------
+# PLAN: which hours need drawing (no map code needed)
+# ------------------------------------------------------------------------------------------
+def nomads_runs():
+    """Newest-first [(date_str, fname, cyc, type)] on NOMADS, preferring 'final' (same rule as meso_core)."""
+    import requests
+    now = datetime.now(timezone.utc)
+    runs = []
+    s = requests.Session()
+    s.headers.update({'User-Agent': 'Python/MesoViewer-Web', 'Cache-Control': 'no-cache'})
+    for day_offset in range(2):
+        date_str = (now - timedelta(days=day_offset)).strftime("%Y%m%d")
+        try:
+            r = s.get(f"{NOMADS_BASE}/spc_post.{date_str}/sfcoa-hrrr/?cb={time.time_ns()}", timeout=20)
+            if r.status_code != 200:
+                continue
+        except Exception as e:
+            log(f"NOMADS listing for {date_str} failed: {e}")
+            continue
+        by_hour = {}
+        for fname, cyc, atype in re.findall(
+                r'href="(spc_post\.t(\d{2})z\.sfcoa_hrrr\.(final|prel|firstguess)\.nc)"', r.text):
+            if cyc not in by_hour or ANA_RANK[atype] > ANA_RANK[by_hour[cyc][1]]:
+                by_hour[cyc] = (fname, atype)
+        for cyc, (fname, atype) in by_hour.items():
+            runs.append((date_str, fname, cyc, atype))
+    runs.sort(key=lambda r: r[0] + r[2], reverse=True)
+    return runs
+
+
+def make_plan(store, hours=KEEP_HOURS, force=False, max_hours=MAX_HOURS_PER_RUN):
+    run_id = datetime.now(timezone.utc).strftime('%H%M%S')
+    wanted = [{'id': f"{d}{c}", 'date_str': d, 'fname': f, 'type': t,
+               'valid': datetime.strptime(d + c, '%Y%m%d%H').strftime('%Y-%m-%d %H:00 UTC')}
+              for d, f, c, t in nomads_runs()[:hours]]
+    if not wanted:
+        log('nothing found on NOMADS')
+        return {'wanted': [], 'todo': []}
+    log('on NOMADS: ' + ', '.join(f"{w['id']} {w['type']}" for w in wanted))
+    have = {h['id']: h for h in (store.get_json('manifest.json') or {}).get('hours', [])}
+
+    def needs(w):
+        if force or w['id'] not in have or have[w['id']].get('partial'):
+            return True
+        return REDRAW_FINAL and ANA_RANK.get(w['type'], 0) > ANA_RANK.get(have[w['id']].get('type'), 0)
+
+    todo = [dict(w, version=f"{w['type']}-{run_id}") for w in wanted if needs(w)]
+    if not force:
+        todo = todo[:max_hours]
+    log('to draw: ' + (', '.join(f"{w['id']} {w['type']}" for w in todo) or 'nothing (up to date)'))
+    return {'wanted': wanted, 'todo': todo}
+
+
 # ------------------------------------------------------------------------------------------
 # AREAS AND MENUS
 # ------------------------------------------------------------------------------------------
+def _in_conus(box):
+    lon_c, lat_c = 0.5 * (box[0] + box[1]), 0.5 * (box[2] + box[3])
+    return -127.0 < lon_c < -65.0 and 23.0 < lat_c < 50.5
+
+
 def build_areas(core, only=None):
-    """[(slug, label, kind, zoom_slug)] in menu order: CONUS, regions, offices."""
+    """[(slug, label, kind, zoom_slug)] in menu order: CONUS, regions, offices (A-Z). Same order on every
+    machine, so each shard can take every SHARDS-th area."""
     areas = [('CONUS', 'Full CONUS', 'conus', None)]
     region_slug = {}
     for name in core.REGIONS:
@@ -142,11 +222,19 @@ def build_areas(core, only=None):
         label = core.region_label(name)
         region_slug[label] = slug
         areas.append((slug, label, 'region', None))
-    for wfo_id in WFOS:
-        label = next((k for k in core.WFO_DOMAINS if k.split(' ')[0] == wfo_id), None)
-        if label is None:
-            log(f"WARNING: office {wfo_id} not found in the CWA shapefile; skipped")
+    offices = {}
+    for label, box in core.WFO_DOMAINS.items():
+        if label == 'Full CONUS' or core.is_region(label):
             continue
+        wfo_id = label.split(' ')[0]
+        if not re.fullmatch(r'[A-Z]{3}', wfo_id) or not _in_conus(box):
+            continue           # Alaska, Hawaii, Puerto Rico, Guam: outside the HRRR mesoanalysis
+        offices[wfo_id] = label
+    ids = sorted(offices) if WFOS == 'ALL' else [w for w in WFOS if w in offices]
+    for w in ([] if WFOS == 'ALL' else [w for w in WFOS if w not in offices]):
+        log(f"WARNING: office {w} not found in the CWA shapefile; skipped")
+    for wfo_id in ids:
+        label = offices[wfo_id]
         areas.append((wfo_id, label, 'wfo', region_slug.get(core.region_for_wfo(label))))
     if only:
         areas = [a for a in areas if a[0] in only or a[1] in only]
@@ -236,11 +324,16 @@ def render_overlay(label, width_px, height_px):
     return buf.getvalue()
 
 
-# ------------------------------------------------------------------------------------------
-# ONE ANALYSIS HOUR
-# ------------------------------------------------------------------------------------------
+def shrink_overlay(png):
+    from PIL import Image
+    im = Image.open(io.BytesIO(png)).convert('RGBA')
+    out = io.BytesIO()
+    im.save(out, format='PNG', optimize=True)
+    return out.getvalue()
+
+
 def render_hour(core, path, areas, tree, workers):
-    """Draw every map for one SFCOA file. Returns {slug: {param: (png, box, size)}}, errors, first_sizes."""
+    """Draw every map for one SFCOA file. Returns ({slug: {param: (png, box, size)}}, {slug: {param: err}})."""
     params = [p for c in tree for p in c['params']]
     jobs = [(path, slug, label, p) for slug, label, _, _ in areas for p in params
             if (p, label) not in SKIP]
@@ -271,7 +364,6 @@ def render_hour(core, path, areas, tree, workers):
         for j in rest:
             keep(render_one(j))
     else:
-        # CONUS maps are the slowest, so they go first; maxtasksperchild re-forks from the warm parent
         ctx = mp.get_context('fork')
         with ctx.Pool(workers, maxtasksperchild=150) as pool:
             for i, r in enumerate(pool.imap_unordered(render_one, rest, chunksize=1), 1):
@@ -283,10 +375,9 @@ def render_hour(core, path, areas, tree, workers):
     return results, errors
 
 
-def upload_hour(store, hour_id, version, results, errors, areas):
-    base = f"maps/{hour_id}/{version}/"
-    index = {'areas': {}}
-    total = 0
+def upload_bundles(store, base, results, errors, areas):
+    """One bundle per area; returns this machine's piece of index.json."""
+    index, total = {}, 0
     for slug, _, _, _ in areas:
         maps = results.get(slug, {})
         if not maps and not errors.get(slug):
@@ -299,20 +390,18 @@ def upload_hour(store, hour_id, version, results, errors, areas):
         if maps:
             store.put(base + f"{slug}.bin", blob.getvalue(), 'application/octet-stream', CACHE_IMMUTABLE)
         total += off
-        index['areas'][slug] = {'file': f"{slug}.bin", 'maps': entry, 'errors': errors.get(slug, {})}
-    store.put(base + 'index.json', json.dumps(index, separators=(',', ':')), 'application/json', CACHE_IMMUTABLE)
-    log(f"  uploaded {total / 1e6:.1f} MB in {sum(1 for a in index['areas'].values() if a['maps'])} bundles")
-    return base
+        index[slug] = {'file': f"{slug}.bin", 'maps': entry, 'errors': errors.get(slug, {})}
+    log(f"  uploaded {total / 1e6:.1f} MB in {sum(1 for a in index.values() if a['maps'])} bundles")
+    return index
 
 
-def make_overlays(store, areas, results, existing):
+def make_overlays(store, areas, results):
     """CWA outline overlay per area, sized from that area's maps. Uploaded only when it changed."""
+    existing = set(store.list('overlays/'))
     out = {}
     for slug, label, _, _ in areas:
         maps = results.get(slug)
         if not maps:
-            if slug in existing:
-                out[slug] = existing[slug]
             continue
         _, box, size = next(iter(maps.values()))
         w, h = max(50, round(box[2] * size[0])), max(50, round(box[3] * size[1]))
@@ -320,22 +409,116 @@ def make_overlays(store, areas, results, existing):
             png = shrink_overlay(render_overlay(label, w, h))
         except Exception as e:
             log(f"  overlay {slug} failed: {e}")
-            if slug in existing:
-                out[slug] = existing[slug]
             continue
         key = f"overlays/{slug}-{hashlib.sha1(png).hexdigest()[:10]}.png"
-        if existing.get(slug) != key:
+        if key not in existing:
             store.put(key, png, 'image/png', CACHE_IMMUTABLE)
         out[slug] = key
     return out
 
 
-def shrink_overlay(png):
-    from PIL import Image
-    im = Image.open(io.BytesIO(png)).convert('RGBA')
-    out = io.BytesIO()
-    im.save(out, format='PNG', optimize=True)
-    return out.getvalue()
+# ------------------------------------------------------------------------------------------
+# SHARD: draw this machine's share of the areas for every hour in the plan
+# ------------------------------------------------------------------------------------------
+def run_shard(store, plan, shard, of, workers, only_areas=None, only_params=None):
+    started = time.perf_counter()
+    if not plan['todo']:
+        log('nothing to draw')
+        return
+    log('loading map code')
+    core = _core()
+    if getattr(core, '_CWA_GEOMETRY_CACHE', None) is None:
+        # Without the CWA shapefile the office list falls back to a short default, so this machine's share of
+        # the areas would not match the other machines'. Better to fail and let the next run try again.
+        sys.exit('CWA shapefile could not be loaded (weather.gov download failed); not drawing.')
+    all_areas = build_areas(core, only_areas)
+    order = {a[0]: i for i, a in enumerate(all_areas)}
+    mine = all_areas[shard::of]
+    tree = menu_tree(core, only_params)
+    log(f"shard {shard + 1} of {of}: {len(mine)} of {len(all_areas)} areas "
+        f"({', '.join(a[0] for a in mine[:8])}{'…' if len(mine) > 8 else ''})")
+    overlays = None
+    for w in plan['todo']:     # newest first
+        if time.perf_counter() - started > TIME_BUDGET_MIN * 60:
+            log(f"time budget reached; {w['id']} left for the next run")
+            break
+        log(f"hour {w['id']} ({w['type']})")
+        try:
+            path = core.fetch_run_file(w['date_str'], w['fname'])
+            core.file_hours_before(path, 2)          # download it here, not in every worker
+            core.get_cached_dataset_and_grid(path)    # load once; workers inherit it
+            results, errors = render_hour(core, path, mine, tree, workers)
+            base = f"maps/{w['id']}/{w['version']}/"
+            index = upload_bundles(store, base, results, errors, mine)
+            if overlays is None:
+                overlays = make_overlays(store, mine, results)
+            part = {'shard': shard, 'of': of, 'categories': tree, 'overlays': overlays, 'index': index,
+                    'areas': [{'slug': s, 'label': l, 'kind': k, 'zoom': z, 'order': order[s]}
+                              for s, l, k, z in mine]}
+            store.put(base + f"parts/{shard}.json", json.dumps(part, separators=(',', ':')),
+                      'application/json', CACHE_IMMUTABLE)
+            log(f"  saved piece {shard + 1}/{of} of {w['id']}")
+        except Exception:
+            log(f"  hour {w['id']} failed:\n{traceback.format_exc()}")
+    log(f"done in {time.perf_counter() - started:.0f}s")
+
+
+# ------------------------------------------------------------------------------------------
+# FINISH: merge the pieces, publish, clean up
+# ------------------------------------------------------------------------------------------
+def run_finish(store, plan, of):
+    old = store.get_json('manifest.json') or {}
+    have = {h['id']: h for h in old.get('hours', [])}
+    wanted_ids = {w['id'] for w in plan['wanted']}
+    hours = {i: h for i, h in have.items() if i in wanted_ids}
+    areas = {a['slug']: a for a in old.get('areas', [])}
+    overlays = dict(old.get('overlays', {}))
+    categories = old.get('categories')
+
+    for w in plan['todo']:
+        base = f"maps/{w['id']}/{w['version']}/"
+        parts = [store.get_json(k) for k in sorted(store.list(base + 'parts/'))]
+        parts = [p for p in parts if p]
+        if not parts:
+            log(f"{w['id']}: no pieces were drawn; not published")
+            continue
+        if len(parts) < of:
+            missing = sorted(set(range(of)) - {p['shard'] for p in parts})
+            if w['id'] in hours:
+                log(f"{w['id']}: pieces {', '.join(str(m + 1) for m in missing)} missing; keeping the version "
+                    f"already online ({hours[w['id']]['type']})")
+                continue
+            log(f"{w['id']}: pieces {', '.join(str(m + 1) for m in missing)} missing; publishing the rest")
+        index = {'areas': {}}
+        for p in parts:
+            index['areas'].update(p['index'])
+            overlays.update(p.get('overlays') or {})
+            categories = p.get('categories') or categories
+            for a in p['areas']:
+                areas[a['slug']] = a
+        store.put(base + 'index.json', json.dumps(index, separators=(',', ':')), 'application/json',
+                  CACHE_IMMUTABLE)
+        n = sum(len(a['maps']) for a in index['areas'].values())
+        hours[w['id']] = {'id': w['id'], 'valid': w['valid'], 'type': w['type'], 'path': base,
+                          'rendered': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
+        if len(parts) < of:
+            hours[w['id']]['partial'] = True      # the next run draws this hour again
+        log(f"{w['id']}: published {n} maps for {len(index['areas'])} areas")
+
+    if not categories:
+        log('nothing published yet')
+        return
+    manifest = {
+        'version': 2,
+        'updated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+        'categories': categories,
+        'areas': sorted(areas.values(), key=lambda a: a.get('order', 10_000)),
+        'overlays': {s: k for s, k in overlays.items() if s in areas},
+        'skip_notes': {'Hodographs|CONUS': 'Hodographs are only available in Regional and CWA views.'},
+        'hours': sorted(hours.values(), key=lambda h: h['id'], reverse=True),
+    }
+    store.put('manifest.json', json.dumps(manifest, indent=1), 'application/json', CACHE_NONE)
+    prune(store, manifest)
 
 
 def prune(store, manifest):
@@ -353,85 +536,43 @@ def prune(store, manifest):
 # ------------------------------------------------------------------------------------------
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('step', nargs='?', default='all', choices=['all', 'plan', 'shard', 'finish'])
     ap.add_argument('--out', help='write to this folder instead of S3')
     ap.add_argument('--hours', type=int, default=KEEP_HOURS, help='analysis hours to keep (default 4)')
     ap.add_argument('--areas', help='comma list of area slugs/labels to draw (testing)')
     ap.add_argument('--params', help='comma list of parameter names to draw (testing)')
     ap.add_argument('--workers', type=int, default=os.cpu_count() or 2)
-    ap.add_argument('--force', action='store_true', help='redraw hours that are already up to date')
+    ap.add_argument('--shard', type=int, default=0)
+    ap.add_argument('--of', type=int, default=SHARDS)
+    ap.add_argument('--force', action='store_true', help='redraw every hour, even if up to date')
     args = ap.parse_args()
+    store = open_store(args)
+    only_areas = set(args.areas.split(',')) if args.areas else None
+    only_params = set(p.strip() for p in args.params.split(',')) if args.params else None
 
-    started = time.perf_counter()
-    if args.out:
-        store = LocalStore(args.out)
-    else:
-        bucket = os.environ.get('S3_BUCKET')
-        if not bucket:
-            sys.exit('Set S3_BUCKET (or use --out DIR).')
-        store = S3Store(bucket, os.environ.get('S3_PREFIX', ''))
-
-    log('loading map code')
-    core = _core()
-    areas = build_areas(core, set(args.areas.split(',')) if args.areas else None)
-    tree = menu_tree(core, set(p.strip() for p in args.params.split(',')) if args.params else None)
-    if not areas or not tree:
-        sys.exit('Nothing to draw (check --areas / --params).')
-
-    runs, _, _ = core.list_available_runs()
-    wanted = []
-    for date_str, fname, cyc, atype in runs[:args.hours]:
-        wanted.append({'id': f"{date_str}{cyc}", 'date_str': date_str, 'fname': fname, 'type': atype,
-                       'valid': datetime.strptime(date_str + cyc, '%Y%m%d%H').strftime('%Y-%m-%d %H:00 UTC')})
-    log('on NOMADS: ' + ', '.join(f"{w['id']} {w['type']}" for w in wanted))
-
-    old = store.get_json('manifest.json') or {}
-    have = {h['id']: h for h in old.get('hours', [])}
-    hours = {w['id']: have[w['id']] for w in wanted if w['id'] in have}
-    overlays = dict(old.get('overlays', {}))
-
-    def write_manifest():
-        m = {
-            'version': 1,
-            'updated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
-            'categories': tree,
-            'areas': [{'slug': s, 'label': l, 'kind': k, 'zoom': z} for s, l, k, z in areas],
-            'overlays': overlays,
-            'skip_notes': {'Hodographs|CONUS': 'Hodographs are only available in Regional and CWA views.'},
-            'hours': sorted(hours.values(), key=lambda h: h['id'], reverse=True),
-        }
-        store.put('manifest.json', json.dumps(m, indent=1), 'application/json', CACHE_NONE)
-        return m
-
-    todo = [w for w in wanted if args.force or w['id'] not in have
-            or ANA_RANK.get(w['type'], 0) > ANA_RANK.get(have[w['id']].get('type'), 0)]
-    if not todo:
-        log('everything is up to date')
-    for w in todo:   # newest first, so the latest hour is online as soon as possible
-        if time.perf_counter() - started > TIME_BUDGET_MIN * 60:
-            log(f"time budget reached; {w['id']} left for the next run")
-            break
-        log(f"hour {w['id']} ({w['type']})")
-        try:
-            path = core.fetch_run_file(w['date_str'], w['fname'])
-            core.file_hours_before(path, 2)          # download it here, not in every worker
-            core.get_cached_dataset_and_grid(path)    # load once; workers inherit it
-            results, errors = render_hour(core, path, areas, tree, args.workers)
-            if not results:
-                log('  no maps drawn; not published')
-                continue
-            version = f"{w['type']}-{datetime.now(timezone.utc):%H%M%S}"
-            base = upload_hour(store, w['id'], version, results, errors, areas)
-            overlays = make_overlays(store, areas, results, overlays)
-            hours[w['id']] = {'id': w['id'], 'valid': w['valid'], 'type': w['type'], 'path': base,
-                              'rendered': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
-            write_manifest()
-            log(f"  published {w['id']}")
-        except Exception:
-            log(f"  hour {w['id']} failed:\n{traceback.format_exc()}")
-
-    manifest = write_manifest()
-    prune(store, manifest)
-    log(f"done in {time.perf_counter() - started:.0f}s")
+    if args.step == 'plan':
+        plan = make_plan(store, args.hours, args.force)
+        out = os.environ.get('GITHUB_OUTPUT')
+        lines = [f"plan={json.dumps(plan, separators=(',', ':'))}",
+                 f"has_work={'true' if plan['todo'] else 'false'}",
+                 f"shards={json.dumps(list(range(SHARDS)))}", f"of={SHARDS}"]
+        if out:
+            with open(out, 'a') as f:
+                f.write('\n'.join(lines) + '\n')
+        else:
+            print('\n'.join(lines))
+        return
+    if args.step in ('shard', 'finish'):
+        plan = json.loads(os.environ['PLAN'])
+        if args.step == 'shard':
+            run_shard(store, plan, args.shard, args.of, args.workers, only_areas, only_params)
+        else:
+            run_finish(store, plan, args.of)
+        return
+    # 'all': every step on this machine (local testing)
+    plan = make_plan(store, args.hours, args.force, max_hours=args.hours)
+    run_shard(store, plan, 0, 1, args.workers, only_areas, only_params)
+    run_finish(store, plan, 1)
 
 
 if __name__ == '__main__':

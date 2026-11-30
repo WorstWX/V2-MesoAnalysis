@@ -1,4 +1,4 @@
-# Setting up the static MesoViewer (GitHub Pages + AWS S3)
+# Setting up the static MesoViewer (GitHub Pages + AWS S3 + CloudFront)
 
 Every hour, GitHub Actions draws every map with the same code as the Streamlit app. The maps go into an
 AWS S3 bucket, and a static page on GitHub Pages shows them. Pages load at file-download speed, there
@@ -6,32 +6,37 @@ is no server to throttle, and any number of people can use it at once. The Strea
 working alongside it.
 
 ```
-cron-job.org ──every 10 min──▶ GitHub Actions: render_hourly.py ──upload──▶ S3 bucket
-                                                                              │
-                         GitHub Pages: docs/index.html ◀── maps and manifest ─┘
+cron-job.org ──every 10 min──▶ GitHub Actions: plan → 12 machines drawing → finish ──upload──▶ S3 bucket
+                                                                                                   │
+              GitHub Pages: docs/index.html ◀── maps and manifest ── CloudFront (free 1 TB/month) ◀─┘
 ```
 
 **What gets drawn:**
-- Every parameter for Full CONUS, the 7 regions, and SLC, GJT, PIH, BOI, LKN, VEF, FGZ and RIW.
+- Every parameter for Full CONUS, the 7 regions, and every CONUS forecast office (about 116). Alaska, Hawaii and Puerto Rico are left out because the HRRR mesoanalysis doesn't cover them.
 - The Latest hour plus 3 past hours.
+- The drawing is split across 12 GitHub machines working at the same time, each taking about 11 areas.
 
 **When it's ready:**
-- A new hour shows up roughly 10–15 minutes after SPC posts it.
-- It's redrawn once more when SPC posts the "final" version of that hour.
+- A new hour shows up roughly 20–30 minutes after SPC posts it.
+- Each hour is drawn once, from whichever version SPC has posted (usually the first guess). Set `REDRAW_FINAL = True` to also redraw it when the final version arrives.
 
-**To change what's drawn:** edit `WFOS` and `KEEP_HOURS` at the top of `render_hourly.py`.
+**To change what's drawn:** edit the settings at the top of `render_hourly.py`:
+- `WFOS`: `'ALL'`, or a list of offices such as `['SLC', 'GJT']`
+- `SHARDS`: how many machines draw at once (up to 19)
+- `KEEP_HOURS`: how many hours are kept
+- `REDRAW_FINAL`: set to `False` to skip the second drawing of each hour, which halves the GitHub machine time
 
 **Expected cost:**
-- AWS: well under $1 a month, plus a $5 budget alert as a safety net.
+- AWS: about $1–2 a month. CloudFront's free 1 TB a month covers the downloads, and a $5 budget alert is the safety net.
 - GitHub Actions: free, because the repository is public.
 
-Steps 1–9 take about 45 minutes. Placeholders used below:
+Steps 1–10 take about an hour. Placeholders used below:
 
 | Placeholder | Replace with |
 |---|---|
 | `BUCKET` | your bucket name |
 | `REGION` | the bucket's region, e.g. `us-east-1` |
-| `REPO` | `SPC-MesoAnalysis---HRRR-SFCOA` |
+| `REPO` | `V2-MesoAnalysis`, owned by the `WorstWX` organization |
 
 ---
 
@@ -96,7 +101,7 @@ Open the bucket, then go to the **Permissions** tab.
 
 ```json
 [{
-  "AllowedOrigins": ["https://joemama217.github.io"],
+  "AllowedOrigins": ["https://worstwx.github.io"],
   "AllowedMethods": ["GET", "HEAD"],
   "AllowedHeaders": ["*"],
   "ExposeHeaders": ["Content-Range", "Content-Length", "ETag"],
@@ -167,10 +172,10 @@ DATA_URL: "https://BUCKET.s3.REGION.amazonaws.com/",
 
 1. Open **Actions → Render maps → Run workflow → Run workflow**.
 2. Open the run to watch the log:
-   - Lines like `warm-up: 16 maps…` and `drew 1199 maps` mean it's working.
-   - The first run draws all 4 hours and can take 30–45 minutes.
+   - In each **draw** job, lines like `warm-up: 11 maps…` and `drew 737 maps` mean it's working. The finish job then shows `published … maps for 131 areas`.
+   - The first run draws the 2 newest hours, which takes about 30 minutes. The next run fills in the other 2.
    - Later runs only draw new hours.
-   - A run with nothing new finishes in about 2 minutes, mostly package installs.
+   - A run with nothing new stops after the **plan** job, in under a minute.
 3. If it fails with `AccessDenied`, recheck steps 4 and 5.
 
 ## 8. Turn on GitHub Pages
@@ -178,7 +183,7 @@ DATA_URL: "https://BUCKET.s3.REGION.amazonaws.com/",
 1. Open **Settings → Pages**.
 2. Set **Source** to "Deploy from a branch", **Branch** to `main`, and **Folder** to `/docs`. Save.
 3. After a minute the page is live at:
-   **https://joemama217.github.io/SPC-MesoAnalysis---HRRR-SFCOA/**
+   **https://worstwx.github.io/V2-MesoAnalysis/**
 
 If the page shows a red "Can't reach the map data" banner:
 - Check `DATA_URL` (step 6). It must end in `/`.
@@ -193,6 +198,7 @@ GitHub's own schedule often runs 10–30 minutes late, so an outside timer start
 2. Fill in the token form:
    - **Name:** `cron-job.org mesoviewer`
    - **Expiration:** the longest offered. Set a reminder to renew it.
+   - **Resource owner:** `WorstWX`
    - **Repository access:** "Only select repositories" → `REPO`
    - **Permissions → Repository permissions → Actions:** Read and write. Nothing else is needed.
 3. Generate it and copy the token.
@@ -200,7 +206,7 @@ GitHub's own schedule often runs 10–30 minutes late, so an outside timer start
 **Create the job:**
 1. On cron-job.org (free account), choose **Create cronjob**.
 2. Set the main fields:
-   - **URL:** `https://api.github.com/repos/joemama217/SPC-MesoAnalysis---HRRR-SFCOA/actions/workflows/render.yml/dispatches`
+   - **URL:** `https://api.github.com/repos/worstwx/v2-mesoanalysis/actions/workflows/render.yml/dispatches`
    - **Schedule:** every 10 minutes
 3. In the **Advanced** tab, set:
    - **Request method:** `POST`
@@ -222,6 +228,46 @@ A failed test run:
 
 ---
 
+## 10. Put CloudFront in front of the bucket
+
+CloudFront is Amazon's content-delivery service. Its always-free allowance covers 1 TB of downloads and
+10 million requests a month, against S3's 100 GB. Moving data from S3 to CloudFront is free, so
+for this site the downloads cost nothing in practice.
+
+**Create the distribution:**
+1. In the AWS console search bar, type **CloudFront** and choose **Create distribution**.
+2. **If it asks you to choose a plan,** pick **Pay as you go**. That's the option with the 1 TB free allowance.
+   - The $0 "Free" flat-rate plan is capped at 1 million requests a month, which a busy office could run past.
+3. **Origin:** choose **Amazon S3**, then pick the `worstwx-mesoanalysis` bucket.
+   - If it offers to make the bucket private and use "origin access control," either answer works. The bucket is already public.
+   - Use the recommended origin and cache settings for S3.
+4. **Security (Web Application Firewall):** choose **Do not enable security protections**. The firewall is a paid add-on.
+5. Create the distribution.
+
+**Let the viewer page read through it:**
+1. Open the distribution, go to the **Behaviors** tab, select the one behavior, and choose **Edit**.
+2. Set these:
+   - **Allowed HTTP methods:** `GET, HEAD, OPTIONS`
+   - **Cache policy:** `CachingOptimized`
+   - **Origin request policy:** `CORS-S3Origin`
+   - **Response headers policy:** `CORS-With-Preflight`
+3. Save.
+
+**Point the viewer at CloudFront:**
+1. Copy the distribution's **domain name** from its **General** tab. It looks like `d1abc2def3ghij.cloudfront.net`.
+2. Wait until **Last modified** stops saying "Deploying", which takes about 5 minutes.
+3. Edit `docs/config.js` so line 5 reads:
+
+```js
+  DATA_URL: "https://d1abc2def3ghij.cloudfront.net/",
+```
+
+Use your own domain name, and keep the `/` at the end.
+
+If the page shows the red banner afterward, recheck the four behavior settings above. To go back to the old way, put the S3 address back in `DATA_URL`.
+
+---
+
 ## Embedding in the SLC Google Site
 
 1. In Google Sites, choose **Insert → Embed → By URL**.
@@ -233,13 +279,14 @@ Because this is a plain static page, it embeds more reliably than the Streamlit 
 
 **Checking that it's running:**
 - The green banner shows the latest hour and how long ago it was drawn.
-- The Actions tab lists every run, with logs.
+- The Actions tab lists every run, with logs. Each run has a **plan** job, which is all most runs need, then 12 **draw** jobs and a **finish** job when there's a new hour.
+- If one drawing machine fails, the hour already online stays up. A brand-new hour goes up without that machine's areas, and the next run draws it again.
 
 **Changing a map's look:**
 1. Edit `meso_core.py`. The Streamlit app and the static site both use it.
 2. Upload the file.
 3. Reboot the Streamlit app.
-4. The static site picks up the change on its next new hour. To redraw every hour right away, use **Actions → Render maps → Run workflow** and tick **Redraw all hours now**.
+4. The static site picks up the change on its next new hour. To redraw every hour right away, use **Actions → Render maps → Run workflow** and tick **Redraw all hours now**. That takes about an hour.
 
 **If it stops:**
 - Check the cron-job.org job history. The token may have expired.

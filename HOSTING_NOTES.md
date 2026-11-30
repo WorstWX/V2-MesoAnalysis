@@ -47,8 +47,12 @@ Every one of these is marked in `app.py` with the tag **`[STREAMLIT-LIMIT]`**. S
 
 `render_hourly.py` draws every map with `meso_core.py` on GitHub Actions and uploads them to S3; `docs/index.html`
 shows them. None of the `[STREAMLIT-LIMIT]` settings above affect it: it calls the drawing code directly in
-4 processes, so the background-build throttling, render slots and yield-to-user logic are not used.
+4 processes per machine, so the background-build throttling, render slots and yield-to-user logic are not used.
 
+- **Split across machines.** All ~116 CONUS offices + CONUS + 7 regions is ~8,700 maps an hour, too many for one
+  GitHub machine (~2 h). The workflow plans, draws on `SHARDS` (12) machines at once, then merges (`render_hourly.py`).
+- **CloudFront in front of S3** (SETUP.md step 10): 1 TB/month of downloads free instead of S3's 100 GB. The page only
+  preloads the hour on each side of the current map and stops checking for new hours while its tab is hidden.
 - **Bundles, not single files.** Each area's maps for one hour are one S3 file; the viewer reads one map out of
   it with an HTTP range request. ~20 uploads per hour instead of ~1,200, so S3 stays well under $1/month.
 - **CWA toggle = overlay.** Maps are drawn without CWA outlines; one transparent outline image per area is
