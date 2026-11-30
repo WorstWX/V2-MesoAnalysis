@@ -1,0 +1,48 @@
+# Draws every map for each new SPC SFCOA-HRRR hour and uploads them to S3 for the viewer in docs/.
+# Started every 10 minutes by cron-job.org (workflow_dispatch); the schedule below is only a backup,
+# because GitHub's own schedule often runs late. Free on public repositories.
+name: Render maps
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Redraw all hours now (after changing how a map looks)"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "12,42 * * * *"
+
+concurrency:              # never two renders at once; a new request waits for the running one
+  group: render-maps
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Cache map outlines (Natural Earth)
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/cartopy
+          key: cartopy-outlines-v1
+
+      - name: Install packages
+        run: pip install -r requirements.txt boto3
+
+      - name: Draw and upload maps
+        env:
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+          AWS_DEFAULT_REGION: ${{ vars.AWS_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: python render_hourly.py ${{ inputs.force && '--force' || '' }}

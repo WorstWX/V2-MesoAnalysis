@@ -2,7 +2,7 @@
 window.MESO_CONFIG = {
   // Public address of the S3 bucket, ending in "/". Example:
   // "https://nws-slc-mesoviewer.s3.us-east-1.amazonaws.com/"
-  DATA_URL:   DATA_URL: "https://worstwx-mesoanalysis.s3.us-east-2.amazonaws.com/",
+  DATA_URL: "https://worstwx-mesoanalysis.s3.us-east-2.amazonaws.com/",
 
   // What opens first (area slug: CONUS, R-Southwest, SLC, GJT, ...; parameter: exact menu name or "")
   DEFAULT_AREA: "CONUS",
