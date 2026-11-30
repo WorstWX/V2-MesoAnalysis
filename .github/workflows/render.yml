@@ -1,6 +1,10 @@
 # Draws every map for each new SPC SFCOA-HRRR hour and uploads them to S3 for the viewer in docs/.
 # Started every 10 minutes by cron-job.org (workflow_dispatch); the schedule below is only a backup,
 # because GitHub's own schedule often runs late. Free on public repositories.
+#
+#   plan    which hours need drawing (~30 s; most runs stop here)
+#   draw    SHARDS machines at once, each drawing its share of the areas (~15 min per hour)
+#   finish  merges their pieces, publishes manifest.json, removes old hours
 name: Render maps
 
 on:
@@ -17,32 +21,70 @@ concurrency:              # never two renders at once; a new request waits for t
   group: render-maps
   cancel-in-progress: false
 
+env:
+  S3_BUCKET: ${{ vars.S3_BUCKET }}
+  AWS_DEFAULT_REGION: ${{ vars.AWS_REGION }}
+  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
 jobs:
-  render:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 58
+    timeout-minutes: 10
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+      has_work: ${{ steps.plan.outputs.has_work }}
+      shards: ${{ steps.plan.outputs.shards }}
+      of: ${{ steps.plan.outputs.of }}
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install requests boto3
+      - id: plan
+        run: python render_hourly.py plan ${{ inputs.force && '--force' || '' }}
 
+  draw:
+    needs: plan
+    if: needs.plan.outputs.has_work == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements.txt
-
       - name: Cache map outlines (Natural Earth)
         uses: actions/cache@v4
         with:
           path: ~/.local/share/cartopy
           key: cartopy-outlines-v1
-
       - name: Install packages
         run: pip install -r requirements.txt boto3
-
       - name: Draw and upload maps
         env:
-          S3_BUCKET: ${{ vars.S3_BUCKET }}
-          AWS_DEFAULT_REGION: ${{ vars.AWS_REGION }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-        run: python render_hourly.py ${{ inputs.force && '--force' || '' }}
+          PLAN: ${{ needs.plan.outputs.plan }}
+        run: python render_hourly.py shard --shard ${{ matrix.shard }} --of ${{ needs.plan.outputs.of }}
+
+  finish:
+    needs: [plan, draw]
+    if: always() && needs.plan.outputs.has_work == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install boto3
+      - name: Publish
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+        run: python render_hourly.py finish --of ${{ needs.plan.outputs.of }}
