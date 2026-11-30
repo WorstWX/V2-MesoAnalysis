@@ -2,12 +2,17 @@
 # bucket, for the browser to draw (docs/b/). Also commits a small sample, with option A's pictures of the same
 # maps for comparison, to the branch b-samples.
 #
-# Started by hand only: Actions -> "Export maps (option B)" -> Run workflow -> branch option-b.
+# Started by hand (gh workflow run export-b.yml --ref option-b), and -- during the spike only, because GitHub
+# offers "Run workflow" only for workflows on the default branch and main stays untouched -- by pushes to
+# option-b that change the exporter or this file.
 # Option A (render.yml) is untouched: separate concurrency group (A's runs never wait for this one), separate
 # bucket prefix (A only reads and prunes manifest.json, maps/ and overlays/).
 name: Export maps (option B)
 
 on:
+  push:                    # spike only (see above); remove when this file moves to main
+    branches: [option-b]
+    paths: [export_hourly.py, .github/workflows/export-b.yml]
   workflow_dispatch:
     inputs:
       areas:
@@ -65,7 +70,7 @@ jobs:
           AREAS: ${{ inputs.areas || 'SLC,GJT,PIH,BOI,LKN,VEF,FGZ,RIW' }}
           PARAMS: ${{ inputs.params }}
           HOURS: ${{ inputs.hours || '1' }}
-          REFERENCE: ${{ inputs.reference && '--reference' || '' }}
+          REFERENCE: ${{ (github.event_name == 'push' || inputs.reference) && '--reference' || '' }}
         run: |
           set -o pipefail
           mkdir -p sample
@@ -73,7 +78,7 @@ jobs:
           python export_hourly.py --areas "$AREAS" ${PARAMS:+--params "$PARAMS"} --hours "$HOURS" --max-hours "$HOURS" \
             --force --sample sample $REFERENCE 2>&1 | tee -a sample/export.log
       - name: Commit the sample to branch b-samples
-        if: ${{ always() && inputs.sample }}
+        if: ${{ always() && (github.event_name == 'push' || inputs.sample) }}
         run: |
           cd sample
           git init -q -b b-samples
