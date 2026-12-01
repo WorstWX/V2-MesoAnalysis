@@ -36,7 +36,7 @@ on:
         description: "Branch for the sample"
         default: "b-samples"
       dry_run:
-        description: "Test only: write to the runner's disk, not the bucket (and no sample)"
+        description: "Test only: write to the runner's disk, not the bucket (the sample is still committed)"
         type: boolean
         default: false
 
@@ -86,7 +86,7 @@ jobs:
           python export_hourly.py --areas "$AREAS" ${PARAMS:+--params "$PARAMS"} --hours "$HOURS" --max-hours "$HOURS" \
             --force --sample sample $REFERENCE $DEST 2>&1 | tee -a sample/export.log
       - name: Commit the sample to branch b-samples
-        if: ${{ always() && (github.event_name == 'push' || (inputs.sample && !inputs.dry_run)) }}
+        if: ${{ always() && (github.event_name == 'push' || inputs.sample) }}
         run: |
           cd sample
           git init -q -b b-samples
