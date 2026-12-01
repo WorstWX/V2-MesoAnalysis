@@ -23,7 +23,7 @@ on:
         default: ""
       hours:
         description: "Analysis hours to keep (Latest + past)"
-        default: "1"
+        default: "4"
       reference:
         description: "Also draw option A's pictures of the same maps (timing + comparison)"
         type: boolean
@@ -35,6 +35,10 @@ on:
       sample_branch:
         description: "Branch for the sample"
         default: "b-samples"
+      dry_run:
+        description: "Test only: write to the runner's disk, not the bucket (and no sample)"
+        type: boolean
+        default: false
 
 concurrency:
   group: export-maps-b
@@ -72,16 +76,17 @@ jobs:
         env:
           AREAS: ${{ inputs.areas || 'SLC,GJT,PIH,BOI,LKN,VEF,FGZ,RIW' }}
           PARAMS: ${{ inputs.params }}
-          HOURS: ${{ inputs.hours || '1' }}
+          HOURS: ${{ inputs.hours || '4' }}
+          DEST: ${{ inputs.dry_run && '--out dry_run_data' || '' }}
           REFERENCE: ${{ (github.event_name == 'push' || inputs.reference) && '--reference' || '' }}
         run: |
           set -o pipefail
           mkdir -p sample
           python -c "import matplotlib, cartopy, numpy; print('matplotlib', matplotlib.__version__, '| cartopy', cartopy.__version__, '| numpy', numpy.__version__)" | tee sample/export.log
           python export_hourly.py --areas "$AREAS" ${PARAMS:+--params "$PARAMS"} --hours "$HOURS" --max-hours "$HOURS" \
-            --force --sample sample $REFERENCE 2>&1 | tee -a sample/export.log
+            --force --sample sample $REFERENCE $DEST 2>&1 | tee -a sample/export.log
       - name: Commit the sample to branch b-samples
-        if: ${{ always() && (github.event_name == 'push' || inputs.sample) }}
+        if: ${{ always() && (github.event_name == 'push' || (inputs.sample && !inputs.dry_run)) }}
         run: |
           cd sample
           git init -q -b b-samples
