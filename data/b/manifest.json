@@ -1,0 +1,108 @@
+{
+ "version": "b1",
+ "format": 1,
+ "updated": "2026-12-01T00:06:30Z",
+ "categories": [
+  {
+   "name": "Surface",
+   "params": [
+    "Surface Temp, Dewpoint, and PMSL"
+   ]
+  },
+  {
+   "name": "Upper Air",
+   "params": [
+    "500mb Wind Speed (kt)"
+   ]
+  },
+  {
+   "name": "Thermodynamics",
+   "params": [
+    "Surface-Based CAPE & CIN"
+   ]
+  },
+  {
+   "name": "Wind Shear",
+   "params": [
+    "Effective Bulk Shear (kt)"
+   ]
+  },
+  {
+   "name": "Composite Indices",
+   "params": [
+    "Supercell Composite (Right-Moving)",
+    "Significant Tornado Parameter (Effective Layer)"
+   ]
+  }
+ ],
+ "areas": [
+  {
+   "slug": "BOI",
+   "label": "BOI (WFO)",
+   "kind": "wfo",
+   "zoom": "R-Northwest",
+   "order": 18
+  },
+  {
+   "slug": "FGZ",
+   "label": "FGZ (WFO)",
+   "kind": "wfo",
+   "zoom": "R-Southwest",
+   "order": 43
+  },
+  {
+   "slug": "GJT",
+   "label": "GJT (WFO)",
+   "kind": "wfo",
+   "zoom": "R-Southwest",
+   "order": 48
+  },
+  {
+   "slug": "LKN",
+   "label": "LKN (WFO)",
+   "kind": "wfo",
+   "zoom": "R-Southwest",
+   "order": 70
+  },
+  {
+   "slug": "PIH",
+   "label": "PIH (WFO)",
+   "kind": "wfo",
+   "zoom": "R-Northwest",
+   "order": 100
+  },
+  {
+   "slug": "RIW",
+   "label": "RIW (WFO)",
+   "kind": "wfo",
+   "zoom": "R-Northwest",
+   "order": 106
+  },
+  {
+   "slug": "SLC",
+   "label": "SLC (WFO)",
+   "kind": "wfo",
+   "zoom": "R-Southwest",
+   "order": 114
+  },
+  {
+   "slug": "VEF",
+   "label": "VEF (WFO)",
+   "kind": "wfo",
+   "zoom": "R-Southwest",
+   "order": 123
+  }
+ ],
+ "skip_notes": {
+  "Hodographs|CONUS": "Hodographs are only available in Regional and CWA views."
+ },
+ "hours": [
+  {
+   "id": "2026113023",
+   "valid": "2026-11-30 23:00 UTC",
+   "type": "final",
+   "path": "maps/2026113023/final-000454/",
+   "rendered": "2026-12-01T00:06:30Z"
+  }
+ ]
+}
