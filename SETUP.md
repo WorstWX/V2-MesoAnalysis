@@ -18,13 +18,13 @@ cron-job.org ──every 10 min──▶ GitHub Actions: plan → 12 machines dr
 
 **When it's ready:**
 - A new hour shows up roughly 20–30 minutes after SPC posts it.
-- Each hour is drawn once, from whichever version SPC has posted (usually the first guess). Set `REDRAW_FINAL = True` to also redraw it when the final version arrives.
+- Each hour is drawn as soon as SPC posts it (the first guess, about 15–20 minutes after the hour), then drawn again when SPC posts the final version (about 50–60 minutes after the hour). Set `REDRAW_FINAL = False` to draw each hour only once.
 
 **To change what's drawn:** edit the settings at the top of `render_hourly.py`:
 - `WFOS`: `'ALL'`, or a list of offices such as `['SLC', 'GJT']`
 - `SHARDS`: how many machines draw at once (up to 19)
 - `KEEP_HOURS`: how many hours are kept
-- `REDRAW_FINAL`: set to `False` to skip the second drawing of each hour, which halves the GitHub machine time
+- `REDRAW_FINAL`: set to `False` to skip the second drawing of each hour (the final version), which halves the GitHub machine time
 
 **Expected cost:**
 - AWS: about $1–2 a month. CloudFront's free 1 TB a month covers the downloads, and a $5 budget alert is the safety net.
