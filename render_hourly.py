@@ -50,7 +50,7 @@ SHARDS = 12               # GitHub machines drawing at once (free public repos a
 KEEP_HOURS = 4            # Latest + 3 past (matches the Streamlit slider)
 MAX_HOURS_PER_RUN = 2     # hours drawn per run (the first run fills the rest over the next runs)
 TIME_BUDGET_MIN = 60      # a shard stops starting new hours after this long (job timeout is 80 min)
-REDRAW_FINAL = False      # True = redraw an hour once SPC posts its 'final' analysis (doubles drawing time)
+REDRAW_FINAL = True       # redraw an hour once SPC posts its 'final' analysis (~40 min after the first guess)
 PNG_COLORS = 256          # palette size for PNG compression (maps use few colors; 256 is visually lossless)
 ANA_RANK = {'firstguess': 0, 'prel': 1, 'final': 2}
 SKIP = {('Hodographs', 'Full CONUS')}   # viewer shows a note instead
