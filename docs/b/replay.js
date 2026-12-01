@@ -178,23 +178,36 @@ function drawFilled(ctx, rec, G, op) {
   const hs = op.hatch ? op.hatch.pats.map(p => hatchSpec(p, rec.dpi)) : null;
   const hc = op.hatch ? op.hatch.color : null, hw = op.hatch ? op.hatch.lw * G.PT / 2 : 0;
   const img = new ImageData(G.fw, G.fh), d = img.data;
+  const count = v => { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (thr[m] < v) lo = m + 1; else hi = m; } return lo; };
   for (let y = 0; y < G.fh; y++) for (let x = 0; x < G.fw; x++) {
-    const k = y * G.fw + x, v = vals[k];
-    if (v !== v) continue;
-    // number of levels the point is above: first guess from the bilinear value, then exact cell geometry
-    let cnt = 0;
-    { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (thr[m] < v) lo = m + 1; else hi = m; } cnt = lo; }
-    const r0 = Math.min(R[k] | 0, ny - 2), c0 = Math.min(C[k] | 0, nx - 2), fr = R[k] - r0, fc = C[k] - c0, q = r0 * nx + c0;
+    const k = y * G.fw + x, r = R[k], c = C[k];
+    if (!(r >= 0 && r <= ny - 1 && c >= 0 && c <= nx - 1)) continue;
+    const r0 = Math.min(r | 0, ny - 2), c0 = Math.min(c | 0, nx - 2), fr = r - r0, fc = c - c0, q = r0 * nx + c0;
     const z00 = z[q], z01 = z[q + 1], z10 = z[q + nx], z11 = z[q + nx + 1];
-    while (cnt < n && above(thr[cnt], z00, z01, z10, z11, fr, fc)) cnt++;
-    while (cnt > 0 && !above(thr[cnt - 1], z00, z01, z10, z11, fr, fc)) cnt--;
+    const nan = (z00 !== z00) + (z01 !== z01) + (z10 !== z10) + (z11 !== z11);
+    let cnt;
+    if (nan === 0) {
+      // number of levels the point is above: first guess from the bilinear value, then exact cell geometry
+      cnt = count(vals[k]);
+      while (cnt < n && above(thr[cnt], z00, z01, z10, z11, fr, fc)) cnt++;
+      while (cnt > 0 && !above(thr[cnt - 1], z00, z01, z10, z11, fr, fc)) cnt--;
+    } else if (nan === 1) {
+      // contourpy's corner masking: the triangle of the 3 valid corners is still filled; inside a triangle its
+      // straight boundaries are exactly a plane through the corners
+      let v;
+      if (z11 !== z11) { if (fc + fr > 1) continue; v = z00 + (z01 - z00) * fc + (z10 - z00) * fr; }
+      else if (z00 !== z00) { if (fc + fr < 1) continue; v = z11 + (z11 - z10) * (fc - 1) + (z11 - z01) * (fr - 1); }
+      else if (z01 !== z01) { if (fr < fc) continue; v = z00 + (z10 - z00) * fr + (z11 - z10) * fc; }
+      else { if (fr > fc) continue; v = z00 + (z01 - z00) * fc + (z11 - z01) * fr; }
+      cnt = count(v);
+    } else continue;
     let i;
     if (cnt === 0) i = lowExt ? -1 : null;
     else if (cnt === n) i = hiExt ? n - 1 : null;
     else i = cnt - 1;
     if (i === null) continue;
     const b = i + off, f = op.face[b];
-    let r = f[0], g = f[1], bl = f[2], a = f[3];
+    let cr = f[0], cg = f[1], cb = f[2], ca = f[3];
     const h = hs && hs[b];
     if (h) {
       const X = G.fx + x + 0.5, Y = G.fy + y + 0.5;
@@ -203,14 +216,14 @@ function drawFilled(ctx, rec, G, op) {
       if (h.nw) cov = Math.max(cov, lineCov(X - Y - HATCH_PHASE, h.nw, hw));
       const ha = hc[3] * cov;
       if (ha > 0) {
-        const oa = ha + a * (1 - ha);
-        r = (hc[0] * ha + r * a * (1 - ha)) / oa; g = (hc[1] * ha + g * a * (1 - ha)) / oa;
-        bl = (hc[2] * ha + bl * a * (1 - ha)) / oa; a = oa;
+        const oa = ha + ca * (1 - ha);
+        cr = (hc[0] * ha + cr * ca * (1 - ha)) / oa; cg = (hc[1] * ha + cg * ca * (1 - ha)) / oa;
+        cb = (hc[2] * ha + cb * ca * (1 - ha)) / oa; ca = oa;
       }
     }
-    if (a <= 0) continue;
+    if (ca <= 0) continue;
     const p = 4 * k;
-    d[p] = r; d[p + 1] = g; d[p + 2] = bl; d[p + 3] = Math.round(a * 255);
+    d[p] = cr; d[p + 1] = cg; d[p + 2] = cb; d[p + 3] = Math.round(ca * 255);
   }
   const oc = document.createElement("canvas");
   oc.width = G.fw; oc.height = G.fh;

@@ -56,7 +56,7 @@ GZIP_LEVEL = 6
 FIT_TOL = 5e-5             # grid -> map polynomial: max error as a fraction of the grid's size (~0.04 px)
 FIT_TOL_CELLS = 0.01       # map -> grid polynomial: max error in grid cells
 MAGIC = b'MB1\0'
-QUANT_PER_SPACING = 2048    # field values kept to 1/256 of the smallest gap between the contour levels drawn from them
+QUANT_PER_SPACING = 2048    # field values kept to 1/2048 of the smallest gap between the contour levels drawn from them
 
 
 def log(msg):
