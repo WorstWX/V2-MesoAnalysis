@@ -71,11 +71,11 @@ function geom(rec) {
           px: x => fx + (x - x0) * kx, py: y => fy + (y1 - y) * ky,
           mx: p => x0 + (p - fx) / kx, my: p => y1 - (p - fy) / ky};
 }
-// grid (row, col) -> canvas pixel
-function gridPx(G, g, r, c) {
+// grid (row, col) -> map meters
+function gridXY(g, r, c) {
   const [ny, nx] = g.shape;
   const a = 2 * c / (nx - 1) - 1, b = 2 * r / (ny - 1) - 1;
-  return [G.px(g.x0 + g.sx * poly(g.fx, g.deg, a, b)), G.py(g.y0 + g.sy * poly(g.fy, g.deg, a, b))];
+  return [g.x0 + g.sx * poly(g.fx, g.deg, a, b), g.y0 + g.sy * poly(g.fy, g.deg, a, b)];
 }
 // (row, col) of every frame pixel center: exact on an 8-pixel lattice, bilinear in between
 function pixelGrid(rec, G, gi) {
@@ -134,20 +134,64 @@ function lineCov(d, sp, hw) {            // coverage of a pixel center at signed
   const dist = Math.min(m, sp - m) / Math.SQRT2;
   return Math.max(0, Math.min(1, hw + 0.5 - dist));
 }
+// Is the point (fr, fc) of a grid cell (fractions of a cell from corner z00) inside the region z > L, with the region
+// bounded the way contourpy draws it: straight lines between the crossings on the cell's edges, saddles decided
+// by the mean of the 4 corners.
+function above(L, z00, z01, z10, z11, fr, fc) {
+  const b0 = z00 > L, b1 = z01 > L, b2 = z10 > L, b3 = z11 > L, n = b0 + b1 + b2 + b3;
+  if (n === 0) return false;
+  if (n === 4) return true;
+  const xb = (L - z00) / (z01 - z00), xt = (L - z10) / (z11 - z10);      // crossings on bottom (r) / top (r+1)
+  const yl = (L - z00) / (z10 - z00), yr = (L - z01) / (z11 - z01);      // crossings on left (c) / right (c+1)
+  // corner k (0: z00, 1: z01, 2: z10, 3: z11) cut off by the segment between its two edges: is the point on its side?
+  const cut = k => {
+    let x1, y1, x2, y2, kx, ky;
+    if (k === 0) { x1 = xb; y1 = 0; x2 = 0; y2 = yl; kx = 0; ky = 0; }
+    else if (k === 1) { x1 = xb; y1 = 0; x2 = 1; y2 = yr; kx = 1; ky = 0; }
+    else if (k === 2) { x1 = xt; y1 = 1; x2 = 0; y2 = yl; kx = 0; ky = 1; }
+    else { x1 = xt; y1 = 1; x2 = 1; y2 = yr; kx = 1; ky = 1; }
+    const sk = (x2 - x1) * (ky - y1) - (y2 - y1) * (kx - x1), sp = (x2 - x1) * (fr - y1) - (y2 - y1) * (fc - x1);
+    return sk * sp > 0;
+  };
+  const B = [b0, b1, b2, b3];
+  if (n === 1 || n === 3) {
+    const k = B.indexOf(n === 1);
+    return cut(k) ? n === 1 : n !== 1;
+  }
+  if (b0 === b3) {                                   // saddle: z00 and z11 on one side, z01 and z10 on the other
+    const mid = (z00 + z01 + z10 + z11) / 4 > L;
+    for (const k of (mid === b0 ? [1, 2] : [0, 3])) if (cut(k)) return B[k];
+    return mid;
+  }
+  // two neighbouring corners above: one straight line across the cell
+  let x1, y1, x2, y2;
+  if (b0 === b1) { x1 = 0; y1 = yl; x2 = 1; y2 = yr; } else { x1 = xb; y1 = 0; x2 = xt; y2 = 1; }
+  const s0 = (x2 - x1) * (0 - y1) - (y2 - y1) * (0 - x1), sp = (x2 - x1) * (fr - y1) - (y2 - y1) * (fc - x1);
+  return s0 * sp > 0 ? b0 : !b0;
+}
 function drawFilled(ctx, rec, G, op) {
   const vals = sampleField(rec, G, op.grid, op.a), L = op.levels, n = L.length;
+  const z = arr(rec, op.a), [ny, nx] = rec.grids[op.grid].shape, {R, C} = pixelGrid(rec, G, op.grid);
   const lowExt = op.extend === "min" || op.extend === "both", hiExt = op.extend === "max" || op.extend === "both";
   const off = lowExt ? 1 : 0;
+  const thr = L.map((v, i) => (i === 0 && op.incl0) ? v - 1 : v);     // matplotlib: lowest band includes zmin
   const hs = op.hatch ? op.hatch.pats.map(p => hatchSpec(p, rec.dpi)) : null;
   const hc = op.hatch ? op.hatch.color : null, hw = op.hatch ? op.hatch.lw * G.PT / 2 : 0;
   const img = new ImageData(G.fw, G.fh), d = img.data;
   for (let y = 0; y < G.fh; y++) for (let x = 0; x < G.fw; x++) {
     const k = y * G.fw + x, v = vals[k];
     if (v !== v) continue;
+    // number of levels the point is above: first guess from the bilinear value, then exact cell geometry
+    let cnt = 0;
+    { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (thr[m] < v) lo = m + 1; else hi = m; } cnt = lo; }
+    const r0 = Math.min(R[k] | 0, ny - 2), c0 = Math.min(C[k] | 0, nx - 2), fr = R[k] - r0, fc = C[k] - c0, q = r0 * nx + c0;
+    const z00 = z[q], z01 = z[q + 1], z10 = z[q + nx], z11 = z[q + nx + 1];
+    while (cnt < n && above(thr[cnt], z00, z01, z10, z11, fr, fc)) cnt++;
+    while (cnt > 0 && !above(thr[cnt - 1], z00, z01, z10, z11, fr, fc)) cnt--;
     let i;
-    if (v <= L[0]) i = (op.incl0 && v === L[0]) ? 0 : (lowExt ? -1 : null);
-    else if (v > L[n - 1]) i = hiExt ? n - 1 : null;
-    else { let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] < v) lo = m; else hi = m; } i = lo; }
+    if (cnt === 0) i = lowExt ? -1 : null;
+    else if (cnt === n) i = hiExt ? n - 1 : null;
+    else i = cnt - 1;
     if (i === null) continue;
     const b = i + off, f = op.face[b];
     let r = f[0], g = f[1], bl = f[2], a = f[3];
@@ -321,27 +365,43 @@ function prepContour(rec, G, op) {
   const g = rec.grids[op.grid], [ny, nx] = g.shape, z = arr(rec, op.a);
   let zmin = Infinity, zmax = -Infinity;
   for (let k = 0; k < z.length; k++) { const v = z[k]; if (v < zmin) zmin = v; if (v > zmax) zmax = v; }
+  // lines in map meters
   const comps = op.levels.map(lev => (lev < zmin || lev >= zmax) ? [] :
-    isolines(z, ny, nx, lev).map(l => ({pts: l.pts.map(([r, c]) => gridPx(G, g, r, c)), closed: l.closed})));
+    isolines(z, ny, nx, lev).map(l => ({xy: l.pts.map(([r, c]) => gridXY(g, r, c)), closed: l.closed})));
   const labelSets = [];
   for (const lab of op.labels || []) {
+    // labels are placed in the screen space matplotlib had when clabel() ran (y flipped to point down here)
+    let to, from;
+    if (lab.M) {
+      const [a, b, c, d, e, f] = lab.M, det = a * d - b * c;
+      to = ([x, y]) => [a * x + c * y + e, -(b * x + d * y + f)];
+      from = ([u, w]) => { const X = u - e, Y = -w - f; return [(d * X - c * Y) / det, (-b * X + a * Y) / det]; };
+    } else {
+      to = ([x, y]) => [G.px(x), G.py(y)];
+      from = ([u, w]) => [G.mx(u), G.my(w)];
+    }
     const placed = [], out = [];
     lab.idx.forEach((li, k) => {
       const lw = lab.w[k], next = [];
       for (const cp of comps[li]) {
-        if (!printLabel(cp.pts, lw)) { next.push(cp); continue; }
-        const [x, y, idx] = locateLabel(cp.pts, lw, placed);
-        const [rot, parts] = splitPath(cp.pts, cp.closed, idx, lw, lab.spacing, lab.rsu);
+        const P = cp.xy.map(to);
+        if (!printLabel(P, lw)) { next.push(cp); continue; }
+        const [x, y, idx] = locateLabel(P, lw, placed);
+        const [rot, parts] = splitPath(P, cp.closed, idx, lw, lab.spacing, lab.rsu);
         placed.push([x, y]);
-        out.push({x, y, rot, text: lab.text[k], color: lab.color[k], w: lw, gx: lab.gx ? lab.gx[k] : null});
-        if (lab.inline) for (const p of parts) next.push({pts: p, closed: false});
+        const [X, Y] = from([x, y]);
+        out.push({x: G.px(X), y: G.py(Y), rot, text: lab.text[k], color: lab.color[k], w: lw,
+                  gx: lab.gx ? lab.gx[k] : null});
+        if (lab.inline) for (const p of parts) next.push({xy: p.map(from), closed: false});
         else next.push(cp);
       }
       comps[li] = next;
     });
     labelSets.push({lab, labels: out});
   }
-  return {comps, labelSets};
+  // to canvas pixels for drawing
+  const pcomps = comps.map(cs => cs.map(cp => ({pts: cp.xy.map(([x, y]) => [G.px(x), G.py(y)]), closed: cp.closed})));
+  return {comps: pcomps, labelSets};
 }
 const css = c => `rgba(${c[0]},${c[1]},${c[2]},${c[3]})`;
 // Agg clips every unfilled path to the picture (+1 px) before dashing, so a dash pattern restarts where a line

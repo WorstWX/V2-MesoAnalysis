@@ -303,7 +303,7 @@ function buildMenus() {
   if (!areaBySlug(S.area)) S.area = manifest.areas[0].slug;
   fillSelect($("area"), groups, S.area);
   const a = areaBySlug(S.area);
-  $("zoomout").hidden = !(a && a.zoom);
+  $("zoomout").hidden = !(a && a.zoom && areaBySlug(a.zoom));
 }
 function buildSlider() {
   const n = manifest.hours.length;

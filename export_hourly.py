@@ -53,9 +53,10 @@ SPIKE_PARAMS = ['Significant Tornado Parameter (Effective Layer)', 'Supercell Co
                 'Surface Temp, Dewpoint, and PMSL']
 KEEP_HOURS = 4             # Latest + 3 past
 GZIP_LEVEL = 6
-FIT_TOL = 2e-5             # grid -> map polynomial: max error as a fraction of the grid's size (~0.02 px)
+FIT_TOL = 5e-5             # grid -> map polynomial: max error as a fraction of the grid's size (~0.04 px)
 FIT_TOL_CELLS = 0.01       # map -> grid polynomial: max error in grid cells
 MAGIC = b'MB1\0'
+QUANT_PER_SPACING = 2048    # field values kept to 1/256 of the smallest gap between the contour levels drawn from them
 
 
 def log(msg):
@@ -108,41 +109,52 @@ def _r(v, nd=2):
 
 
 # ------------------------------------------------------------------------------------------
-# ARRAYS: quantized to 16 bits, delta along rows, byte planes split (compresses well under gzip)
+# ARRAYS: fields quantized (finer than any contour needs), delta along rows, byte planes split -- compresses well
+# under gzip. Encoded when the record is packed, once every contour level drawn from a field is known.
 # ------------------------------------------------------------------------------------------
 class _Arrays:
     def __init__(self):
-        self.items, self.by_hash = [], {}
+        self.items, self.by_hash, self.levels = [], {}, {}
 
-    def _add(self, key, payload, meta):
+    def _add(self, key, item):
         if key in self.by_hash:
             return self.by_hash[key]
         i = len(self.items)
-        self.items.append((payload, meta))
+        self.items.append(item)
         self.by_hash[key] = i
         return i
 
-    def field(self, a):
+    def field(self, a, levels=None):
         a = np.ascontiguousarray(a, dtype=np.float64)
-        key = ('q', a.shape, hashlib.sha1(a.tobytes()).hexdigest())
-        if key in self.by_hash:
-            return self.by_hash[key]
+        i = self._add(('q', a.shape, hashlib.sha1(a.tobytes()).hexdigest()), ('field', a))
+        if levels is not None:
+            self.levels.setdefault(i, []).extend(levels)
+        return i
+
+    def f32(self, a):
+        a = np.ascontiguousarray(a, dtype='<f4')
+        return self._add(('f', a.shape, hashlib.sha1(a.tobytes()).hexdigest()), ('f32', a))
+
+    def encode(self, i):
+        kind, a = self.items[i]
+        if kind == 'f32':
+            return a.tobytes(), {'enc': 'f32', 'shape': list(a.shape)}
         fin = np.isfinite(a)
         codes = np.full(a.shape, 65535, dtype=np.uint16)
         lo, scale = 0.0, 1.0
         if fin.any():
             lo, hi = float(a[fin].min()), float(a[fin].max())
             scale = (hi - lo) / 65534.0 if hi > lo else 1.0
+            lv = np.unique([v for v in self.levels.get(i, []) if np.isfinite(v)])
+            gaps = np.diff(lv)
+            gaps = gaps[gaps > 0]
+            if gaps.size:
+                scale = max(scale, float(gaps.min()) / QUANT_PER_SPACING)
             codes[fin] = np.clip(np.rint((a[fin] - lo) / scale), 0, 65534).astype(np.uint16)
         d = np.diff(codes.ravel().astype(np.int32), prepend=0).astype(np.uint16)
         b = d.view(np.uint8).reshape(-1, 2)        # little-endian: low byte, high byte
         payload = np.concatenate([b[:, 0], b[:, 1]]).tobytes()
-        return self._add(key, payload, {'enc': 'q16', 'shape': list(a.shape), 'lo': lo, 'scale': scale})
-
-    def f32(self, a):
-        a = np.ascontiguousarray(a, dtype='<f4')
-        key = ('f', a.shape, hashlib.sha1(a.tobytes()).hexdigest())
-        return self._add(key, a.tobytes(), {'enc': 'f32', 'shape': list(a.shape)})
+        return payload, {'enc': 'q16', 'shape': list(a.shape), 'lo': lo, 'scale': scale}
 
 
 # ------------------------------------------------------------------------------------------
@@ -360,7 +372,7 @@ class Recorder:
                 np.array([[zmin, zmax], [zmin, zmax]]), **skw)
         levels = [float(v) for v in real.levels]
         op = {'t': 'cf' if filled else 'c', 'z': float(real.get_zorder()), 'seq': self._next(),
-              'grid': self._grid(X, Y), 'a': self.arrays.field(Z), 'levels': levels}
+              'grid': self._grid(X, Y), 'a': self.arrays.field(Z, levels), 'levels': levels}
         extra = {}
         if filled:
             ext = getattr(real, 'extend', 'neither')
@@ -419,7 +431,15 @@ class Recorder:
             cols = [_rgba(cmap(k), alpha) for k in range(len(idx))]
         fp = FontProperties(size=kw.get('fontsize'))
         z = kw.get('zorder')
-        op.setdefault('labels', []).append({
+        # matplotlib places labels in the screen space of this moment -- before the map's equal-aspect box is
+        # applied at draw time -- and keeps those positions and angles. Record that data -> screen affine.
+        x0, y0 = ax.get_xlim()[0], ax.get_ylim()[0]
+        q = ax.transData.transform(np.array([[x0, y0], [x0 + 1e5, y0], [x0, y0 + 1e5]]))
+        a_, b_ = (q[1] - q[0]) / 1e5
+        c_, d_ = (q[2] - q[0]) / 1e5
+        M = [float(a_), float(b_), float(c_), float(d_),
+             float(q[0, 0] - a_ * x0 - c_ * y0), float(q[0, 1] - b_ * x0 - d_ * y0)]
+        op.setdefault('labels', []).append({'M': M,
             'idx': idx, 'text': texts, 'color': cols, 'size': float(fp.get_size_in_points()),
             'inline': bool(kw.get('inline', True)), 'spacing': float(kw.get('inline_spacing', 5)),
             'rsu': bool(kw.get('rightside_up', True)), 'z': float(2 + op['z'] if z is None else z),
@@ -630,7 +650,8 @@ class Recorder:
         header['ops'] = self.ops
         header['fallback'] = self.fallback or None
         blobs, arrays, off = [], [], 0
-        for payload, m in self.arrays.items:
+        for i in range(len(self.arrays.items)):
+            payload, m = self.arrays.encode(i)
             arrays.append(dict(m, off=off, len=len(payload)))
             blobs.append(payload)
             pad = (-len(payload)) % 4
