@@ -1,0 +1,1005 @@
+matplotlib 3.11.2 | cartopy 0.26.0 | numpy 2.5.5
+[render 03:19:13] on NOMADS: 2026120103 firstguess, 2026120102 final, 2026120101 final, 2026120100 final
+[render 03:19:14] to draw: 2026120103 firstguess, 2026120102 final, 2026120101 final, 2026120100 final
+[export 03:19:14] loading map code
+2026-12-01 03:19:15.498 WARNING streamlit.runtime.caching.cache_data_api: No runtime found, using MemoryCacheStorageManager
+2026-12-01 03:19:15.498 WARNING streamlit.runtime.caching.cache_data_api: No runtime found, using MemoryCacheStorageManager
+2026-12-01 03:19:15.500 WARNING streamlit.runtime.scriptrunner_utils.script_run_context: Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-12-01 03:19:20.257 WARNING streamlit.runtime.caching.cache_data_api: No runtime found, using MemoryCacheStorageManager
+[export 03:19:20] text measured with DejaVuSans.ttf
+[export 03:19:20] 8 areas (BOI, FGZ, GJT, LKN, PIH, RIW, SLC, VEF), 6 maps each
+[export 03:19:20] hour 2026120103 (firstguess)
+2026-12-01 03:19:25.474 WARNING streamlit.runtime.caching.cache_data_api: No runtime found, using MemoryCacheStorageManager
+[export 03:19:37]   grid 1059x1799, longitude -134.1 to -60.9, latitude 21.1 to 52.6
+[export 03:19:37]   BOI: meso_core's crop for this area = (np.int64(556), np.int64(1003), np.int64(157), np.int64(579)) (None = whole grid)
+[export 03:19:37]   FGZ: meso_core's crop for this area = (np.int64(224), np.int64(661), np.int64(276), np.int64(673)) (None = whole grid)
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | BOI (WFO) | sfcoa | data 0.1s | base map 0.8s | fields 0.1s | save 0.1s | total 1.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface-Based CAPE & CIN | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] 500mb Wind Speed (kt) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Significant Tornado Parameter (Effective Layer) | BOI (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] Surface-Based CAPE & CIN | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Effective Bulk Shear (kt) | FGZ (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] 500mb Wind Speed (kt) | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Significant Tornado Parameter (Effective Layer) | FGZ (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] Supercell Composite (Right-Moving) | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface-Based CAPE & CIN | GJT (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] 500mb Wind Speed (kt) | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | GJT (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] Supercell Composite (Right-Moving) | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | GJT (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface-Based CAPE & CIN | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] 500mb Wind Speed (kt) | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | LKN (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] Supercell Composite (Right-Moving) | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | LKN (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] Surface-Based CAPE & CIN | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] 500mb Wind Speed (kt) | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | PIH (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] Supercell Composite (Right-Moving) | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | PIH (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] Surface-Based CAPE & CIN | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Effective Bulk Shear (kt) | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] 500mb Wind Speed (kt) | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface-Based CAPE & CIN | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Effective Bulk Shear (kt) | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] 500mb Wind Speed (kt) | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface-Based CAPE & CIN | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] Effective Bulk Shear (kt) | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] 500mb Wind Speed (kt) | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[export 03:19:45]   recorded 48 maps: warm-up 3.9s (8 maps), then 40 maps in 3.6s on 4 workers
+[export 03:19:50]   layers: 0 new, 56 already stored
+[export 03:19:52]   uploaded 5.82 MB of map records for 8 areas
+[export 03:19:52]   B BOI  Surface Temp, Dewpoint, and PMSL                 record  1.07s  layers 0.00s  pack 0.02s     282 KB  1029x1012  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:19:52]   B BOI  500mb Wind Speed (kt)                            record  0.35s  layers 0.00s  pack 0.02s     258 KB  1223x1012  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:19:52]   B BOI  Surface-Based CAPE & CIN                         record  0.28s  layers 0.00s  pack 0.02s     121 KB  923x1012  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:19:52]   B BOI  Effective Bulk Shear (kt)                        record  0.22s  layers 0.00s  pack 0.01s      46 KB  1127x1071  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:19:52]   B BOI  Supercell Composite (Right-Moving)               record  0.28s  layers 0.00s  pack 0.02s      99 KB  1419x1012  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:19:52]   B BOI  Significant Tornado Parameter (Effective Layer)  record  0.16s  layers 0.00s  pack 0.01s      65 KB  1151x1029  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:19:52]   B FGZ  Surface Temp, Dewpoint, and PMSL                 record  0.29s  layers 0.00s  pack 0.02s     249 KB  1029x1012  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:19:52]   B FGZ  500mb Wind Speed (kt)                            record  0.30s  layers 0.00s  pack 0.02s     194 KB  1223x1012  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:19:52]   B FGZ  Surface-Based CAPE & CIN                         record  0.17s  layers 0.00s  pack 0.00s      16 KB  830x1012  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:19:52]   B FGZ  Effective Bulk Shear (kt)                        record  0.12s  layers 0.00s  pack 0.00s       5 KB  972x1071  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:19:52]   B FGZ  Supercell Composite (Right-Moving)               record  0.22s  layers 0.00s  pack 0.00s      16 KB  1419x1012  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:19:52]   B FGZ  Significant Tornado Parameter (Effective Layer)  record  0.14s  layers 0.00s  pack 0.00s       5 KB  1151x1029  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:19:52]   B GJT  Surface Temp, Dewpoint, and PMSL                 record  0.29s  layers 0.00s  pack 0.02s     264 KB  1029x1012  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:19:52]   B GJT  500mb Wind Speed (kt)                            record  0.30s  layers 0.00s  pack 0.02s     226 KB  1223x1012  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:19:52]   B GJT  Surface-Based CAPE & CIN                         record  0.15s  layers 0.00s  pack 0.01s      31 KB  830x1012  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:19:52]   B GJT  Effective Bulk Shear (kt)                        record  0.11s  layers 0.00s  pack 0.00s       8 KB  917x1071  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:19:52]   B GJT  Supercell Composite (Right-Moving)               record  0.21s  layers 0.00s  pack 0.01s      39 KB  1419x1012  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:19:52]   B GJT  Significant Tornado Parameter (Effective Layer)  record  0.14s  layers 0.00s  pack 0.01s      19 KB  1151x1029  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:19:52]   B LKN  Surface Temp, Dewpoint, and PMSL                 record  0.30s  layers 0.00s  pack 0.02s     305 KB  1029x1012  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:19:52]   B LKN  500mb Wind Speed (kt)                            record  0.30s  layers 0.00s  pack 0.03s     260 KB  1223x1012  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:19:52]   B LKN  Surface-Based CAPE & CIN                         record  0.15s  layers 0.00s  pack 0.01s     114 KB  830x1012  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:19:52]   B LKN  Effective Bulk Shear (kt)                        record  0.13s  layers 0.00s  pack 0.01s      41 KB  983x1071  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:19:52]   B LKN  Supercell Composite (Right-Moving)               record  0.24s  layers 0.00s  pack 0.02s      95 KB  1419x1012  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:19:52]   B LKN  Significant Tornado Parameter (Effective Layer)  record  0.16s  layers 0.00s  pack 0.01s      58 KB  1151x1029  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:19:52]   B PIH  Surface Temp, Dewpoint, and PMSL                 record  0.29s  layers 0.00s  pack 0.01s     218 KB  1029x1012  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:19:52]   B PIH  500mb Wind Speed (kt)                            record  0.30s  layers 0.00s  pack 0.02s     195 KB  1223x1012  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:19:52]   B PIH  Surface-Based CAPE & CIN                         record  0.17s  layers 0.00s  pack 0.01s      71 KB  830x1012  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:19:52]   B PIH  Effective Bulk Shear (kt)                        record  0.12s  layers 0.00s  pack 0.00s      22 KB  990x1071  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:19:52]   B PIH  Supercell Composite (Right-Moving)               record  0.21s  layers 0.00s  pack 0.01s      67 KB  1419x1012  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:19:52]   B PIH  Significant Tornado Parameter (Effective Layer)  record  0.14s  layers 0.00s  pack 0.01s      40 KB  1151x1029  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:19:52]   B RIW  Surface Temp, Dewpoint, and PMSL                 record  0.29s  layers 0.00s  pack 0.02s     256 KB  1029x1012  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:19:52]   B RIW  500mb Wind Speed (kt)                            record  0.29s  layers 0.00s  pack 0.02s     230 KB  1223x1012  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:19:52]   B RIW  Surface-Based CAPE & CIN                         record  0.15s  layers 0.00s  pack 0.01s      54 KB  830x1012  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:19:52]   B RIW  Effective Bulk Shear (kt)                        record  0.13s  layers 0.00s  pack 0.00s      15 KB  911x1071  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:19:52]   B RIW  Supercell Composite (Right-Moving)               record  0.21s  layers 0.00s  pack 0.01s      62 KB  1419x1012  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:19:52]   B RIW  Significant Tornado Parameter (Effective Layer)  record  0.15s  layers 0.00s  pack 0.01s      28 KB  1151x1029  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:19:52]   B SLC  Surface Temp, Dewpoint, and PMSL                 record  0.29s  layers 0.00s  pack 0.02s     286 KB  1029x1012  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:19:52]   B SLC  500mb Wind Speed (kt)                            record  0.30s  layers 0.00s  pack 0.02s     233 KB  1223x1012  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:19:52]   B SLC  Surface-Based CAPE & CIN                         record  0.17s  layers 0.00s  pack 0.01s      40 KB  830x1012  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:19:52]   B SLC  Effective Bulk Shear (kt)                        record  0.12s  layers 0.00s  pack 0.00s      10 KB  803x1071  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:19:52]   B SLC  Supercell Composite (Right-Moving)               record  0.21s  layers 0.00s  pack 0.01s      46 KB  1419x1012  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:19:52]   B SLC  Significant Tornado Parameter (Effective Layer)  record  0.15s  layers 0.00s  pack 0.01s      21 KB  1151x1029  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:19:52]   B VEF  Surface Temp, Dewpoint, and PMSL                 record  0.30s  layers 0.00s  pack 0.02s     366 KB  1029x1012  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:19:52]   B VEF  500mb Wind Speed (kt)                            record  0.31s  layers 0.00s  pack 0.03s     287 KB  1223x1012  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:19:52]   B VEF  Surface-Based CAPE & CIN                         record  0.16s  layers 0.00s  pack 0.02s     119 KB  843x1012  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:19:52]   B VEF  Effective Bulk Shear (kt)                        record  0.13s  layers 0.00s  pack 0.00s      50 KB  1028x1071  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:19:52]   B VEF  Supercell Composite (Right-Moving)               record  0.22s  layers 0.00s  pack 0.01s      86 KB  1419x1012  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:19:52]   B VEF  Significant Tornado Parameter (Effective Layer)  record  0.12s  layers 0.00s  pack 0.01s      62 KB  1151x1029  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[timing] Effective Bulk Shear (kt) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 1.0s | total 1.2s | user
+[timing] Surface-Based CAPE & CIN | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 1.1s | total 1.3s | user
+[timing] 500mb Wind Speed (kt) | BOI (WFO) | sfcoa | data 0.2s | base map 0.0s | fields 0.3s | save 1.1s | total 1.6s | user
+[timing] Significant Tornado Parameter (Effective Layer) | BOI (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.2s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Surface Temp, Dewpoint, and PMSL | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.5s | save 1.4s | total 2.0s | user
+[timing] Surface-Based CAPE & CIN | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.4s | total 0.5s | user
+[timing] Effective Bulk Shear (kt) | FGZ (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.3s | total 0.4s | user
+[timing] Surface Temp, Dewpoint, and PMSL | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.4s | save 0.5s | total 1.0s | user
+[timing] 500mb Wind Speed (kt) | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.4s | total 0.8s | user
+[timing] Supercell Composite (Right-Moving) | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Significant Tornado Parameter (Effective Layer) | FGZ (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | GJT (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.3s | total 0.5s | user
+[timing] Surface-Based CAPE & CIN | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.4s | total 0.5s | user
+[timing] 500mb Wind Speed (kt) | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.5s | total 0.8s | user
+[timing] Surface Temp, Dewpoint, and PMSL | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.4s | save 0.5s | total 1.1s | user
+[timing] Significant Tornado Parameter (Effective Layer) | GJT (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Surface-Based CAPE & CIN | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.3s | total 0.4s | user
+[timing] Effective Bulk Shear (kt) | LKN (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] 500mb Wind Speed (kt) | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.3s | save 0.3s | total 0.7s | user
+[timing] Surface Temp, Dewpoint, and PMSL | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.5s | save 0.5s | total 1.1s | user
+[timing] Significant Tornado Parameter (Effective Layer) | LKN (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Surface-Based CAPE & CIN | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Effective Bulk Shear (kt) | PIH (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.2s | total 0.3s | user
+[timing] 500mb Wind Speed (kt) | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.3s | total 0.6s | user
+[timing] Surface Temp, Dewpoint, and PMSL | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.4s | save 0.4s | total 0.9s | user
+[timing] Supercell Composite (Right-Moving) | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Significant Tornado Parameter (Effective Layer) | PIH (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.2s | total 0.3s | user
+[timing] 500mb Wind Speed (kt) | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.3s | total 0.6s | user
+[timing] Surface-Based CAPE & CIN | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.3s | user
+[timing] Surface Temp, Dewpoint, and PMSL | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.4s | save 0.4s | total 0.9s | user
+[timing] Significant Tornado Parameter (Effective Layer) | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Surface-Based CAPE & CIN | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] 500mb Wind Speed (kt) | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.2s | total 0.6s | user
+[timing] Effective Bulk Shear (kt) | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Surface Temp, Dewpoint, and PMSL | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.4s | save 0.4s | total 1.0s | user
+[timing] Significant Tornado Parameter (Effective Layer) | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Effective Bulk Shear (kt) | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 4.7s | total 4.8s | user
+[timing] Surface-Based CAPE & CIN | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 4.8s | total 5.0s | user
+[timing] 500mb Wind Speed (kt) | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.3s | save 4.9s | total 5.3s | user
+[timing] Surface Temp, Dewpoint, and PMSL | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.5s | save 5.0s | total 5.7s | user
+[timing] Significant Tornado Parameter (Effective Layer) | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.2s | user
+[timing] Supercell Composite (Right-Moving) | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[export 03:20:07]   option A drew the same 48 maps in 15.0s on 4 workers
+[export 03:20:07]   A BOI  Surface Temp, Dewpoint, and PMSL                 draw  2.34s      93 KB  1029x1012  (same size as B)
+[export 03:20:07]   A BOI  500mb Wind Speed (kt)                            draw  1.87s      57 KB  1223x1012  (same size as B)
+[export 03:20:07]   A BOI  Surface-Based CAPE & CIN                         draw  1.59s      39 KB  923x1012  (same size as B)
+[export 03:20:07]   A BOI  Effective Bulk Shear (kt)                        draw  1.48s      31 KB  1127x1071  (same size as B)
+[export 03:20:07]   A BOI  Supercell Composite (Right-Moving)               draw  0.68s      48 KB  1419x1012  (same size as B)
+[export 03:20:07]   A BOI  Significant Tornado Parameter (Effective Layer)  draw  0.59s      37 KB  1151x1029  (same size as B)
+[export 03:20:07]   A FGZ  Surface Temp, Dewpoint, and PMSL                 draw  1.34s      87 KB  1029x1012  (same size as B)
+[export 03:20:07]   A FGZ  500mb Wind Speed (kt)                            draw  1.02s      59 KB  1223x1012  (same size as B)
+[export 03:20:07]   A FGZ  Surface-Based CAPE & CIN                         draw  0.68s      18 KB  830x1012  (same size as B)
+[export 03:20:07]   A FGZ  Effective Bulk Shear (kt)                        draw  0.64s      20 KB  972x1071  (same size as B)
+[export 03:20:07]   A FGZ  Supercell Composite (Right-Moving)               draw  0.62s      34 KB  1419x1012  (same size as B)
+[export 03:20:07]   A FGZ  Significant Tornado Parameter (Effective Layer)  draw  0.48s      21 KB  1151x1029  (same size as B)
+[export 03:20:07]   A GJT  Surface Temp, Dewpoint, and PMSL                 draw  1.43s     108 KB  1029x1012  (same size as B)
+[export 03:20:07]   A GJT  500mb Wind Speed (kt)                            draw  1.11s      77 KB  1223x1012  (same size as B)
+[export 03:20:07]   A GJT  Surface-Based CAPE & CIN                         draw  0.70s      26 KB  830x1012  (same size as B)
+[export 03:20:07]   A GJT  Effective Bulk Shear (kt)                        draw  0.67s      25 KB  917x1071  (same size as B)
+[export 03:20:07]   A GJT  Supercell Composite (Right-Moving)               draw  0.67s      44 KB  1419x1012  (same size as B)
+[export 03:20:07]   A GJT  Significant Tornado Parameter (Effective Layer)  draw  0.52s      29 KB  1151x1029  (same size as B)
+[export 03:20:07]   A LKN  Surface Temp, Dewpoint, and PMSL                 draw  1.41s      94 KB  1029x1012  (same size as B)
+[export 03:20:07]   A LKN  500mb Wind Speed (kt)                            draw  0.96s      58 KB  1223x1012  (same size as B)
+[export 03:20:07]   A LKN  Surface-Based CAPE & CIN                         draw  0.68s      25 KB  830x1012  (same size as B)
+[export 03:20:07]   A LKN  Effective Bulk Shear (kt)                        draw  0.57s      25 KB  983x1071  (same size as B)
+[export 03:20:07]   A LKN  Supercell Composite (Right-Moving)               draw  0.68s      45 KB  1419x1012  (same size as B)
+[export 03:20:07]   A LKN  Significant Tornado Parameter (Effective Layer)  draw  0.51s      28 KB  1151x1029  (same size as B)
+[export 03:20:07]   A PIH  Surface Temp, Dewpoint, and PMSL                 draw  1.21s      89 KB  1029x1012  (same size as B)
+[export 03:20:07]   A PIH  500mb Wind Speed (kt)                            draw  0.91s      64 KB  1223x1012  (same size as B)
+[export 03:20:07]   A PIH  Surface-Based CAPE & CIN                         draw  0.55s      29 KB  830x1012  (same size as B)
+[export 03:20:07]   A PIH  Effective Bulk Shear (kt)                        draw  0.55s      27 KB  990x1071  (same size as B)
+[export 03:20:07]   A PIH  Supercell Composite (Right-Moving)               draw  0.66s      43 KB  1419x1012  (same size as B)
+[export 03:20:07]   A PIH  Significant Tornado Parameter (Effective Layer)  draw  0.52s      31 KB  1151x1029  (same size as B)
+[export 03:20:07]   A RIW  Surface Temp, Dewpoint, and PMSL                 draw  1.24s     105 KB  1029x1012  (same size as B)
+[export 03:20:07]   A RIW  500mb Wind Speed (kt)                            draw  0.92s      64 KB  1223x1012  (same size as B)
+[export 03:20:07]   A RIW  Surface-Based CAPE & CIN                         draw  0.53s      25 KB  830x1012  (same size as B)
+[export 03:20:07]   A RIW  Effective Bulk Shear (kt)                        draw  0.50s      22 KB  911x1071  (same size as B)
+[export 03:20:07]   A RIW  Supercell Composite (Right-Moving)               draw  0.69s      45 KB  1419x1012  (same size as B)
+[export 03:20:07]   A RIW  Significant Tornado Parameter (Effective Layer)  draw  0.52s      28 KB  1151x1029  (same size as B)
+[export 03:20:07]   A SLC  Surface Temp, Dewpoint, and PMSL                 draw  1.27s      93 KB  1029x1012  (same size as B)
+[export 03:20:07]   A SLC  500mb Wind Speed (kt)                            draw  0.87s      66 KB  1223x1012  (same size as B)
+[export 03:20:07]   A SLC  Surface-Based CAPE & CIN                         draw  0.48s      24 KB  830x1012  (same size as B)
+[export 03:20:07]   A SLC  Effective Bulk Shear (kt)                        draw  0.45s      24 KB  803x1071  (same size as B)
+[export 03:20:07]   A SLC  Supercell Composite (Right-Moving)               draw  0.67s      44 KB  1419x1012  (same size as B)
+[export 03:20:07]   A SLC  Significant Tornado Parameter (Effective Layer)  draw  0.50s      27 KB  1151x1029  (same size as B)
+[export 03:20:07]   A VEF  Surface Temp, Dewpoint, and PMSL                 draw  5.99s     130 KB  1029x1012  (same size as B)
+[export 03:20:07]   A VEF  500mb Wind Speed (kt)                            draw  5.54s      75 KB  1223x1012  (same size as B)
+[export 03:20:07]   A VEF  Surface-Based CAPE & CIN                         draw  5.21s      34 KB  843x1012  (same size as B)
+[export 03:20:07]   A VEF  Effective Bulk Shear (kt)                        draw  5.05s      31 KB  1028x1071  (same size as B)
+[export 03:20:07]   A VEF  Supercell Composite (Right-Moving)               draw  0.58s      45 KB  1419x1012  (same size as B)
+[export 03:20:07]   A VEF  Significant Tornado Parameter (Effective Layer)  draw  0.38s      29 KB  1151x1029  (same size as B)
+[export 03:20:07] hour 2026120102 (final)
+[export 03:20:29]   grid 1059x1799, longitude -134.1 to -60.9, latitude 21.1 to 52.6
+[export 03:20:29]   BOI: meso_core's crop for this area = (np.int64(556), np.int64(1003), np.int64(157), np.int64(579)) (None = whole grid)
+[export 03:20:29]   FGZ: meso_core's crop for this area = (np.int64(224), np.int64(661), np.int64(276), np.int64(673)) (None = whole grid)
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.3s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.0s | total 0.2s | user
+[timing] Surface-Based CAPE & CIN | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Supercell Composite (Right-Moving) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] 500mb Wind Speed (kt) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Significant Tornado Parameter (Effective Layer) | BOI (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface-Based CAPE & CIN | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] 500mb Wind Speed (kt) | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | FGZ (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] Supercell Composite (Right-Moving) | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | FGZ (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] Surface-Based CAPE & CIN | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] 500mb Wind Speed (kt) | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | GJT (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] Supercell Composite (Right-Moving) | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | GJT (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] Surface-Based CAPE & CIN | LKN (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Effective Bulk Shear (kt) | LKN (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] 500mb Wind Speed (kt) | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | LKN (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface-Based CAPE & CIN | PIH (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] Effective Bulk Shear (kt) | PIH (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] 500mb Wind Speed (kt) | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | PIH (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] Surface-Based CAPE & CIN | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Effective Bulk Shear (kt) | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] 500mb Wind Speed (kt) | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Significant Tornado Parameter (Effective Layer) | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] Supercell Composite (Right-Moving) | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Surface-Based CAPE & CIN | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] 500mb Wind Speed (kt) | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] Supercell Composite (Right-Moving) | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Surface-Based CAPE & CIN | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Effective Bulk Shear (kt) | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] 500mb Wind Speed (kt) | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[export 03:20:35]   recorded 48 maps: warm-up 2.9s (8 maps), then 40 maps in 3.6s on 4 workers
+[export 03:20:40]   layers: 0 new, 56 already stored
+[export 03:20:42]   uploaded 6.10 MB of map records for 8 areas
+[export 03:20:42]   B BOI  Surface Temp, Dewpoint, and PMSL                 record  0.25s  layers 0.00s  pack 0.02s     284 KB  1029x1012  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:20:42]   B BOI  500mb Wind Speed (kt)                            record  0.34s  layers 0.00s  pack 0.02s     258 KB  1223x1012  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:20:42]   B BOI  Surface-Based CAPE & CIN                         record  0.20s  layers 0.00s  pack 0.01s     135 KB  923x1012  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:20:42]   B BOI  Effective Bulk Shear (kt)                        record  0.19s  layers 0.00s  pack 0.01s      59 KB  1127x1071  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:20:42]   B BOI  Supercell Composite (Right-Moving)               record  0.29s  layers 0.00s  pack 0.02s     110 KB  1419x1012  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:20:42]   B BOI  Significant Tornado Parameter (Effective Layer)  record  0.16s  layers 0.00s  pack 0.01s      73 KB  1151x1029  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:20:42]   B FGZ  Surface Temp, Dewpoint, and PMSL                 record  0.25s  layers 0.00s  pack 0.02s     250 KB  1029x1012  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:20:42]   B FGZ  500mb Wind Speed (kt)                            record  0.30s  layers 0.00s  pack 0.02s     195 KB  1223x1012  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:20:42]   B FGZ  Surface-Based CAPE & CIN                         record  0.15s  layers 0.00s  pack 0.00s      17 KB  830x1012  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:20:42]   B FGZ  Effective Bulk Shear (kt)                        record  0.13s  layers 0.00s  pack 0.00s       6 KB  972x1071  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:20:42]   B FGZ  Supercell Composite (Right-Moving)               record  0.23s  layers 0.00s  pack 0.00s      17 KB  1419x1012  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:20:42]   B FGZ  Significant Tornado Parameter (Effective Layer)  record  0.16s  layers 0.00s  pack 0.00s       4 KB  1151x1029  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:20:42]   B GJT  Surface Temp, Dewpoint, and PMSL                 record  0.25s  layers 0.00s  pack 0.02s     265 KB  1029x1012  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:20:42]   B GJT  500mb Wind Speed (kt)                            record  0.30s  layers 0.00s  pack 0.02s     227 KB  1223x1012  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:20:42]   B GJT  Surface-Based CAPE & CIN                         record  0.17s  layers 0.00s  pack 0.01s      46 KB  830x1012  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:20:42]   B GJT  Effective Bulk Shear (kt)                        record  0.12s  layers 0.00s  pack 0.00s      19 KB  917x1071  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:20:42]   B GJT  Supercell Composite (Right-Moving)               record  0.22s  layers 0.00s  pack 0.01s      46 KB  1419x1012  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:20:42]   B GJT  Significant Tornado Parameter (Effective Layer)  record  0.14s  layers 0.00s  pack 0.01s      23 KB  1151x1029  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:20:42]   B LKN  Surface Temp, Dewpoint, and PMSL                 record  0.25s  layers 0.00s  pack 0.02s     307 KB  1029x1012  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:20:42]   B LKN  500mb Wind Speed (kt)                            record  0.30s  layers 0.00s  pack 0.03s     263 KB  1223x1012  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:20:42]   B LKN  Surface-Based CAPE & CIN                         record  0.15s  layers 0.00s  pack 0.01s     126 KB  830x1012  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:20:42]   B LKN  Effective Bulk Shear (kt)                        record  0.12s  layers 0.00s  pack 0.00s      49 KB  983x1071  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:20:42]   B LKN  Supercell Composite (Right-Moving)               record  0.23s  layers 0.00s  pack 0.01s      99 KB  1419x1012  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:20:42]   B LKN  Significant Tornado Parameter (Effective Layer)  record  0.14s  layers 0.00s  pack 0.01s      58 KB  1151x1029  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:20:42]   B PIH  Surface Temp, Dewpoint, and PMSL                 record  0.25s  layers 0.00s  pack 0.01s     219 KB  1029x1012  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:20:42]   B PIH  500mb Wind Speed (kt)                            record  0.29s  layers 0.00s  pack 0.02s     195 KB  1223x1012  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:20:42]   B PIH  Surface-Based CAPE & CIN                         record  0.16s  layers 0.00s  pack 0.01s      88 KB  830x1012  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:20:42]   B PIH  Effective Bulk Shear (kt)                        record  0.12s  layers 0.00s  pack 0.00s      36 KB  990x1071  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:20:42]   B PIH  Supercell Composite (Right-Moving)               record  0.21s  layers 0.00s  pack 0.01s      79 KB  1419x1012  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:20:42]   B PIH  Significant Tornado Parameter (Effective Layer)  record  0.15s  layers 0.00s  pack 0.01s      46 KB  1151x1029  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:20:42]   B RIW  Surface Temp, Dewpoint, and PMSL                 record  0.25s  layers 0.00s  pack 0.02s     256 KB  1029x1012  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:20:42]   B RIW  500mb Wind Speed (kt)                            record  0.31s  layers 0.00s  pack 0.02s     228 KB  1223x1012  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:20:42]   B RIW  Surface-Based CAPE & CIN                         record  0.15s  layers 0.00s  pack 0.01s      77 KB  830x1012  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:20:42]   B RIW  Effective Bulk Shear (kt)                        record  0.11s  layers 0.00s  pack 0.00s      33 KB  911x1071  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:20:42]   B RIW  Supercell Composite (Right-Moving)               record  0.22s  layers 0.00s  pack 0.01s      70 KB  1419x1012  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:20:42]   B RIW  Significant Tornado Parameter (Effective Layer)  record  0.14s  layers 0.00s  pack 0.01s      34 KB  1151x1029  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:20:42]   B SLC  Surface Temp, Dewpoint, and PMSL                 record  0.26s  layers 0.00s  pack 0.02s     286 KB  1029x1012  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:20:42]   B SLC  500mb Wind Speed (kt)                            record  0.30s  layers 0.00s  pack 0.03s     235 KB  1223x1012  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:20:42]   B SLC  Surface-Based CAPE & CIN                         record  0.15s  layers 0.00s  pack 0.01s      60 KB  830x1012  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:20:42]   B SLC  Effective Bulk Shear (kt)                        record  0.13s  layers 0.00s  pack 0.00s      22 KB  803x1071  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:20:42]   B SLC  Supercell Composite (Right-Moving)               record  0.21s  layers 0.00s  pack 0.01s      55 KB  1419x1012  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:20:42]   B SLC  Significant Tornado Parameter (Effective Layer)  record  0.16s  layers 0.00s  pack 0.01s      25 KB  1151x1029  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:20:42]   B VEF  Surface Temp, Dewpoint, and PMSL                 record  0.26s  layers 0.00s  pack 0.03s     368 KB  1029x1012  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:20:42]   B VEF  500mb Wind Speed (kt)                            record  0.30s  layers 0.00s  pack 0.04s     290 KB  1223x1012  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:20:42]   B VEF  Surface-Based CAPE & CIN                         record  0.16s  layers 0.00s  pack 0.02s     124 KB  843x1012  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:20:42]   B VEF  Effective Bulk Shear (kt)                        record  0.13s  layers 0.00s  pack 0.00s      54 KB  1028x1071  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:20:42]   B VEF  Supercell Composite (Right-Moving)               record  0.23s  layers 0.00s  pack 0.01s      84 KB  1419x1012  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:20:42]   B VEF  Significant Tornado Parameter (Effective Layer)  record  0.12s  layers 0.00s  pack 0.01s      57 KB  1151x1029  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[timing] Effective Bulk Shear (kt) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 1.0s | total 1.2s | user
+[timing] Surface-Based CAPE & CIN | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 1.1s | total 1.2s | user
+[timing] 500mb Wind Speed (kt) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.3s | save 1.1s | total 1.5s | user
+[timing] Surface Temp, Dewpoint, and PMSL | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.5s | save 1.2s | total 1.9s | user
+[timing] Significant Tornado Parameter (Effective Layer) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Effective Bulk Shear (kt) | FGZ (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.3s | total 0.4s | user
+[timing] Surface-Based CAPE & CIN | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.4s | total 0.5s | user
+[timing] 500mb Wind Speed (kt) | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.4s | total 0.7s | user
+[timing] Surface Temp, Dewpoint, and PMSL | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.4s | save 0.5s | total 1.1s | user
+[timing] Significant Tornado Parameter (Effective Layer) | FGZ (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Surface-Based CAPE & CIN | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.4s | total 0.5s | user
+[timing] Effective Bulk Shear (kt) | GJT (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.3s | total 0.4s | user
+[timing] 500mb Wind Speed (kt) | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.4s | total 0.8s | user
+[timing] Surface Temp, Dewpoint, and PMSL | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.4s | save 0.5s | total 1.1s | user
+[timing] Significant Tornado Parameter (Effective Layer) | GJT (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Surface-Based CAPE & CIN | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.3s | total 0.5s | user
+[timing] Effective Bulk Shear (kt) | LKN (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] 500mb Wind Speed (kt) | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.3s | save 0.3s | total 0.7s | user
+[timing] Surface Temp, Dewpoint, and PMSL | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.5s | save 0.4s | total 1.0s | user
+[timing] Significant Tornado Parameter (Effective Layer) | LKN (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Surface-Based CAPE & CIN | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] 500mb Wind Speed (kt) | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.3s | total 0.6s | user
+[timing] Effective Bulk Shear (kt) | PIH (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.2s | total 0.3s | user
+[timing] Surface Temp, Dewpoint, and PMSL | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.4s | save 0.4s | total 0.9s | user
+[timing] Supercell Composite (Right-Moving) | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Significant Tornado Parameter (Effective Layer) | PIH (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.2s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.2s | total 0.3s | user
+[timing] Surface-Based CAPE & CIN | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.3s | user
+[timing] 500mb Wind Speed (kt) | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.3s | total 0.7s | user
+[timing] Surface Temp, Dewpoint, and PMSL | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.5s | save 0.4s | total 1.0s | user
+[timing] Significant Tornado Parameter (Effective Layer) | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.2s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Effective Bulk Shear (kt) | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Surface-Based CAPE & CIN | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] 500mb Wind Speed (kt) | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.2s | total 0.6s | user
+[timing] Surface Temp, Dewpoint, and PMSL | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.5s | save 0.3s | total 1.0s | user
+[timing] Significant Tornado Parameter (Effective Layer) | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.2s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Surface-Based CAPE & CIN | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 4.6s | total 4.7s | user
+[timing] Effective Bulk Shear (kt) | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 4.6s | total 4.7s | user
+[timing] 500mb Wind Speed (kt) | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.3s | save 5.0s | total 5.5s | user
+[timing] Supercell Composite (Right-Moving) | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Significant Tornado Parameter (Effective Layer) | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Surface Temp, Dewpoint, and PMSL | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.6s | save 5.1s | total 5.9s | user
+[export 03:20:57]   option A drew the same 48 maps in 15.1s on 4 workers
+[export 03:20:57]   A BOI  Surface Temp, Dewpoint, and PMSL                 draw  2.24s      97 KB  1029x1012  (same size as B)
+[export 03:20:57]   A BOI  500mb Wind Speed (kt)                            draw  1.86s      59 KB  1223x1012  (same size as B)
+[export 03:20:57]   A BOI  Surface-Based CAPE & CIN                         draw  1.58s      40 KB  923x1012  (same size as B)
+[export 03:20:57]   A BOI  Effective Bulk Shear (kt)                        draw  1.49s      33 KB  1127x1071  (same size as B)
+[export 03:20:57]   A BOI  Supercell Composite (Right-Moving)               draw  0.74s      53 KB  1419x1012  (same size as B)
+[export 03:20:57]   A BOI  Significant Tornado Parameter (Effective Layer)  draw  0.60s      37 KB  1151x1029  (same size as B)
+[export 03:20:57]   A FGZ  Surface Temp, Dewpoint, and PMSL                 draw  1.37s      88 KB  1029x1012  (same size as B)
+[export 03:20:57]   A FGZ  500mb Wind Speed (kt)                            draw  1.02s      58 KB  1223x1012  (same size as B)
+[export 03:20:57]   A FGZ  Surface-Based CAPE & CIN                         draw  0.67s      18 KB  830x1012  (same size as B)
+[export 03:20:57]   A FGZ  Effective Bulk Shear (kt)                        draw  0.64s      19 KB  972x1071  (same size as B)
+[export 03:20:57]   A FGZ  Supercell Composite (Right-Moving)               draw  0.62s      34 KB  1419x1012  (same size as B)
+[export 03:20:57]   A FGZ  Significant Tornado Parameter (Effective Layer)  draw  0.48s      21 KB  1151x1029  (same size as B)
+[export 03:20:57]   A GJT  Surface Temp, Dewpoint, and PMSL                 draw  1.41s     106 KB  1029x1012  (same size as B)
+[export 03:20:57]   A GJT  500mb Wind Speed (kt)                            draw  1.09s      78 KB  1223x1012  (same size as B)
+[export 03:20:57]   A GJT  Surface-Based CAPE & CIN                         draw  0.73s      29 KB  830x1012  (same size as B)
+[export 03:20:57]   A GJT  Effective Bulk Shear (kt)                        draw  0.67s      26 KB  917x1071  (same size as B)
+[export 03:20:57]   A GJT  Supercell Composite (Right-Moving)               draw  0.68s      46 KB  1419x1012  (same size as B)
+[export 03:20:57]   A GJT  Significant Tornado Parameter (Effective Layer)  draw  0.53s      29 KB  1151x1029  (same size as B)
+[export 03:20:57]   A LKN  Surface Temp, Dewpoint, and PMSL                 draw  1.36s      97 KB  1029x1012  (same size as B)
+[export 03:20:57]   A LKN  500mb Wind Speed (kt)                            draw  0.98s      66 KB  1223x1012  (same size as B)
+[export 03:20:57]   A LKN  Surface-Based CAPE & CIN                         draw  0.68s      24 KB  830x1012  (same size as B)
+[export 03:20:57]   A LKN  Effective Bulk Shear (kt)                        draw  0.60s      24 KB  983x1071  (same size as B)
+[export 03:20:57]   A LKN  Supercell Composite (Right-Moving)               draw  0.71s      43 KB  1419x1012  (same size as B)
+[export 03:20:57]   A LKN  Significant Tornado Parameter (Effective Layer)  draw  0.51s      26 KB  1151x1029  (same size as B)
+[export 03:20:57]   A PIH  Surface Temp, Dewpoint, and PMSL                 draw  1.23s      91 KB  1029x1012  (same size as B)
+[export 03:20:57]   A PIH  500mb Wind Speed (kt)                            draw  0.91s      64 KB  1223x1012  (same size as B)
+[export 03:20:57]   A PIH  Surface-Based CAPE & CIN                         draw  0.58s      33 KB  830x1012  (same size as B)
+[export 03:20:57]   A PIH  Effective Bulk Shear (kt)                        draw  0.52s      27 KB  990x1071  (same size as B)
+[export 03:20:57]   A PIH  Supercell Composite (Right-Moving)               draw  0.68s      46 KB  1419x1012  (same size as B)
+[export 03:20:57]   A PIH  Significant Tornado Parameter (Effective Layer)  draw  0.55s      34 KB  1151x1029  (same size as B)
+[export 03:20:57]   A RIW  Surface Temp, Dewpoint, and PMSL                 draw  1.32s     103 KB  1029x1012  (same size as B)
+[export 03:20:57]   A RIW  500mb Wind Speed (kt)                            draw  0.94s      61 KB  1223x1012  (same size as B)
+[export 03:20:57]   A RIW  Surface-Based CAPE & CIN                         draw  0.55s      30 KB  830x1012  (same size as B)
+[export 03:20:57]   A RIW  Effective Bulk Shear (kt)                        draw  0.49s      23 KB  911x1071  (same size as B)
+[export 03:20:57]   A RIW  Supercell Composite (Right-Moving)               draw  0.69s      45 KB  1419x1012  (same size as B)
+[export 03:20:57]   A RIW  Significant Tornado Parameter (Effective Layer)  draw  0.58s      29 KB  1151x1029  (same size as B)
+[export 03:20:57]   A SLC  Surface Temp, Dewpoint, and PMSL                 draw  1.30s      92 KB  1029x1012  (same size as B)
+[export 03:20:57]   A SLC  500mb Wind Speed (kt)                            draw  0.92s      70 KB  1223x1012  (same size as B)
+[export 03:20:57]   A SLC  Surface-Based CAPE & CIN                         draw  0.49s      27 KB  830x1012  (same size as B)
+[export 03:20:57]   A SLC  Effective Bulk Shear (kt)                        draw  0.43s      24 KB  803x1071  (same size as B)
+[export 03:20:57]   A SLC  Supercell Composite (Right-Moving)               draw  0.68s      47 KB  1419x1012  (same size as B)
+[export 03:20:57]   A SLC  Significant Tornado Parameter (Effective Layer)  draw  0.53s      28 KB  1151x1029  (same size as B)
+[export 03:20:57]   A VEF  Surface Temp, Dewpoint, and PMSL                 draw  6.15s     132 KB  1029x1012  (same size as B)
+[export 03:20:57]   A VEF  500mb Wind Speed (kt)                            draw  5.74s      79 KB  1223x1012  (same size as B)
+[export 03:20:57]   A VEF  Surface-Based CAPE & CIN                         draw  4.92s      33 KB  843x1012  (same size as B)
+[export 03:20:57]   A VEF  Effective Bulk Shear (kt)                        draw  4.93s      29 KB  1028x1071  (same size as B)
+[export 03:20:57]   A VEF  Supercell Composite (Right-Moving)               draw  0.67s      44 KB  1419x1012  (same size as B)
+[export 03:20:57]   A VEF  Significant Tornado Parameter (Effective Layer)  draw  0.52s      28 KB  1151x1029  (same size as B)
+[export 03:20:57] hour 2026120101 (final)
+[export 03:21:03]   grid 1059x1799, longitude -134.1 to -60.9, latitude 21.1 to 52.6
+[export 03:21:03]   BOI: meso_core's crop for this area = (np.int64(556), np.int64(1003), np.int64(157), np.int64(579)) (None = whole grid)
+[export 03:21:03]   FGZ: meso_core's crop for this area = (np.int64(224), np.int64(661), np.int64(276), np.int64(673)) (None = whole grid)
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | BOI (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] Surface-Based CAPE & CIN | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Supercell Composite (Right-Moving) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] 500mb Wind Speed (kt) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Significant Tornado Parameter (Effective Layer) | BOI (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface-Based CAPE & CIN | FGZ (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] Effective Bulk Shear (kt) | FGZ (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] 500mb Wind Speed (kt) | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | FGZ (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface-Based CAPE & CIN | GJT (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] 500mb Wind Speed (kt) | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | GJT (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] Supercell Composite (Right-Moving) | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | GJT (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] Surface-Based CAPE & CIN | LKN (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] 500mb Wind Speed (kt) | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | LKN (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] Supercell Composite (Right-Moving) | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | LKN (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] Surface-Based CAPE & CIN | PIH (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Effective Bulk Shear (kt) | PIH (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] 500mb Wind Speed (kt) | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | PIH (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface-Based CAPE & CIN | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] 500mb Wind Speed (kt) | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] Supercell Composite (Right-Moving) | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] Surface-Based CAPE & CIN | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Effective Bulk Shear (kt) | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] 500mb Wind Speed (kt) | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] Surface-Based CAPE & CIN | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Effective Bulk Shear (kt) | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] 500mb Wind Speed (kt) | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[export 03:21:10]   recorded 48 maps: warm-up 2.9s (8 maps), then 40 maps in 3.6s on 4 workers
+[export 03:21:14]   layers: 0 new, 56 already stored
+[export 03:21:16]   uploaded 6.34 MB of map records for 8 areas
+[export 03:21:16]   B BOI  Surface Temp, Dewpoint, and PMSL                 record  0.25s  layers 0.00s  pack 0.02s     284 KB  1029x1012  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:21:16]   B BOI  500mb Wind Speed (kt)                            record  0.36s  layers 0.00s  pack 0.02s     259 KB  1223x1012  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:21:16]   B BOI  Surface-Based CAPE & CIN                         record  0.19s  layers 0.00s  pack 0.02s     144 KB  923x1012  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:21:16]   B BOI  Effective Bulk Shear (kt)                        record  0.16s  layers 0.00s  pack 0.01s      62 KB  1127x1071  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:21:16]   B BOI  Supercell Composite (Right-Moving)               record  0.31s  layers 0.00s  pack 0.02s     121 KB  1419x1012  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:21:16]   B BOI  Significant Tornado Parameter (Effective Layer)  record  0.15s  layers 0.00s  pack 0.01s      85 KB  1151x1029  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:21:16]   B FGZ  Surface Temp, Dewpoint, and PMSL                 record  0.25s  layers 0.00s  pack 0.02s     250 KB  1029x1012  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:21:16]   B FGZ  500mb Wind Speed (kt)                            record  0.29s  layers 0.00s  pack 0.02s     201 KB  1223x1012  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:21:16]   B FGZ  Surface-Based CAPE & CIN                         record  0.16s  layers 0.00s  pack 0.00s      20 KB  830x1012  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:21:16]   B FGZ  Effective Bulk Shear (kt)                        record  0.12s  layers 0.00s  pack 0.00s       5 KB  972x1071  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:21:16]   B FGZ  Supercell Composite (Right-Moving)               record  0.21s  layers 0.00s  pack 0.00s      16 KB  1419x1012  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:21:16]   B FGZ  Significant Tornado Parameter (Effective Layer)  record  0.15s  layers 0.00s  pack 0.00s       4 KB  1151x1029  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:21:16]   B GJT  Surface Temp, Dewpoint, and PMSL                 record  0.25s  layers 0.00s  pack 0.02s     264 KB  1029x1012  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:21:16]   B GJT  500mb Wind Speed (kt)                            record  0.29s  layers 0.00s  pack 0.02s     232 KB  1223x1012  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:21:16]   B GJT  Surface-Based CAPE & CIN                         record  0.15s  layers 0.00s  pack 0.01s      57 KB  830x1012  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:21:16]   B GJT  Effective Bulk Shear (kt)                        record  0.11s  layers 0.00s  pack 0.00s      23 KB  917x1071  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:21:16]   B GJT  Supercell Composite (Right-Moving)               record  0.21s  layers 0.00s  pack 0.01s      59 KB  1419x1012  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:21:16]   B GJT  Significant Tornado Parameter (Effective Layer)  record  0.14s  layers 0.00s  pack 0.01s      32 KB  1151x1029  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:21:16]   B LKN  Surface Temp, Dewpoint, and PMSL                 record  0.25s  layers 0.00s  pack 0.02s     308 KB  1029x1012  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:21:16]   B LKN  500mb Wind Speed (kt)                            record  0.30s  layers 0.00s  pack 0.03s     266 KB  1223x1012  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:21:16]   B LKN  Surface-Based CAPE & CIN                         record  0.15s  layers 0.00s  pack 0.01s     131 KB  830x1012  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:21:16]   B LKN  Effective Bulk Shear (kt)                        record  0.13s  layers 0.00s  pack 0.01s      50 KB  983x1071  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:21:16]   B LKN  Supercell Composite (Right-Moving)               record  0.21s  layers 0.00s  pack 0.01s     100 KB  1419x1012  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:21:16]   B LKN  Significant Tornado Parameter (Effective Layer)  record  0.15s  layers 0.00s  pack 0.01s      62 KB  1151x1029  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:21:16]   B PIH  Surface Temp, Dewpoint, and PMSL                 record  0.25s  layers 0.00s  pack 0.01s     220 KB  1029x1012  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:21:16]   B PIH  500mb Wind Speed (kt)                            record  0.30s  layers 0.00s  pack 0.02s     196 KB  1223x1012  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:21:16]   B PIH  Surface-Based CAPE & CIN                         record  0.16s  layers 0.00s  pack 0.01s     101 KB  830x1012  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:21:16]   B PIH  Effective Bulk Shear (kt)                        record  0.11s  layers 0.00s  pack 0.00s      43 KB  990x1071  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:21:16]   B PIH  Supercell Composite (Right-Moving)               record  0.21s  layers 0.00s  pack 0.01s      95 KB  1419x1012  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:21:16]   B PIH  Significant Tornado Parameter (Effective Layer)  record  0.14s  layers 0.00s  pack 0.01s      64 KB  1151x1029  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:21:16]   B RIW  Surface Temp, Dewpoint, and PMSL                 record  0.25s  layers 0.00s  pack 0.02s     256 KB  1029x1012  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:21:16]   B RIW  500mb Wind Speed (kt)                            record  0.29s  layers 0.00s  pack 0.02s     229 KB  1223x1012  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:21:16]   B RIW  Surface-Based CAPE & CIN                         record  0.15s  layers 0.00s  pack 0.01s      84 KB  830x1012  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:21:16]   B RIW  Effective Bulk Shear (kt)                        record  0.12s  layers 0.00s  pack 0.00s      36 KB  911x1071  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:21:16]   B RIW  Supercell Composite (Right-Moving)               record  0.21s  layers 0.00s  pack 0.01s      84 KB  1419x1012  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:21:16]   B RIW  Significant Tornado Parameter (Effective Layer)  record  0.15s  layers 0.00s  pack 0.01s      45 KB  1151x1029  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:21:16]   B SLC  Surface Temp, Dewpoint, and PMSL                 record  0.25s  layers 0.00s  pack 0.02s     287 KB  1029x1012  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:21:16]   B SLC  500mb Wind Speed (kt)                            record  0.31s  layers 0.00s  pack 0.02s     241 KB  1223x1012  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:21:16]   B SLC  Surface-Based CAPE & CIN                         record  0.16s  layers 0.00s  pack 0.01s      74 KB  830x1012  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:21:16]   B SLC  Effective Bulk Shear (kt)                        record  0.11s  layers 0.00s  pack 0.00s      26 KB  803x1071  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:21:16]   B SLC  Supercell Composite (Right-Moving)               record  0.21s  layers 0.00s  pack 0.01s      66 KB  1419x1012  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:21:16]   B SLC  Significant Tornado Parameter (Effective Layer)  record  0.14s  layers 0.00s  pack 0.01s      37 KB  1151x1029  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:21:16]   B VEF  Surface Temp, Dewpoint, and PMSL                 record  0.26s  layers 0.00s  pack 0.03s     368 KB  1029x1012  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:21:16]   B VEF  500mb Wind Speed (kt)                            record  0.30s  layers 0.00s  pack 0.03s     294 KB  1223x1012  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:21:16]   B VEF  Surface-Based CAPE & CIN                         record  0.15s  layers 0.00s  pack 0.02s     125 KB  843x1012  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:21:16]   B VEF  Effective Bulk Shear (kt)                        record  0.12s  layers 0.00s  pack 0.00s      49 KB  1028x1071  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:21:16]   B VEF  Supercell Composite (Right-Moving)               record  0.23s  layers 0.00s  pack 0.01s      82 KB  1419x1012  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:21:16]   B VEF  Significant Tornado Parameter (Effective Layer)  record  0.13s  layers 0.00s  pack 0.01s      55 KB  1151x1029  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[timing] Effective Bulk Shear (kt) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 1.0s | total 1.2s | user
+[timing] Surface-Based CAPE & CIN | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 1.1s | total 1.3s | user
+[timing] 500mb Wind Speed (kt) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.3s | save 1.1s | total 1.6s | user
+[timing] Surface Temp, Dewpoint, and PMSL | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.5s | save 1.2s | total 1.9s | user
+[timing] Significant Tornado Parameter (Effective Layer) | BOI (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Effective Bulk Shear (kt) | FGZ (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.3s | total 0.4s | user
+[timing] Surface-Based CAPE & CIN | FGZ (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.4s | total 0.5s | user
+[timing] 500mb Wind Speed (kt) | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.4s | total 0.8s | user
+[timing] Surface Temp, Dewpoint, and PMSL | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.4s | save 0.5s | total 1.1s | user
+[timing] Significant Tornado Parameter (Effective Layer) | FGZ (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Surface-Based CAPE & CIN | GJT (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.4s | total 0.5s | user
+[timing] Effective Bulk Shear (kt) | GJT (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.3s | total 0.4s | user
+[timing] 500mb Wind Speed (kt) | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.5s | total 0.8s | user
+[timing] Surface Temp, Dewpoint, and PMSL | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.5s | save 0.5s | total 1.1s | user
+[timing] Significant Tornado Parameter (Effective Layer) | GJT (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Effective Bulk Shear (kt) | LKN (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Surface-Based CAPE & CIN | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.3s | total 0.4s | user
+[timing] 500mb Wind Speed (kt) | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.3s | save 0.3s | total 0.7s | user
+[timing] Surface Temp, Dewpoint, and PMSL | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.5s | save 0.5s | total 1.1s | user
+[timing] Significant Tornado Parameter (Effective Layer) | LKN (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Surface-Based CAPE & CIN | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Effective Bulk Shear (kt) | PIH (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.2s | total 0.3s | user
+[timing] 500mb Wind Speed (kt) | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.3s | total 0.6s | user
+[timing] Surface Temp, Dewpoint, and PMSL | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.4s | save 0.3s | total 0.9s | user
+[timing] Significant Tornado Parameter (Effective Layer) | PIH (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Surface-Based CAPE & CIN | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.2s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.2s | total 0.3s | user
+[timing] 500mb Wind Speed (kt) | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.3s | total 0.6s | user
+[timing] Surface Temp, Dewpoint, and PMSL | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.4s | save 0.4s | total 0.9s | user
+[timing] Significant Tornado Parameter (Effective Layer) | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Surface-Based CAPE & CIN | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] 500mb Wind Speed (kt) | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.2s | total 0.6s | user
+[timing] Effective Bulk Shear (kt) | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Surface Temp, Dewpoint, and PMSL | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.4s | save 0.3s | total 0.9s | user
+[timing] Significant Tornado Parameter (Effective Layer) | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Effective Bulk Shear (kt) | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 4.7s | total 4.9s | user
+[timing] 500mb Wind Speed (kt) | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.3s | save 5.0s | total 5.4s | user
+[timing] Surface-Based CAPE & CIN | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 5.0s | total 5.2s | user
+[timing] Surface Temp, Dewpoint, and PMSL | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.6s | save 5.0s | total 5.7s | user
+[timing] Significant Tornado Parameter (Effective Layer) | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[export 03:21:31]   option A drew the same 48 maps in 15.3s on 4 workers
+[export 03:21:31]   A BOI  Surface Temp, Dewpoint, and PMSL                 draw  2.25s      96 KB  1029x1012  (same size as B)
+[export 03:21:31]   A BOI  500mb Wind Speed (kt)                            draw  1.92s      62 KB  1223x1012  (same size as B)
+[export 03:21:31]   A BOI  Surface-Based CAPE & CIN                         draw  1.62s      44 KB  923x1012  (same size as B)
+[export 03:21:31]   A BOI  Effective Bulk Shear (kt)                        draw  1.52s      39 KB  1127x1071  (same size as B)
+[export 03:21:31]   A BOI  Supercell Composite (Right-Moving)               draw  0.71s      52 KB  1419x1012  (same size as B)
+[export 03:21:31]   A BOI  Significant Tornado Parameter (Effective Layer)  draw  0.59s      36 KB  1151x1029  (same size as B)
+[export 03:21:31]   A FGZ  Surface Temp, Dewpoint, and PMSL                 draw  1.44s      87 KB  1029x1012  (same size as B)
+[export 03:21:31]   A FGZ  500mb Wind Speed (kt)                            draw  1.08s      57 KB  1223x1012  (same size as B)
+[export 03:21:31]   A FGZ  Surface-Based CAPE & CIN                         draw  0.67s      18 KB  830x1012  (same size as B)
+[export 03:21:31]   A FGZ  Effective Bulk Shear (kt)                        draw  0.65s      19 KB  972x1071  (same size as B)
+[export 03:21:31]   A FGZ  Supercell Composite (Right-Moving)               draw  0.63s      34 KB  1419x1012  (same size as B)
+[export 03:21:31]   A FGZ  Significant Tornado Parameter (Effective Layer)  draw  0.51s      21 KB  1151x1029  (same size as B)
+[export 03:21:31]   A GJT  Surface Temp, Dewpoint, and PMSL                 draw  1.49s     108 KB  1029x1012  (same size as B)
+[export 03:21:31]   A GJT  500mb Wind Speed (kt)                            draw  1.13s      80 KB  1223x1012  (same size as B)
+[export 03:21:31]   A GJT  Surface-Based CAPE & CIN                         draw  0.72s      32 KB  830x1012  (same size as B)
+[export 03:21:31]   A GJT  Effective Bulk Shear (kt)                        draw  0.67s      28 KB  917x1071  (same size as B)
+[export 03:21:31]   A GJT  Supercell Composite (Right-Moving)               draw  0.68s      47 KB  1419x1012  (same size as B)
+[export 03:21:31]   A GJT  Significant Tornado Parameter (Effective Layer)  draw  0.55s      30 KB  1151x1029  (same size as B)
+[export 03:21:31]   A LKN  Surface Temp, Dewpoint, and PMSL                 draw  1.39s      98 KB  1029x1012  (same size as B)
+[export 03:21:31]   A LKN  500mb Wind Speed (kt)                            draw  0.97s      69 KB  1223x1012  (same size as B)
+[export 03:21:31]   A LKN  Surface-Based CAPE & CIN                         draw  0.65s      25 KB  830x1012  (same size as B)
+[export 03:21:31]   A LKN  Effective Bulk Shear (kt)                        draw  0.59s      24 KB  983x1071  (same size as B)
+[export 03:21:31]   A LKN  Supercell Composite (Right-Moving)               draw  0.67s      43 KB  1419x1012  (same size as B)
+[export 03:21:31]   A LKN  Significant Tornado Parameter (Effective Layer)  draw  0.52s      26 KB  1151x1029  (same size as B)
+[export 03:21:31]   A PIH  Surface Temp, Dewpoint, and PMSL                 draw  1.20s      92 KB  1029x1012  (same size as B)
+[export 03:21:31]   A PIH  500mb Wind Speed (kt)                            draw  0.87s      61 KB  1223x1012  (same size as B)
+[export 03:21:31]   A PIH  Surface-Based CAPE & CIN                         draw  0.61s      38 KB  830x1012  (same size as B)
+[export 03:21:31]   A PIH  Effective Bulk Shear (kt)                        draw  0.53s      28 KB  990x1071  (same size as B)
+[export 03:21:31]   A PIH  Supercell Composite (Right-Moving)               draw  0.68s      47 KB  1419x1012  (same size as B)
+[export 03:21:31]   A PIH  Significant Tornado Parameter (Effective Layer)  draw  0.53s      34 KB  1151x1029  (same size as B)
+[export 03:21:31]   A RIW  Surface Temp, Dewpoint, and PMSL                 draw  1.25s     104 KB  1029x1012  (same size as B)
+[export 03:21:31]   A RIW  500mb Wind Speed (kt)                            draw  0.88s      59 KB  1223x1012  (same size as B)
+[export 03:21:31]   A RIW  Surface-Based CAPE & CIN                         draw  0.57s      32 KB  830x1012  (same size as B)
+[export 03:21:31]   A RIW  Effective Bulk Shear (kt)                        draw  0.50s      25 KB  911x1071  (same size as B)
+[export 03:21:31]   A RIW  Supercell Composite (Right-Moving)               draw  0.69s      45 KB  1419x1012  (same size as B)
+[export 03:21:31]   A RIW  Significant Tornado Parameter (Effective Layer)  draw  0.54s      30 KB  1151x1029  (same size as B)
+[export 03:21:31]   A SLC  Surface Temp, Dewpoint, and PMSL                 draw  1.26s      92 KB  1029x1012  (same size as B)
+[export 03:21:31]   A SLC  500mb Wind Speed (kt)                            draw  0.88s      71 KB  1223x1012  (same size as B)
+[export 03:21:31]   A SLC  Surface-Based CAPE & CIN                         draw  0.52s      30 KB  830x1012  (same size as B)
+[export 03:21:31]   A SLC  Effective Bulk Shear (kt)                        draw  0.44s      24 KB  803x1071  (same size as B)
+[export 03:21:31]   A SLC  Supercell Composite (Right-Moving)               draw  0.70s      49 KB  1419x1012  (same size as B)
+[export 03:21:31]   A SLC  Significant Tornado Parameter (Effective Layer)  draw  0.53s      30 KB  1151x1029  (same size as B)
+[export 03:21:31]   A VEF  Surface Temp, Dewpoint, and PMSL                 draw  6.03s     134 KB  1029x1012  (same size as B)
+[export 03:21:31]   A VEF  500mb Wind Speed (kt)                            draw  5.67s      78 KB  1223x1012  (same size as B)
+[export 03:21:31]   A VEF  Surface-Based CAPE & CIN                         draw  5.43s      31 KB  843x1012  (same size as B)
+[export 03:21:31]   A VEF  Effective Bulk Shear (kt)                        draw  5.11s      29 KB  1028x1071  (same size as B)
+[export 03:21:31]   A VEF  Supercell Composite (Right-Moving)               draw  0.60s      43 KB  1419x1012  (same size as B)
+[export 03:21:31]   A VEF  Significant Tornado Parameter (Effective Layer)  draw  0.48s      28 KB  1151x1029  (same size as B)
+[export 03:21:31] hour 2026120100 (final)
+[export 03:21:37]   grid 1059x1799, longitude -134.1 to -60.9, latitude 21.1 to 52.6
+[export 03:21:37]   BOI: meso_core's crop for this area = (np.int64(556), np.int64(1003), np.int64(157), np.int64(579)) (None = whole grid)
+[export 03:21:37]   FGZ: meso_core's crop for this area = (np.int64(224), np.int64(661), np.int64(276), np.int64(673)) (None = whole grid)
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface Temp, Dewpoint, and PMSL | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | BOI (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] Surface-Based CAPE & CIN | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Supercell Composite (Right-Moving) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.2s | user
+[timing] 500mb Wind Speed (kt) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Significant Tornado Parameter (Effective Layer) | BOI (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Effective Bulk Shear (kt) | FGZ (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] Surface-Based CAPE & CIN | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] 500mb Wind Speed (kt) | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | FGZ (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface-Based CAPE & CIN | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] 500mb Wind Speed (kt) | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | GJT (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] Supercell Composite (Right-Moving) | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | GJT (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] Surface-Based CAPE & CIN | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] 500mb Wind Speed (kt) | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | LKN (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] Supercell Composite (Right-Moving) | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | LKN (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] Surface-Based CAPE & CIN | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Effective Bulk Shear (kt) | PIH (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] 500mb Wind Speed (kt) | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | PIH (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] Surface-Based CAPE & CIN | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] Effective Bulk Shear (kt) | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] 500mb Wind Speed (kt) | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Surface-Based CAPE & CIN | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] 500mb Wind Speed (kt) | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] Supercell Composite (Right-Moving) | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[timing] Surface-Based CAPE & CIN | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/export_hourly.py:430: MatplotlibDeprecationWarning: Passing 'N' to ListedColormap is deprecated since 3.11 and will be removed in 3.13. Please ensure the list of passed colors is the required length instead.
+  cmap = mcolors.ListedColormap(colors, N=len(idx))
+[timing] 500mb Wind Speed (kt) | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.0s | total 0.1s | user
+[timing] Supercell Composite (Right-Moving) | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.0s | save 0.1s | total 0.2s | user
+[timing] Significant Tornado Parameter (Effective Layer) | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.1s | total 0.1s | user
+[export 03:21:43]   recorded 48 maps: warm-up 3.0s (8 maps), then 40 maps in 3.7s on 4 workers
+[export 03:21:48]   layers: 0 new, 56 already stored
+[export 03:21:49]   uploaded 6.67 MB of map records for 8 areas
+[export 03:21:49]   B BOI  Surface Temp, Dewpoint, and PMSL                 record  0.25s  layers 0.00s  pack 0.02s     285 KB  1029x1012  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:21:49]   B BOI  500mb Wind Speed (kt)                            record  0.34s  layers 0.00s  pack 0.02s     263 KB  1223x1012  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:21:49]   B BOI  Surface-Based CAPE & CIN                         record  0.20s  layers 0.00s  pack 0.02s     167 KB  923x1012  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:21:49]   B BOI  Effective Bulk Shear (kt)                        record  0.16s  layers 0.00s  pack 0.01s      73 KB  1127x1071  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:21:49]   B BOI  Supercell Composite (Right-Moving)               record  0.27s  layers 0.00s  pack 0.02s     123 KB  1419x1012  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:21:49]   B BOI  Significant Tornado Parameter (Effective Layer)  record  0.15s  layers 0.00s  pack 0.01s      81 KB  1151x1029  grid 325x324 deg 3/3 err 19.6 m / 0.0040 cells
+[export 03:21:49]   B FGZ  Surface Temp, Dewpoint, and PMSL                 record  0.25s  layers 0.00s  pack 0.02s     251 KB  1029x1012  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:21:49]   B FGZ  500mb Wind Speed (kt)                            record  0.31s  layers 0.00s  pack 0.02s     203 KB  1223x1012  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:21:49]   B FGZ  Surface-Based CAPE & CIN                         record  0.17s  layers 0.00s  pack 0.01s      30 KB  830x1012  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:21:49]   B FGZ  Effective Bulk Shear (kt)                        record  0.12s  layers 0.00s  pack 0.00s       9 KB  972x1071  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:21:49]   B FGZ  Supercell Composite (Right-Moving)               record  0.21s  layers 0.00s  pack 0.00s      22 KB  1419x1012  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:21:49]   B FGZ  Significant Tornado Parameter (Effective Layer)  record  0.15s  layers 0.00s  pack 0.00s       4 KB  1151x1029  grid 318x294 deg 3/3 err 16.8 m / 0.0043 cells
+[export 03:21:49]   B GJT  Surface Temp, Dewpoint, and PMSL                 record  0.25s  layers 0.00s  pack 0.02s     264 KB  1029x1012  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:21:49]   B GJT  500mb Wind Speed (kt)                            record  0.30s  layers 0.00s  pack 0.02s     236 KB  1223x1012  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:21:49]   B GJT  Surface-Based CAPE & CIN                         record  0.15s  layers 0.00s  pack 0.01s      78 KB  830x1012  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:21:49]   B GJT  Effective Bulk Shear (kt)                        record  0.13s  layers 0.00s  pack 0.00s      37 KB  917x1071  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:21:49]   B GJT  Supercell Composite (Right-Moving)               record  0.22s  layers 0.00s  pack 0.01s      66 KB  1419x1012  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:21:49]   B GJT  Significant Tornado Parameter (Effective Layer)  record  0.15s  layers 0.00s  pack 0.01s      32 KB  1151x1029  grid 329x289 deg 3/3 err 17.3 m / 0.0043 cells
+[export 03:21:49]   B LKN  Surface Temp, Dewpoint, and PMSL                 record  0.26s  layers 0.00s  pack 0.02s     309 KB  1029x1012  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:21:49]   B LKN  500mb Wind Speed (kt)                            record  0.30s  layers 0.00s  pack 0.02s     268 KB  1223x1012  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:21:49]   B LKN  Surface-Based CAPE & CIN                         record  0.17s  layers 0.00s  pack 0.02s     158 KB  830x1012  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:21:49]   B LKN  Effective Bulk Shear (kt)                        record  0.13s  layers 0.00s  pack 0.01s      65 KB  983x1071  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:21:49]   B LKN  Supercell Composite (Right-Moving)               record  0.25s  layers 0.00s  pack 0.02s     105 KB  1419x1012  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:21:49]   B LKN  Significant Tornado Parameter (Effective Layer)  record  0.15s  layers 0.00s  pack 0.01s      61 KB  1151x1029  grid 347x323 deg 3/3 err 20.9 m / 0.0043 cells
+[export 03:21:49]   B PIH  Surface Temp, Dewpoint, and PMSL                 record  0.25s  layers 0.00s  pack 0.01s     219 KB  1029x1012  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:21:49]   B PIH  500mb Wind Speed (kt)                            record  0.34s  layers 0.00s  pack 0.02s     201 KB  1223x1012  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:21:49]   B PIH  Surface-Based CAPE & CIN                         record  0.20s  layers 0.00s  pack 0.02s     126 KB  830x1012  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:21:49]   B PIH  Effective Bulk Shear (kt)                        record  0.12s  layers 0.00s  pack 0.01s      57 KB  990x1071  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:21:49]   B PIH  Supercell Composite (Right-Moving)               record  0.21s  layers 0.00s  pack 0.01s     100 KB  1419x1012  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:21:49]   B PIH  Significant Tornado Parameter (Effective Layer)  record  0.14s  layers 0.00s  pack 0.01s      59 KB  1151x1029  grid 295x268 deg 3/3 err 15.9 m / 0.0038 cells
+[export 03:21:49]   B RIW  Surface Temp, Dewpoint, and PMSL                 record  0.25s  layers 0.00s  pack 0.02s     256 KB  1029x1012  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:21:49]   B RIW  500mb Wind Speed (kt)                            record  0.30s  layers 0.00s  pack 0.02s     230 KB  1223x1012  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:21:49]   B RIW  Surface-Based CAPE & CIN                         record  0.16s  layers 0.00s  pack 0.01s     102 KB  830x1012  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:21:49]   B RIW  Effective Bulk Shear (kt)                        record  0.13s  layers 0.00s  pack 0.01s      49 KB  911x1071  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:21:49]   B RIW  Supercell Composite (Right-Moving)               record  0.21s  layers 0.00s  pack 0.01s      89 KB  1419x1012  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:21:49]   B RIW  Significant Tornado Parameter (Effective Layer)  record  0.16s  layers 0.00s  pack 0.01s      45 KB  1151x1029  grid 329x283 deg 3/3 err 17.9 m / 0.0039 cells
+[export 03:21:49]   B SLC  Surface Temp, Dewpoint, and PMSL                 record  0.25s  layers 0.00s  pack 0.02s     287 KB  1029x1012  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:21:49]   B SLC  500mb Wind Speed (kt)                            record  0.29s  layers 0.00s  pack 0.03s     246 KB  1223x1012  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:21:49]   B SLC  Surface-Based CAPE & CIN                         record  0.15s  layers 0.00s  pack 0.01s     105 KB  830x1012  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:21:49]   B SLC  Effective Bulk Shear (kt)                        record  0.12s  layers 0.00s  pack 0.00s      42 KB  803x1071  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:21:49]   B SLC  Supercell Composite (Right-Moving)               record  0.22s  layers 0.00s  pack 0.01s      78 KB  1419x1012  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:21:49]   B SLC  Significant Tornado Parameter (Effective Layer)  record  0.14s  layers 0.00s  pack 0.01s      39 KB  1151x1029  grid 370x287 deg 3/3 err 19.7 m / 0.0043 cells
+[export 03:21:49]   B VEF  Surface Temp, Dewpoint, and PMSL                 record  0.26s  layers 0.00s  pack 0.03s     367 KB  1029x1012  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:21:49]   B VEF  500mb Wind Speed (kt)                            record  0.31s  layers 0.00s  pack 0.03s     295 KB  1223x1012  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:21:49]   B VEF  Surface-Based CAPE & CIN                         record  0.16s  layers 0.00s  pack 0.01s     141 KB  843x1012  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:21:49]   B VEF  Effective Bulk Shear (kt)                        record  0.13s  layers 0.00s  pack 0.01s      57 KB  1028x1071  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:21:49]   B VEF  Supercell Composite (Right-Moving)               record  0.22s  layers 0.00s  pack 0.01s      82 KB  1419x1012  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[export 03:21:49]   B VEF  Significant Tornado Parameter (Effective Layer)  record  0.15s  layers 0.00s  pack 0.01s      52 KB  1151x1029  grid 378x367 deg 3/3 err 23.4 m / 0.0045 cells
+[timing] Effective Bulk Shear (kt) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 1.0s | total 1.2s | user
+[timing] Surface-Based CAPE & CIN | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 1.1s | total 1.3s | user
+[timing] 500mb Wind Speed (kt) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.3s | save 1.1s | total 1.5s | user
+[timing] Surface Temp, Dewpoint, and PMSL | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.5s | save 1.2s | total 1.9s | user
+[timing] Supercell Composite (Right-Moving) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Significant Tornado Parameter (Effective Layer) | BOI (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | FGZ (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.3s | total 0.4s | user
+[timing] Surface-Based CAPE & CIN | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.3s | total 0.5s | user
+[timing] Surface Temp, Dewpoint, and PMSL | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.4s | save 0.5s | total 1.1s | user
+[timing] 500mb Wind Speed (kt) | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.4s | total 0.8s | user
+[timing] Significant Tornado Parameter (Effective Layer) | FGZ (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | FGZ (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Surface-Based CAPE & CIN | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.4s | total 0.5s | user
+[timing] Effective Bulk Shear (kt) | GJT (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.4s | total 0.5s | user
+[timing] 500mb Wind Speed (kt) | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.5s | total 0.8s | user
+[timing] Surface Temp, Dewpoint, and PMSL | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.5s | save 0.5s | total 1.1s | user
+[timing] Significant Tornado Parameter (Effective Layer) | GJT (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | GJT (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Effective Bulk Shear (kt) | LKN (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Surface-Based CAPE & CIN | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.3s | total 0.5s | user
+[timing] 500mb Wind Speed (kt) | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.3s | save 0.3s | total 0.7s | user
+[timing] Surface Temp, Dewpoint, and PMSL | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.5s | save 0.5s | total 1.1s | user
+[timing] Significant Tornado Parameter (Effective Layer) | LKN (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | LKN (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Surface-Based CAPE & CIN | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.3s | total 0.4s | user
+[timing] 500mb Wind Speed (kt) | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.3s | total 0.6s | user
+[timing] Effective Bulk Shear (kt) | PIH (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.2s | total 0.3s | user
+[timing] Surface Temp, Dewpoint, and PMSL | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.4s | save 0.4s | total 0.9s | user
+[timing] Significant Tornado Parameter (Effective Layer) | PIH (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | PIH (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] 500mb Wind Speed (kt) | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.3s | total 0.6s | user
+[timing] Surface-Based CAPE & CIN | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] Effective Bulk Shear (kt) | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.0s | save 0.2s | total 0.3s | user
+[timing] Surface Temp, Dewpoint, and PMSL | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.4s | save 0.4s | total 0.9s | user
+[timing] Significant Tornado Parameter (Effective Layer) | RIW (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.2s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | RIW (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] 500mb Wind Speed (kt) | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.2s | save 0.2s | total 0.6s | user
+[timing] Surface-Based CAPE & CIN | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.3s | user
+[timing] Effective Bulk Shear (kt) | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.2s | user
+[timing] Surface Temp, Dewpoint, and PMSL | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.5s | save 0.4s | total 1.0s | user
+[timing] Significant Tornado Parameter (Effective Layer) | SLC (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.3s | user
+[timing] Supercell Composite (Right-Moving) | SLC (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[timing] 500mb Wind Speed (kt) | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.3s | save 4.9s | total 5.3s | user
+[timing] Effective Bulk Shear (kt) | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 4.8s | total 4.9s | user
+[timing] Surface-Based CAPE & CIN | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 5.0s | total 5.2s | user
+[timing] Surface Temp, Dewpoint, and PMSL | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.5s | save 5.0s | total 5.7s | user
+[timing] Significant Tornado Parameter (Effective Layer) | VEF (WFO) | sfcoa | data 0.0s | base map 0.0s | fields 0.1s | save 0.1s | total 0.2s | user
+[timing] Supercell Composite (Right-Moving) | VEF (WFO) | sfcoa | data 0.1s | base map 0.0s | fields 0.1s | save 0.2s | total 0.4s | user
+[export 03:22:05]   option A drew the same 48 maps in 15.4s on 4 workers
+[export 03:22:05]   A BOI  Surface Temp, Dewpoint, and PMSL                 draw  2.24s      98 KB  1029x1012  (same size as B)
+[export 03:22:05]   A BOI  500mb Wind Speed (kt)                            draw  1.84s      69 KB  1223x1012  (same size as B)
+[export 03:22:05]   A BOI  Surface-Based CAPE & CIN                         draw  1.66s      56 KB  923x1012  (same size as B)
+[export 03:22:05]   A BOI  Effective Bulk Shear (kt)                        draw  1.48s      42 KB  1127x1071  (same size as B)
+[export 03:22:05]   A BOI  Supercell Composite (Right-Moving)               draw  0.73s      56 KB  1419x1012  (same size as B)
+[export 03:22:05]   A BOI  Significant Tornado Parameter (Effective Layer)  draw  0.57s      35 KB  1151x1029  (same size as B)
+[export 03:22:05]   A FGZ  Surface Temp, Dewpoint, and PMSL                 draw  1.42s      90 KB  1029x1012  (same size as B)
+[export 03:22:05]   A FGZ  500mb Wind Speed (kt)                            draw  1.07s      60 KB  1223x1012  (same size as B)
+[export 03:22:05]   A FGZ  Surface-Based CAPE & CIN                         draw  0.67s      18 KB  830x1012  (same size as B)
+[export 03:22:05]   A FGZ  Effective Bulk Shear (kt)                        draw  0.66s      19 KB  972x1071  (same size as B)
+[export 03:22:05]   A FGZ  Supercell Composite (Right-Moving)               draw  0.62s      34 KB  1419x1012  (same size as B)
+[export 03:22:05]   A FGZ  Significant Tornado Parameter (Effective Layer)  draw  0.48s      21 KB  1151x1029  (same size as B)
+[export 03:22:05]   A GJT  Surface Temp, Dewpoint, and PMSL                 draw  1.44s     106 KB  1029x1012  (same size as B)
+[export 03:22:05]   A GJT  500mb Wind Speed (kt)                            draw  1.10s      78 KB  1223x1012  (same size as B)
+[export 03:22:05]   A GJT  Surface-Based CAPE & CIN                         draw  0.77s      35 KB  830x1012  (same size as B)
+[export 03:22:05]   A GJT  Effective Bulk Shear (kt)                        draw  0.70s      28 KB  917x1071  (same size as B)
+[export 03:22:05]   A GJT  Supercell Composite (Right-Moving)               draw  0.68s      49 KB  1419x1012  (same size as B)
+[export 03:22:05]   A GJT  Significant Tornado Parameter (Effective Layer)  draw  0.53s      29 KB  1151x1029  (same size as B)
+[export 03:22:05]   A LKN  Surface Temp, Dewpoint, and PMSL                 draw  1.41s     104 KB  1029x1012  (same size as B)
+[export 03:22:05]   A LKN  500mb Wind Speed (kt)                            draw  0.98s      70 KB  1223x1012  (same size as B)
+[export 03:22:05]   A LKN  Surface-Based CAPE & CIN                         draw  0.71s      32 KB  830x1012  (same size as B)
+[export 03:22:05]   A LKN  Effective Bulk Shear (kt)                        draw  0.60s      26 KB  983x1071  (same size as B)
+[export 03:22:05]   A LKN  Supercell Composite (Right-Moving)               draw  0.69s      47 KB  1419x1012  (same size as B)
+[export 03:22:05]   A LKN  Significant Tornado Parameter (Effective Layer)  draw  0.50s      26 KB  1151x1029  (same size as B)
+[export 03:22:05]   A PIH  Surface Temp, Dewpoint, and PMSL                 draw  1.22s      94 KB  1029x1012  (same size as B)
+[export 03:22:05]   A PIH  500mb Wind Speed (kt)                            draw  0.90s      63 KB  1223x1012  (same size as B)
+[export 03:22:05]   A PIH  Surface-Based CAPE & CIN                         draw  0.67s      52 KB  830x1012  (same size as B)
+[export 03:22:05]   A PIH  Effective Bulk Shear (kt)                        draw  0.55s      36 KB  990x1071  (same size as B)
+[export 03:22:05]   A PIH  Supercell Composite (Right-Moving)               draw  0.69s      50 KB  1419x1012  (same size as B)
+[export 03:22:05]   A PIH  Significant Tornado Parameter (Effective Layer)  draw  0.53s      33 KB  1151x1029  (same size as B)
+[export 03:22:05]   A RIW  Surface Temp, Dewpoint, and PMSL                 draw  1.27s      99 KB  1029x1012  (same size as B)
+[export 03:22:05]   A RIW  500mb Wind Speed (kt)                            draw  0.96s      62 KB  1223x1012  (same size as B)
+[export 03:22:05]   A RIW  Surface-Based CAPE & CIN                         draw  0.61s      35 KB  830x1012  (same size as B)
+[export 03:22:05]   A RIW  Effective Bulk Shear (kt)                        draw  0.50s      25 KB  911x1071  (same size as B)
+[export 03:22:05]   A RIW  Supercell Composite (Right-Moving)               draw  0.71s      46 KB  1419x1012  (same size as B)
+[export 03:22:05]   A RIW  Significant Tornado Parameter (Effective Layer)  draw  0.53s      27 KB  1151x1029  (same size as B)
+[export 03:22:05]   A SLC  Surface Temp, Dewpoint, and PMSL                 draw  1.28s      93 KB  1029x1012  (same size as B)
+[export 03:22:05]   A SLC  500mb Wind Speed (kt)                            draw  0.89s      70 KB  1223x1012  (same size as B)
+[export 03:22:05]   A SLC  Surface-Based CAPE & CIN                         draw  0.56s      40 KB  830x1012  (same size as B)
+[export 03:22:05]   A SLC  Effective Bulk Shear (kt)                        draw  0.47s      26 KB  803x1071  (same size as B)
+[export 03:22:05]   A SLC  Supercell Composite (Right-Moving)               draw  0.71s      54 KB  1419x1012  (same size as B)
+[export 03:22:05]   A SLC  Significant Tornado Parameter (Effective Layer)  draw  0.52s      29 KB  1151x1029  (same size as B)
+[export 03:22:05]   A VEF  Surface Temp, Dewpoint, and PMSL                 draw  6.03s     135 KB  1029x1012  (same size as B)
+[export 03:22:05]   A VEF  500mb Wind Speed (kt)                            draw  5.57s      77 KB  1223x1012  (same size as B)
+[export 03:22:05]   A VEF  Surface-Based CAPE & CIN                         draw  5.41s      34 KB  843x1012  (same size as B)
+[export 03:22:05]   A VEF  Effective Bulk Shear (kt)                        draw  5.14s      31 KB  1028x1071  (same size as B)
+[export 03:22:05]   A VEF  Supercell Composite (Right-Moving)               draw  0.59s      44 KB  1419x1012  (same size as B)
+[export 03:22:05]   A VEF  Significant Tornado Parameter (Effective Layer)  draw  0.43s      28 KB  1151x1029  (same size as B)
+[render 03:22:06] removed 36 old files
+[export 03:22:06] done
