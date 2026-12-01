@@ -1986,23 +1986,6 @@ PARAMETERS = {
         'fill_label': 'Precipitable Water (in)',
         'smoothing': 1.5
     },
-    'Precipitable Water & 850mb Moisture Transport': {
-        'title': 'Precipitable Water (in) & 850mb Moisture Transport Vectors',
-        'plot_type': 'moisture_field',
-        'var_field': ['pwat', 'pwat_400mb', 'precip_water', 'pw'],
-        'fallback_type': 'pwat',
-        'levels': list(np.round(np.arange(0.1, 3.1, 0.1), 1)),
-        'contour_color': 'black',
-        'contour_width': 0.95,
-        'fill_levels': [1.0, 1.5, 2.0, 5.0],
-        'fill_colors': ['#7cfc00', '#00cc00', '#008000'],
-        'fill_alpha': 0.45,
-        'fill_ticks': [1.0, 1.5, 2.0],
-        'fill_ticklabels': ['1.0', '1.5', '2.0'],
-        'fill_label': 'Precipitable Water (in)',
-        'vector_mode': 'quiver_850_mtrans',
-        'smoothing': 1.5
-    },
     # SPC's "850mb Moisture Transport": wind speed (m/s) x mixing ratio (g/g) x 100, so 20 m/s with 12 g/kg = 24
     # (SPC help: the first pink shade). Fill + vectors, 850mb heights (m, black), 850mb theta-e (K, dashed green).
     '850mb Moisture Transport': {
@@ -2345,7 +2328,7 @@ _spc_set('300mb Wind Speed (kt)',
          title='300mb Heights (dam), Isotachs (kt, hatched), Divergence (1e-5/s) & Wind (kt)')
 
 # Precipitable water: hatched 1.0/1.5/2.0 in. greens; black lines every 0.1 in.
-for _n in ('Precipitable Water (in)', 'Precipitable Water & 850mb Moisture Transport'):
+for _n in ('Precipitable Water (in)',):
     _spc_set(_n, fill_colors=['#7cfe04', '#04ce04', '#048a04'], fill_hatch=True, vector_color='#8c0204',
              smooth_sigma_km=12.0, smooth_sigma_km_conus=36.0)    # km-based, like the other maps
 
@@ -2540,7 +2523,6 @@ SPC_CATEGORIES = {
     ],
     'Heavy Rainfall': [
         'Precipitable Water (in)',
-        'Precipitable Water & 850mb Moisture Transport',
         '850mb Moisture Transport',
     ],
     'Winter Weather': [
@@ -3551,10 +3533,7 @@ def get_parameter_data(ds_main, param_key):
 
         vec_mode = cfg.get('vector_mode')
         vec_data = None
-        if vec_mode == 'quiver_850_mtrans':
-            mt_u, mt_v, _, _ = _mtrans_850_fields(ds_main, z_dim)   # same vectors as the 850mb Moisture Transport map
-            vec_data = (mt_u, mt_v)
-        elif vec_mode == 'streamlines_sfc':
+        if vec_mode == 'streamlines_sfc':
             vec_data = (ds_main['uwin_10m'].values, ds_main['vwin_10m'].values)
 
         return field, vec_data, None
@@ -3594,7 +3573,7 @@ def _mtrans_850_fields(ds_main, z_dim, level=850):
     return lv['uwin'] * q * 100.0, lv['vwin'] * q * 100.0, lv, q
 
 
-# Moisture transport arrows (both moisture transport maps). Sizes are inches on the saved picture,
+# Moisture transport arrows. Sizes are inches on the saved picture,
 # so tall WFO maps and wide region maps look alike. Any key can be overridden in a map's PARAMETERS entry.
 MT_VECTOR_STYLE = {
     'vector_spacing_in': 0.42,          # between arrows: WFO, region, Full CONUS
@@ -4275,9 +4254,7 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
         ax.clabel(cs_m, inline=True, fmt='%g', fontsize=CONTOUR_LABEL_SIZE)
 
         vec_mode = cfg.get('vector_mode')
-        if vec_mode == 'quiver_850_mtrans' and wind_data is not None:
-            _mtrans_quiver(ax, fig, cfg, wfo, wind_data, _sigma_pts(cfg, wfo), lons_c, lats_c, _crop)
-        elif vec_mode == 'streamlines_sfc' and wind_data is not None:
+        if vec_mode == 'streamlines_sfc' and wind_data is not None:
             u_c = np.nan_to_num(_crop(wind_data[0]), nan=0.0)
             v_c = np.nan_to_num(_crop(wind_data[1]), nan=0.0)
             u_rot, v_rot = PROJECTION.transform_vectors(ccrs.PlateCarree(), lons_c, lats_c, u_c, v_c)
