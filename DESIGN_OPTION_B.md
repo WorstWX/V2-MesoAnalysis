@@ -63,3 +63,51 @@ Drawing types in use (from `PARAMETERS[*]['plot_type']`): composite_index 23, sh
 esrh_composite 4, cape_cin 3, custom_contour 3, moisture_field 3, level_diag 3, and one each of contour,
 sfc_composite, composite, filled, theta_e_composite, moisture_convergence, vort_mlcape3, winter_ptype, les1, les2,
 dgz_composite, pres_change, hodograph.
+
+## Stage 1 results (spike, Dec 1, 2026; branch `option-b`)
+
+Built: `export_hourly.py` (recorder + exporter), `.github/workflows/export-b.yml`, `docs/b/` (viewer `index.html`,
+`replay.js`, DejaVu Sans subsets), `tools/` (local self-test, A/B comparison, viewer smoke test). Option A's files
+and `main` are unchanged. No AWS or GitHub setup was needed: the existing keys, bucket policy and CORS cover `b/`.
+
+How the recording works: `_draw_map_png` runs unchanged with a recording `Figure`; contour/contourf/clabel/barbs/
+add_feature are stubbed on the map axes only. For each call a tiny real matplotlib object (2x2 data) resolves
+colors, line widths, dashes, hatches and z-order exactly as A gets them. Title and color bars are real
+matplotlib objects; their final positions (and every text glyph's position) are measured without rendering.
+The browser draws: fills and hatches per pixel with contourpy's cell geometry (incl. corner masking), contour
+lines traced exactly like contourpy mpl2014 (same vertices, direction, start points, order -- checked
+vertex for vertex), matplotlib's label placement ported (in the screen space matplotlib had at `clabel()` time),
+barbs ported from `quiver.Barbs`, dashes restarted at the picture edge like Agg. Base map and CWA outlines are
+transparent PNG layers drawn once per area and frame size (`b/layers/`, reused every hour).
+
+Measured on GitHub (4-core runner), 6 maps (STP eff, SCP, eff. bulk shear, SBCAPE, 500 mb, sfc composite):
+
+| run | B record per map (median / max) | B data per map (median) | A draw per map (median / max) |
+|---|---|---|---|
+| 8 offices, meso_core as is | 0.73 s / 3.2 s | 1,219 KB | 2.5 s / 13.9 s |
+| 8 offices, `--fix-lon` (see below) | 0.28 s / 1.2 s | 108 KB | 0.86 s / 7.2 s |
+| CONUS + Southwest region, `--fix-lon` | 0.41 s / 1.9 s | 100 KB | 1.4 s / 9.5 s |
+
+48 office maps: B 9 s wall clock (with the fix) vs A 19 s; CONUS's base layer took 53 s once (cached after).
+Every B page has exactly A's pixel size (66 of 66). Pixels differing by more than 100/255 from A's picture:
+median 0.6-1.0%, max 1.8%. Browser draw time 5-530 ms per map (up to 2.2 s with full-grid records).
+
+**Pre-existing issue found in meso_core (affects A and the Streamlit app):** the SFCOA file's longitudes are
+0..360 (225.9 to 299.1), so `_domain_slices` and the crop in `_draw_map_png` (written for -180..180) never find
+the area. Every office and region map is computed and contoured on the whole CONUS grid; barbs are spaced for
+the whole grid (e.g. one barb on SLC's effective-shear map); "H" maximum labels never appear. A one-line fix in
+`get_cached_dataset_and_grid` (after reading `lons`: `lons = np.where(lons > 180, lons - 360, lons)`) restores
+the intended crop; `--fix-lon` applies exactly that inside the exporter's own process only. B needs it to be
+practical (records ~10x smaller, ~3x faster), and it makes A ~3x faster too, but it changes A's look (barbs,
+H labels), so it is the owner's call.
+
+Known differences B vs A (stage 2 work): a contour label sometimes sits at another spot on the same line
+(matplotlib picks the straightest stretch; near-ties flip on tiny numeric differences); CIN fills next to
+missing data come out ~1 px smaller around their rim (grid geometry matches contourpy exactly; cause not
+found yet); CWA outlines are drawn at their matplotlib z-order (under the fields, like the Streamlit app)
+instead of on top. Unsupported calls (quiver, streamplot, plot, patches, legends -> hodographs, streamline
+maps) mark the record and the B page shows A's picture for that map.
+
+Answer to the open question: recording is ~3x cheaper than drawing, but 124 areas x 64 maps (~8,000 maps,
+~40 min of CPU at 0.3 s) is still too much for one machine within 3-5 min: keep A's shard split for the export.
+Data: ~100 KB per map (A's PNG ~45 KB); fields shared between maps can be stored once per bundle (stage 2).
