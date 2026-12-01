@@ -1,0 +1,50 @@
+{
+ "version": "b1",
+ "format": 1,
+ "updated": "2026-12-01T03:39:36Z",
+ "categories": [
+  {
+   "name": "Heavy Rainfall",
+   "params": [
+    "Precipitable Water (in)",
+    "Precipitable Water & 850mb Moisture Transport",
+    "850mb Moisture Transport"
+   ]
+  }
+ ],
+ "areas": [
+  {
+   "slug": "CONUS",
+   "label": "Full CONUS",
+   "kind": "conus",
+   "zoom": null,
+   "order": 0
+  },
+  {
+   "slug": "R-Southwest",
+   "label": "Region: Southwest (CA NV UT AZ CO NM)",
+   "kind": "region",
+   "zoom": null,
+   "order": 2
+  },
+  {
+   "slug": "SLC",
+   "label": "SLC (WFO)",
+   "kind": "wfo",
+   "zoom": "R-Southwest",
+   "order": 114
+  }
+ ],
+ "skip_notes": {
+  "Hodographs|CONUS": "Hodographs are only available in Regional and CWA views."
+ },
+ "hours": [
+  {
+   "id": "2026120103",
+   "valid": "2026-12-01 03:00 UTC",
+   "type": "firstguess",
+   "path": "maps/2026120103/firstguess-033655/",
+   "rendered": "2026-12-01T03:39:36Z"
+  }
+ ]
+}
