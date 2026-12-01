@@ -1,0 +1,62 @@
+/* Drawing and annotation tools (draw.js). Uses the page's colors (light and dark). */
+#drawbtn .badge { background: var(--red); color: #fff; border-radius: 9px; font-size: 11px; padding: 1px 6px; margin-left: 4px; }
+#drawbtn[aria-pressed="true"] { border-color: var(--red); color: var(--red); background: rgba(255, 75, 75, .12); }
+
+.drawbar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 5px 8px;
+           background: var(--panel); border: 1px solid var(--border); border-radius: 10px; margin: 0 0 10px; }
+.drawbar[hidden] { display: none; }
+.drawbar button { height: 34px; min-width: 36px; padding: 0 8px; border: 1px solid transparent; border-radius: 7px;
+                  background: transparent; color: var(--text); display: inline-flex; align-items: center;
+                  justify-content: center; gap: 6px; font-size: 13px; }
+.drawbar button:hover { border-color: var(--border); color: var(--text); }
+.drawbar button.on, .drawbar button[aria-pressed="true"] { background: rgba(255, 75, 75, .16); border-color: var(--red); color: var(--red); }
+.drawbar .hl { font-weight: 800; font-size: 17px; }
+.drawbar .sep { width: 1px; height: 24px; background: var(--border); flex: 0 0 1px; margin: 0 2px; }
+.drawbar .grow { flex: 1 1 8px; }
+.drawbar label.ctl { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--label); padding: 0 4px; }
+.drawbar label.ctl.off { opacity: .45; }
+.drawbar input[type=color] { width: 26px; height: 24px; padding: 0; border: 1px solid var(--border); border-radius: 6px;
+                             background: none; cursor: pointer; }
+.drawbar input[type=range] { width: 96px; height: 20px; }
+.drawbar .wval { min-width: 34px; color: var(--text); }
+.drawbar .done { border-color: var(--border); }
+.drawbar .danger { color: var(--err); }
+.drawbar .fwrap { position: relative; display: inline-flex; }
+.drawbar .fwrap > button:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; padding: 0 6px; }
+.drawbar .fwrap > button.chev { min-width: 22px; padding: 0 4px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.drawmenu { position: absolute; top: 40px; left: 0; z-index: 20; width: 240px; padding: 6px; background: var(--panel);
+            border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 30px rgba(0, 0, 0, .35); }
+.drawmenu[hidden] { display: none; }
+.drawmenu button { width: 100%; justify-content: flex-start; gap: 10px; height: 34px; }
+.drawmenu button.cur { background: var(--input); border-color: var(--border); }
+.drawmenu kbd { margin-left: auto; }
+.drawmenu .note { font-size: 12px; color: var(--muted); padding: 6px 10px 3px; line-height: 1.4;
+                  border-top: 1px solid var(--border); margin-top: 6px; }
+
+/* on the map */
+.map canvas.ann { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.map canvas.ann.live { pointer-events: auto; touch-action: none; cursor: crosshair; }
+.map canvas.ann.live.select { cursor: default; }
+.map canvas.ann.live.over { cursor: move; }
+.map .loading { z-index: 6; }
+.ann-sel { position: absolute; z-index: 3; pointer-events: none; outline: 1.5px dashed #2563eb; outline-offset: 3px; }
+.ann-sel[hidden], .ann-bar[hidden], .ann-h[hidden] { display: none; }
+.ann-h { position: absolute; z-index: 4; width: 10px; height: 10px; margin: -5px 0 0 -5px; background: #fff;
+         border: 1.5px solid #2563eb; border-radius: 2px; }
+.ann-h.nw, .ann-h.se { cursor: nwse-resize; }
+.ann-h.ne, .ann-h.sw { cursor: nesw-resize; }
+.ann-bar { position: absolute; z-index: 5; display: flex; align-items: center; gap: 2px; padding: 3px; line-height: normal;
+           background: var(--panel); border: 1px solid var(--border); border-radius: 9px; white-space: nowrap;
+           box-shadow: 0 8px 22px rgba(0, 0, 0, .35); font-size: 12.5px; color: var(--text); }
+.ann-bar button, .ann-bar select { height: 28px; min-width: 28px; padding: 0 7px; border: 1px solid transparent; border-radius: 6px;
+                                   background: transparent; color: var(--text); font-size: 12.5px; width: auto; }
+.ann-bar select { border-color: var(--border); background: var(--input); padding: 0 4px; }
+.ann-bar button:hover { border-color: var(--border); color: var(--text); }
+.ann-bar button[aria-pressed="true"] { background: rgba(255, 75, 75, .16); border-color: var(--red); color: var(--red); }
+.ann-bar label { display: inline-flex; align-items: center; gap: 5px; padding: 0 4px; color: var(--label); }
+.ann-bar input[type=color] { width: 24px; height: 22px; padding: 0; border: 1px solid var(--border); border-radius: 5px; background: none; cursor: pointer; }
+.ann-bar input[type=range] { width: 70px; height: 18px; }
+.ann-bar .s { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
+.ann-bar .del { color: var(--err); }
+.map textarea.ann-edit { position: absolute; z-index: 4; box-sizing: border-box; margin: 0; resize: none; overflow: hidden;
+                         outline: 2px solid #2563eb; outline-offset: 2px; white-space: pre-wrap; overflow-wrap: anywhere; }

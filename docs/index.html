@@ -6,6 +6,8 @@
 <title>SPC Mesoanalysis Dashboard</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌪️</text></svg>">
 <script src="config.js"></script>
+<link rel="stylesheet" href="draw.css">
+<script src="draw.js"></script>
 <script>try{var d=localStorage.getItem("meso-dark");if(d==="1"||(d===null&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}</script>
 <style>
   :root { --red:#ff4b4b; --border:#d6d9de; --muted:#5f6670; --bg:#ffffff; --panel:#f6f7f9; --text:#262730;
@@ -30,7 +32,7 @@
   .banner code { background: rgba(0,0,0,.3); padding: 1px 6px; border-radius: 4px; color: #bbf7d0; }
   .row { display: grid; gap: 10px 14px; align-items: end; margin-bottom: 10px; }
   .row1 { grid-template-columns: 1.1fr 1.5fr 1.4fr; }
-  .row2 { grid-template-columns: 2.5fr auto auto auto auto; }
+  .row2 { grid-template-columns: 2.5fr auto auto auto auto auto; }
   @media (max-width: 900px) { .row1, .row2 { grid-template-columns: 1fr; } }
   label.f { display: block; font-size: 13px; color: var(--label); margin-bottom: 4px; }
   select, input[type=search], input[type=number] { width: 100%; height: 38px; border: 1px solid var(--border);
@@ -106,8 +108,11 @@
     <button id="loop" title="Play the hours as a loop">▶ Loop</button>
     <button id="gifbtn" class="primary">🎞️ Create GIF</button>
     <button id="check" title="Look for a new hour now">🔄 Check Now</button>
+    <button id="drawbtn" title="Draw fronts, notes and outlines on the map (D)">✏️ Draw<span class="badge" id="drawcount" hidden></span></button>
     <label class="toggle"><input type="checkbox" id="cwa"><span class="sw"></span>Show CWA boundaries</label>
   </div>
+
+  <div id="drawbar" hidden></div>
 
   <div class="mapbox" id="mapbox">
     <div class="map" id="map" hidden>
@@ -119,7 +124,7 @@
   </div>
 
   <div class="foot">
-    <span><kbd>←</kbd> <kbd>→</kbd> change hour · <kbd>↑</kbd> <kbd>↓</kbd> change parameter ·
+    <span><kbd>←</kbd> <kbd>→</kbd> change hour · <kbd>↑</kbd> <kbd>↓</kbd> change parameter · <kbd>D</kbd> draw ·
       <a href="#" id="dlpng">Download this map (PNG)</a> · <a href="#" id="copylink">Copy link to this view</a></span>
     <span id="footlinks"></span>
   </div>
@@ -299,6 +304,7 @@ function updateBanner(error) {
 // ---------- drawing ----------
 function setMsg(text, isErr) {
   $("map").hidden = true;
+  MesoDraw.setView(null);
   $("msg").hidden = false; $("msg").className = "msg" + (isErr ? " err" : ""); $("msg").textContent = text;
 }
 function fitHeight() {
@@ -332,6 +338,7 @@ async function draw() {
     } else ov.hidden = true;
     $("msg").hidden = true; $("map").hidden = false;
     fitHeight();
+    MesoDraw.setView({area: S.area, box: m.box, nw: m.w, nh: m.h});
     prefetchNeighbors();
   } catch (e) {
     if (seq !== drawSeq) return;
@@ -386,7 +393,7 @@ $("loop").onclick = () => {
 };
 function stopLoop() { clearTimeout(loopTimer); loopTimer = null; $("loop").textContent = "▶ Loop"; }
 document.addEventListener("keydown", e => {
-  if (!manifest || e.target.closest("input[type=number], dialog")) return;
+  if (!manifest || e.target.closest("input[type=number], input[type=color], textarea, dialog, .drawbar, .ann-bar")) return;
   if (e.target.tagName === "SELECT" && (e.key === "ArrowUp" || e.key === "ArrowDown")) return;
   const n = manifest.hours.length;
   if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
@@ -444,6 +451,7 @@ async function composeFrame(hour, scale, w, h) {
     const [l, t, bw, bh] = m.box;
     g.drawImage(o, l * c.width, t * c.height, bw * c.width, bh * c.height);
   }
+  MesoDraw.paint(g, S.area, m.box, c.width, c.height, m.w || img.naturalWidth);   // the drawings, if any
   return c;
 }
 
@@ -592,6 +600,8 @@ async function start() {
   setInterval(() => refresh(false), CFG.REFRESH_S * 1000);
   setInterval(() => manifest && updateBanner(), 1000);
 }
+MesoDraw.init({map: $("map"), img: $("img"), bar: $("drawbar"), button: $("drawbtn"), count: $("drawcount"),
+               onToggle: fitHeight});   // the tool strip moves the map down
 start();
 </script>
 </body>
