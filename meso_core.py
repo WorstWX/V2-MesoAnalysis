@@ -1266,6 +1266,10 @@ def get_cached_dataset_and_grid(file_path):
     # MEMORY: cache=False stops xarray from keeping every full-CONUS variable it has read in RAM
     ds = xr.open_dataset(file_path, engine='h5netcdf', cache=False).squeeze()
     lons = ds.coords['longitude'].values
+    # SFCOA files store longitude as 0..360 (e.g. 248 for -112). Everything here that picks an area by longitude
+    # (the per-area crop, barb spacing, "H" labels, hodograph points) uses -180..180, so convert. Projected x/y and
+    # the derived fields (which use the dataset's own coordinates) are the same either way.
+    lons = np.where(lons > 180.0, lons - 360.0, lons)
     lats = ds.coords['latitude'].values
     grid_key = (lons.shape, float(lons[0, 0]), float(lats[0, 0]), float(lons[-1, -1]), float(lats[-1, -1]))
     store = _projected_grid_store()
