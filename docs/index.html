@@ -6,13 +6,20 @@
 <title>SPC Mesoanalysis Dashboard</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌪️</text></svg>">
 <script src="config.js"></script>
+<script>try{var d=localStorage.getItem("meso-dark");if(d==="1"||(d===null&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}</script>
 <style>
-  :root { --red:#ff4b4b; --border:#d6d9de; --muted:#5f6670; --bg:#ffffff; --panel:#f6f7f9; }
+  :root { --red:#ff4b4b; --border:#d6d9de; --muted:#5f6670; --bg:#ffffff; --panel:#f6f7f9; --text:#262730;
+          --label:#31333f; --input:#ffffff; --sw:#c9ccd1; --err:#b91c1c; color-scheme: light; }
+  /* dark mode: the page only -- the maps are shown exactly as drawn */
+  html.dark { --border:#3a3f4b; --muted:#a3a8b4; --bg:#0e1117; --panel:#1a1d24; --text:#e6e8ec; --label:#c9cdd4;
+              --input:#1c1f27; --sw:#4a4f5c; --err:#f87171; color-scheme: dark; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-         color: #262730; background: var(--bg); font-size: 14px; }
+         color: var(--text); background: var(--bg); font-size: 14px; }
   .wrap { max-width: 1500px; margin: 0 auto; padding: 14px 22px 10px; }
-  h1 { font-size: 26px; margin: 0 0 10px; font-weight: 700; }
+  h1 { font-size: 26px; margin: 0; font-weight: 700; }
+  .head { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: space-between; align-items: center;
+          margin: 0 0 10px; }
   .banner { background: linear-gradient(90deg,#14532d 0%,#166534 100%); border: 1px solid #22c55e; border-radius: 8px;
             padding: 8px 14px; color: #f0fdf4; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 18px;
             justify-content: space-between; align-items: center; margin-bottom: 12px; }
@@ -25,13 +32,13 @@
   .row1 { grid-template-columns: 1.1fr 1.5fr 1.4fr; }
   .row2 { grid-template-columns: 2.5fr auto auto auto auto; }
   @media (max-width: 900px) { .row1, .row2 { grid-template-columns: 1fr; } }
-  label.f { display: block; font-size: 13px; color: #31333f; margin-bottom: 4px; }
+  label.f { display: block; font-size: 13px; color: var(--label); margin-bottom: 4px; }
   select, input[type=search], input[type=number] { width: 100%; height: 38px; border: 1px solid var(--border);
-         border-radius: 8px; padding: 0 10px; font-size: 14px; background: #fff; color: #262730; }
+         border-radius: 8px; padding: 0 10px; font-size: 14px; background: var(--input); color: var(--text); }
   select:focus, input:focus, button:focus-visible { outline: 2px solid #ff8c8c; outline-offset: 1px; }
   .areawrap { display: flex; gap: 8px; }
   .areawrap select { flex: 1; }
-  button { height: 38px; border-radius: 8px; border: 1px solid var(--border); background: #fff; color: #262730;
+  button { height: 38px; border-radius: 8px; border: 1px solid var(--border); background: var(--input); color: var(--text);
            padding: 0 14px; font-size: 14px; cursor: pointer; white-space: nowrap; }
   button:hover { border-color: var(--red); color: var(--red); }
   button.primary { background: var(--red); border-color: var(--red); color: #fff; }
@@ -45,7 +52,7 @@
   .toggle { position: relative; }
   .toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .toggle input:focus-visible + .sw { outline: 2px solid #ff8c8c; outline-offset: 2px; }
-  .toggle .sw { width: 34px; height: 18px; border-radius: 9px; background: #c9ccd1; position: relative; transition: .15s; }
+  .toggle .sw { width: 34px; height: 18px; border-radius: 9px; background: var(--sw); position: relative; transition: .15s; }
   .toggle .sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%;
                        background: #fff; transition: .15s; }
   .toggle input:checked + .sw { background: var(--red); }
@@ -55,7 +62,7 @@
   .map img.main { display: block; max-width: 100%; height: auto; }
   .map img.ovl { position: absolute; pointer-events: none; }
   .msg { padding: 60px 20px; color: var(--muted); font-size: 15px; text-align: center; line-height: 1.5; }
-  .msg.err { color: #b91c1c; }
+  .msg.err { color: var(--err); }
   .loading { position: absolute; right: 8px; top: 8px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px;
              line-height: 1; padding: 6px 9px; border-radius: 6px; display: none; }
   .foot { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: space-between; color: var(--muted);
@@ -63,7 +70,7 @@
   .foot a { color: var(--muted); }
   kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; font-size: 11.5px; }
   /* GIF dialog */
-  dialog { border: none; border-radius: 12px; padding: 0; width: min(620px, 94vw); box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+  dialog { border: none; border-radius: 12px; padding: 0; width: min(620px, 94vw); background: var(--bg); color: var(--text); box-shadow: 0 12px 40px rgba(0,0,0,.3); }
   dialog::backdrop { background: rgba(0,0,0,.45); }
   .dlg { padding: 18px 22px 20px; }
   .dlg h2 { margin: 0 0 4px; font-size: 19px; }
@@ -77,7 +84,10 @@
 </head>
 <body>
 <div class="wrap">
+  <div class="head">
   <h1>🌪️ SPC Mesoanalysis Dashboard</h1>
+    <label class="toggle" title="Dark page (the maps stay as drawn)"><input type="checkbox" id="dark"><span class="sw"></span>Dark mode</label>
+  </div>
   <div id="banner" class="banner"><div><span class="dot"></span><strong>LOADING…</strong></div></div>
 
   <div class="row row1">
@@ -152,6 +162,13 @@ const S = {cat: null, param: null, area: null, off: 0, cwa: false};
 const indexCache = new Map();          // hour path -> index.json
 const blobCache = new Map();           // key -> object URL (LRU)
 const BLOB_MAX = 120;
+
+// ---------- dark mode (the page only; maps are shown as drawn) ----------
+$("dark").checked = document.documentElement.classList.contains("dark");
+$("dark").onchange = e => {
+  document.documentElement.classList.toggle("dark", e.target.checked);
+  try { localStorage.setItem("meso-dark", e.target.checked ? "1" : "0"); } catch (_) {}
+};
 
 // ---------- data ----------
 async function fetchJSON(url, noCache) {
