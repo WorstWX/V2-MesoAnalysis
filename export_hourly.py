@@ -921,20 +921,6 @@ def _pslug(p):
     return ''.join(ch if ch.isalnum() else '_' for ch in p).strip('_')
 
 
-def fix_longitudes(core):
-    """--fix-lon (this process only; meso_core.py and option A are not changed): give meso_core longitudes in
-    -180..180 so its per-area crop (written for -180..180) finds the area. Projected x/y are the same either way."""
-    orig = core.get_cached_dataset_and_grid
-
-    def wrapped(file_path):
-        ds, lons, lats, x_proj, y_proj = orig(file_path)
-        if np.nanmax(lons) > 180.0:
-            lons = np.where(lons > 180.0, lons - 360.0, lons)
-        return ds, lons, lats, x_proj, y_proj
-    core.get_cached_dataset_and_grid = wrapped
-    log('--fix-lon: longitudes shifted to -180..180 for this export (and its option A reference pictures)')
-
-
 def export_hour(store, core, w, areas, tree, workers, args, timing):
     log(f"hour {w['id']} ({w['type']})")
     path = core.fetch_run_file(w['date_str'], w['fname'])
@@ -1102,7 +1088,6 @@ def main():
     ap.add_argument('--sample', help='also write a local copy here (plus timing.json / summary)')
     ap.add_argument('--reference', action='store_true', help="also draw option A's pictures into --sample")
     ap.add_argument('--workers', type=int, default=os.cpu_count() or 2)
-    ap.add_argument('--fix-lon', action='store_true', help='test only: longitudes -180..180 for meso_core (see fix_longitudes)')
     args = ap.parse_args()
     if args.reference and not args.sample:
         sys.exit('--reference needs --sample')
@@ -1120,8 +1105,6 @@ def main():
                                        ' -- WARNING: the browser draws DejaVu Sans; text positions will be off'))
     if getattr(core, '_CWA_GEOMETRY_CACHE', None) is None:
         sys.exit('CWA shapefile could not be loaded (weather.gov download failed); not exporting.')
-    if args.fix_lon:
-        fix_longitudes(core)
     only_areas = None if args.areas.upper() == 'ALL' else set(a.strip() for a in args.areas.split(','))
     only_params = None if args.params.upper() == 'ALL' else set(p.strip() for p in args.params.split('|'))
     areas = A.build_areas(core, only_areas)

@@ -97,9 +97,9 @@ median 0.6-1.0%, max 1.8%. Browser draw time 5-530 ms per map (up to 2.2 s with 
 the area. Every office and region map is computed and contoured on the whole CONUS grid; barbs are spaced for
 the whole grid (e.g. one barb on SLC's effective-shear map); "H" maximum labels never appear. A one-line fix in
 `get_cached_dataset_and_grid` (after reading `lons`: `lons = np.where(lons > 180, lons - 360, lons)`) restores
-the intended crop; `--fix-lon` applies exactly that inside the exporter's own process only. B needs it to be
-practical (records ~10x smaller, ~3x faster), and it makes A ~3x faster too, but it changes A's look (barbs,
-H labels), so it is the owner's call.
+the intended crop; the spike's `--fix-lon` switch applied exactly that inside the exporter's own process. B needs
+it to be practical (records ~10x smaller, ~3x faster), and it makes A ~3x faster too. **Applied on main
+Nov 30, 2026 (commit 4669660)** with the owner's OK, along with `docs/b/` (the B preview at /b/).
 
 Known differences B vs A (stage 2 work): a contour label sometimes sits at another spot on the same line
 (matplotlib picks the straightest stretch; near-ties flip on tiny numeric differences); CIN fills next to

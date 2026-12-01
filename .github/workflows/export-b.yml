@@ -32,10 +32,6 @@ on:
         description: "Commit a sample to the b-samples branch"
         type: boolean
         default: true
-      fix_lon:
-        description: "Test only: longitudes -180..180 for meso_core in this run (see fix_longitudes)"
-        type: boolean
-        default: false
       sample_branch:
         description: "Branch for the sample"
         default: "b-samples"
@@ -78,13 +74,12 @@ jobs:
           PARAMS: ${{ inputs.params }}
           HOURS: ${{ inputs.hours || '1' }}
           REFERENCE: ${{ (github.event_name == 'push' || inputs.reference) && '--reference' || '' }}
-          FIXLON: ${{ inputs.fix_lon && '--fix-lon' || '' }}
         run: |
           set -o pipefail
           mkdir -p sample
           python -c "import matplotlib, cartopy, numpy; print('matplotlib', matplotlib.__version__, '| cartopy', cartopy.__version__, '| numpy', numpy.__version__)" | tee sample/export.log
           python export_hourly.py --areas "$AREAS" ${PARAMS:+--params "$PARAMS"} --hours "$HOURS" --max-hours "$HOURS" \
-            --force --sample sample $REFERENCE $FIXLON 2>&1 | tee -a sample/export.log
+            --force --sample sample $REFERENCE 2>&1 | tee -a sample/export.log
       - name: Commit the sample to branch b-samples
         if: ${{ always() && (github.event_name == 'push' || inputs.sample) }}
         run: |
