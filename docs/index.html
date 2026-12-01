@@ -125,7 +125,7 @@
 
   <div class="foot">
     <span><kbd>←</kbd> <kbd>→</kbd> change hour · <kbd>↑</kbd> <kbd>↓</kbd> change parameter · <kbd>D</kbd> draw ·
-      <a href="#" id="dlpng">Download this map (PNG)</a> · <a href="#" id="copylink">Copy link to this view</a></span>
+      <a href="#" id="dlpng">Download this map (PNG)</a> · <a href="#" id="copyimg" title="Copy the map, with your drawings, to paste into chat or email (Ctrl+C)">Copy map</a> · <a href="#" id="copylink">Copy link to this view</a></span>
     <span id="footlinks"></span>
   </div>
 </div>
@@ -426,6 +426,28 @@ $("dlpng").onclick = async e => {
   if (!c) return;
   c.toBlob(b => saveBlob(b, `${safe(S.param)}_${S.area}_${hour.id}.png`), "image/png");
 };
+// Copy map: the same picture as Download (map, CWA lines, drawings) onto the clipboard
+async function copyMap() {
+  const a = $("copyimg"), say = (t, ms) => { a.textContent = t; setTimeout(() => a.textContent = "Copy map", ms || 1500); };
+  if (!manifest || !navigator.clipboard || !window.ClipboardItem) { say("This browser can't copy pictures; use Download", 3500); return; }
+  const png = composeFrame(hourAt(S.off), 1).then(c => new Promise((res, rej) => {
+    if (!c) rej(new Error("no map shown")); else c.toBlob(b => b ? res(b) : rej(new Error("no picture")), "image/png"); }));
+  try {
+    try { await navigator.clipboard.write([new ClipboardItem({"image/png": png})]); }      // keeps the click's permission
+    catch (err) {
+      if (err && err.name === "NotAllowedError") throw err;
+      await navigator.clipboard.write([new ClipboardItem({"image/png": await png})]);       // browsers that want the picture first
+    }
+    say("Copied ✓");
+  } catch (err) { say("Couldn't copy (" + (err.message || err) + "); use Download", 3500); }
+}
+$("copyimg").onclick = e => { e.preventDefault(); copyMap(); };
+document.addEventListener("keydown", e => {       // Ctrl/Cmd+C with nothing selected copies the map
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || (e.key || "").toLowerCase() !== "c") return;
+  if (e.target.closest("input, textarea, select, dialog") || String(window.getSelection() || "")) return;
+  if ($("map").hidden) return;
+  e.preventDefault(); copyMap();
+});
 function saveBlob(blob, name) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
