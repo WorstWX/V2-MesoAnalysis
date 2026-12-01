@@ -50,6 +50,7 @@ The upload adds these files:
 | `app.py` | **replaced**: now only the Streamlit page; it imports meso_core.py |
 | `render_hourly.py` | **new**: the hourly renderer |
 | `docs/index.html`, `docs/config.js` | **new**: the static viewer |
+| `docs/draw.js`, `docs/draw.css` | drawing and text-box tools on the viewer (saved in each browser) |
 | `.github/workflows/render.yml` | **new**: the GitHub Actions job |
 | `SETUP.md`, `HOSTING_NOTES.md` | notes |
 
