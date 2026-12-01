@@ -2003,6 +2003,24 @@ PARAMETERS = {
         'vector_mode': 'quiver_850_mtrans',
         'smoothing': 1.5
     },
+    # SPC's "850mb Moisture Transport": wind speed (m/s) x mixing ratio (g/g) x 100, so 20 m/s with 12 g/kg = 24
+    # (SPC help: the first pink shade). Fill + vectors, 850mb heights (m, black), 850mb theta-e (K, dashed green).
+    '850mb Moisture Transport': {
+        'title': '850mb Moisture Transport (fill & vectors), Heights (m, black) & Theta-E (K, dashed green)',
+        'plot_type': 'mtrans_850',
+        'level': 850,
+        'fill_levels': [10, 15, 20, 25, 30, 500],
+        'fill_colors': ['#7cfe04', '#04ce04', '#f47c7c', '#e42c2c', '#b40404'],
+        'fill_label': '850mb Moisture Transport (m/s x g/g x 100)',
+        'height_levels': list(range(600, 2001, 24)),
+        'theta_e_levels': list(range(250, 381, 5)),
+        'theta_e_color': '#048a04',
+        'vector_color': '#8c0204',
+        'smooth_sigma_km': 12.0,                  # fill and vectors
+        'smooth_sigma_km_conus': 36.0,
+        'line_smooth_km': 30.0,                   # heights and theta-e: broad and smooth, like SPC's
+        'line_smooth_km_conus': 60.0,
+    },
     '100mb Mean Mixing Ratio': {
         'title': '100mb Mean Mixing Ratio (g/kg) & Surface Streamlines',
         'plot_type': 'moisture_field',
@@ -2328,7 +2346,8 @@ _spc_set('300mb Wind Speed (kt)',
 
 # Precipitable water: hatched 1.0/1.5/2.0 in. greens; black lines every 0.1 in.
 for _n in ('Precipitable Water (in)', 'Precipitable Water & 850mb Moisture Transport'):
-    _spc_set(_n, fill_colors=['#7cfe04', '#04ce04', '#048a04'], fill_hatch=True, vector_color='#8c0204')
+    _spc_set(_n, fill_colors=['#7cfe04', '#04ce04', '#048a04'], fill_hatch=True, vector_color='#8c0204',
+             smooth_sigma_km=12.0, smooth_sigma_km_conus=36.0)    # km-based, like the other maps
 
 # 100mb mean mixing ratio: hatched 10-18 g/kg; brown surface streamlines
 _spc_set('100mb Mean Mixing Ratio', fill_colors=['#7cfe04', '#04ce04', '#048a04', '#ecee04', '#fcd604'],
@@ -2522,6 +2541,7 @@ SPC_CATEGORIES = {
     'Heavy Rainfall': [
         'Precipitable Water (in)',
         'Precipitable Water & 850mb Moisture Transport',
+        '850mb Moisture Transport',
     ],
     'Winter Weather': [
         'Precipitation Type',
@@ -3202,6 +3222,18 @@ def get_parameter_data(ds_main, param_key):
 
         return speed, (u, v), extra_fields
 
+    elif cfg.get('plot_type') == 'mtrans_850':
+        mt_u, mt_v, lv, q = _mtrans_850_fields(ds_main, z_dim, cfg.get('level', 850))
+        level = cfg.get('level', 850)
+        t = lv['tmpk']
+        e_hpa = np.maximum(level * q / (0.62198 + q), 1e-5)
+        ln_e = np.log(e_hpa / 6.112)
+        td = np.minimum(243.5 * ln_e / (17.67 - ln_e) + 273.15, t)
+        tl = 1.0 / (1.0 / np.maximum(td - 56.0, 1.0) + np.log(np.maximum(t / td, 1.0)) / 800.0) + 56.0
+        theta_e = t * (1000.0 / level) ** (0.2854 * (1.0 - 0.28 * q)) * np.exp(   # Bolton (1980), as elsewhere here
+            q * (1.0 + 0.81 * q) * (3376.0 / tl - 2.54))
+        return np.hypot(mt_u, mt_v), (mt_u, mt_v), {'hght': lv['hght'], 'theta_e': theta_e}
+
     elif param_key == '10m Wind Speed (kt)':
         u = ds_main['uwin_10m'].values * cfg['scale']
         v = ds_main['vwin_10m'].values * cfg['scale']
@@ -3520,12 +3552,8 @@ def get_parameter_data(ds_main, param_key):
         vec_mode = cfg.get('vector_mode')
         vec_data = None
         if vec_mode == 'quiver_850_mtrans':
-            target_850 = 850 * 100 if ds_main[z_dim].values[0] > 2000 else 850
-            ds_850 = ds_main.sel({z_dim: target_850}, method='nearest')
-            q_850 = ds_850['mixr'].values.astype(np.float64)
-            if np.nanmedian(q_850) < 0.1:
-                q_850 = q_850 * 1000.0
-            vec_data = (q_850 * ds_850['uwin'].values, q_850 * ds_850['vwin'].values)
+            mt_u, mt_v, _, _ = _mtrans_850_fields(ds_main, z_dim)   # same vectors as the 850mb Moisture Transport map
+            vec_data = (mt_u, mt_v)
         elif vec_mode == 'streamlines_sfc':
             vec_data = (ds_main['uwin_10m'].values, ds_main['vwin_10m'].values)
 
@@ -3552,6 +3580,56 @@ def get_parameter_data(ds_main, param_key):
 
 # --- SHARED DRAWING HELPERS ---
 HRRR_DX_KM = 3.0
+
+def _mtrans_850_fields(ds_main, z_dim, level=850):
+    """SPC's 850mb moisture transport components: wind (m/s) x mixing ratio (g/g) x 100.
+    Uses the below-ground-filled level so the field stays continuous over high terrain.
+    Returns (mt_u, mt_v, level fields, q in g/g)."""
+    target_level = level * 100 if ds_main[z_dim].values[0] > 2000 else level
+    ds_level = ds_main.sel({z_dim: target_level}, method='nearest')
+    lv = _level_fields_filled(ds_main, z_dim, ds_level, level)
+    q = lv['mixr'].astype(np.float64)
+    if _mixr_is_g_per_kg(ds_main, z_dim):
+        q = q * 0.001
+    return lv['uwin'] * q * 100.0, lv['vwin'] * q * 100.0, lv, q
+
+
+# Moisture transport arrows (both moisture transport maps). Sizes are inches on the saved picture,
+# so tall WFO maps and wide region maps look alike. Any key can be overridden in a map's PARAMETERS entry.
+MT_VECTOR_STYLE = {
+    'vector_spacing_in': 0.42,          # between arrows: WFO, region, Full CONUS
+    'vector_spacing_in_region': 0.45,
+    'vector_spacing_in_conus': 0.30,
+    'vector_len_base_in': 0.07,         # arrow length = base + per_unit x transport, capped
+    'vector_len_per_unit_in': 0.016,
+    'vector_len_max_in': 0.50,
+    'vector_len_conus_factor': 0.75,    # shorter on the crowded Full CONUS map
+}
+
+
+def _mtrans_quiver(ax, fig, cfg, wfo, wind_data, sigma, lons_c, lats_c, crop):
+    """SPC-like transport arrows: a sparse even grid; every arrow long enough to read its direction,
+    longer with more transport, capped so strong flow doesn't run into the next arrow."""
+    st = {**MT_VECTOR_STYLE, **cfg}
+    if wfo == 'Full CONUS':
+        spacing, len_k = st['vector_spacing_in_conus'], st['vector_len_conus_factor']
+    else:
+        spacing, len_k = st['vector_spacing_in_region' if is_region(wfo) else 'vector_spacing_in'], 1.0
+    ax.apply_aspect()
+    ax_w_in = max(ax.get_position().width * fig.get_figwidth(), 1.0)
+    x0, x1 = ax.get_xlim()
+    skip = max(3, int(round(abs(x1 - x0) / (HRRR_DX_KM * 1000.0) * spacing / ax_w_in)))
+    uq = _smooth(crop(wind_data[0]), sigma)[::skip, ::skip]
+    vq = _smooth(crop(wind_data[1]), sigma)[::skip, ::skip]
+    mag = np.hypot(uq, vq)
+    length = len_k * np.minimum(st['vector_len_base_in'] + st['vector_len_per_unit_in'] * mag, st['vector_len_max_in'])
+    f = np.where(mag > 0, length / np.maximum(mag, 1e-9), 0.0)
+    ax.quiver(lons_c[::skip, ::skip], lats_c[::skip, ::skip],
+              np.ma.masked_invalid(uq * f), np.ma.masked_invalid(vq * f),
+              color=cfg.get('vector_color', '#8c0204'), units='inches', scale_units='inches', scale=1.0,
+              width=0.016, headwidth=4.0, headlength=4.5, headaxislength=4.0, minlength=0.5,
+              transform=ccrs.PlateCarree(), zorder=3)
+
 
 def _sigma_pts(cfg, wfo, key='smooth_sigma_km'):
     """Gaussian smoothing width in grid points from a width in km (0 = off).
@@ -4178,9 +4256,10 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
 
     elif cfg['plot_type'] == 'moisture_field':
         field_vals = _crop(data)
-        sigma_val = cfg.get('smoothing', 0)
-        if sigma_val > 0:
-            field_vals = ndimage.gaussian_filter(np.nan_to_num(field_vals, nan=0.0), sigma=sigma_val)
+        if 'smooth_sigma_km' in cfg:
+            field_vals = _smooth(field_vals, _sigma_pts(cfg, wfo))
+        elif cfg.get('smoothing', 0) > 0:
+            field_vals = ndimage.gaussian_filter(np.nan_to_num(field_vals, nan=0.0), sigma=cfg['smoothing'])
         field_sub = field_vals[::skip_fill, ::skip_fill]
         if cfg.get('fill_hatch'):
             _hatched_bands(ax, x_sub, y_sub, field_sub, cfg['fill_levels'], cfg['fill_colors'], zorder=1.5)
@@ -4197,12 +4276,7 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
 
         vec_mode = cfg.get('vector_mode')
         if vec_mode == 'quiver_850_mtrans' and wind_data is not None:
-            uq, vq = _crop(wind_data[0]), _crop(wind_data[1])
-            skip_q = 45 if wfo == 'Full CONUS' else max(6, skip_barb)
-            ax.quiver(lons_c[::skip_q, ::skip_q], lats_c[::skip_q, ::skip_q],
-                      uq[::skip_q, ::skip_q], vq[::skip_q, ::skip_q],
-                      color=cfg.get('vector_color', '#8b4513'), scale=3200, width=0.0028, headwidth=4.0, headlength=4.5,
-                      transform=ccrs.PlateCarree(), zorder=3)
+            _mtrans_quiver(ax, fig, cfg, wfo, wind_data, _sigma_pts(cfg, wfo), lons_c, lats_c, _crop)
         elif vec_mode == 'streamlines_sfc' and wind_data is not None:
             u_c = np.nan_to_num(_crop(wind_data[0]), nan=0.0)
             v_c = np.nan_to_num(_crop(wind_data[1]), nan=0.0)
@@ -4215,6 +4289,21 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
             ax.streamplot(x_1d, y_1d, u_rot.ravel()[idx].reshape(x_reg.shape),
                           v_rot.ravel()[idx].reshape(x_reg.shape),
                           density=1.6, color=cfg.get('vector_color', '#8b4513'), linewidth=0.85, arrowsize=1.0, zorder=3)
+
+    elif cfg['plot_type'] == 'mtrans_850':
+        sig, sig_l = _sigma_pts(cfg, wfo), _sigma_pts(cfg, wfo, 'line_smooth_km')
+        mt_sub = _smooth(_crop(data), sig)[::skip_fill, ::skip_fill]
+        _hatched_bands(ax, x_sub, y_sub, mt_sub, cfg['fill_levels'], cfg['fill_colors'], zorder=1.5)
+        _band_legend(fig, ax, cfg['fill_levels'], cfg['fill_colors'], cfg['fill_label'])
+        te_sub = _smooth(_crop(extra_fields['theta_e']), sig_l)[::skip_fill, ::skip_fill]
+        cs_te = ax.contour(x_sub, y_sub, te_sub, levels=cfg['theta_e_levels'], colors=cfg['theta_e_color'],
+                           linestyles=[(0, (6.0, 3.5))], linewidths=0.9, zorder=2.5)
+        ax.clabel(cs_te, inline=True, fmt='%d', fontsize=CONTOUR_LABEL_SIZE, colors=cfg['theta_e_color'])
+        hg_sub = _smooth(_crop(extra_fields['hght']), sig_l)[::skip_fill, ::skip_fill]
+        cs_h = ax.contour(x_sub, y_sub, hg_sub, levels=cfg['height_levels'], colors='black',
+                          linewidths=1.2, zorder=ISOBAR_ZORDER)
+        ax.clabel(cs_h, inline=True, fmt='%d', fontsize=ISOBAR_LABEL_SIZE, colors='black')
+        _mtrans_quiver(ax, fig, cfg, wfo, wind_data, sig, lons_c, lats_c, _crop)
 
     elif cfg['plot_type'] == 'winter_ptype':
         ptype = _crop(data)
