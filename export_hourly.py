@@ -1129,6 +1129,10 @@ def main():
     order = {a[0]: i for i, a in enumerate(A.build_areas(core))}
     for s, l, k, z in areas:
         areas_old[s] = {'slug': s, 'label': l, 'kind': k, 'zoom': z, 'order': order.get(s, 10_000)}
+    present = set()                      # menus list only areas that some kept hour actually has
+    for h in hours.values():
+        present |= set(((store.get_json(h['path'] + 'index.json') or {}).get('areas') or {}).keys())
+    areas_old = {s: a for s, a in areas_old.items() if s in present}
     manifest = {
         'version': 'b1', 'format': FORMAT,
         'updated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),

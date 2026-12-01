@@ -614,6 +614,7 @@ async function start() {
   links.push(`Maps: SPC SFCOA-HRRR, drawn in your browser from option B data (<kbd>A</kbd> flips to option A's picture)`);
   $("footlinks").innerHTML = links.join(" · ");
   S.area = CFG.DEFAULT_AREA; S.param = CFG.DEFAULT_PARAM || null;
+  const preferB = CFG.B_DEFAULT_AREA || "SLC";     // option B's test areas don't include CONUS yet
   readHash();
   $("cwa").checked = S.cwa; $("showa").checked = S.showA;
   try {
@@ -624,6 +625,7 @@ async function start() {
     setTimeout(start, CFG.REFRESH_S * 1000);
     return;
   }
+  if (!areaBySlug(S.area) && areaBySlug(preferB)) S.area = preferB;
   S.cat = catOf(S.param) || manifest.categories[0].name;
   buildMenus(); buildSlider(); updateBanner(); draw();
   setInterval(() => refresh(false), CFG.REFRESH_S * 1000);
