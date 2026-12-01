@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPC Mesoanalysis Dashboard (option B preview)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌪️</text></svg>">
+<script src="../config.js"></script>
+<script src="replay.js"></script>
+<style>
+  :root { --red:#ff4b4b; --border:#d6d9de; --muted:#5f6670; --bg:#ffffff; --panel:#f6f7f9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         color: #262730; background: var(--bg); font-size: 14px; }
+  .wrap { max-width: 1500px; margin: 0 auto; padding: 14px 22px 10px; }
+  h1 { font-size: 26px; margin: 0 0 10px; font-weight: 700; }
+  .banner { background: linear-gradient(90deg,#14532d 0%,#166534 100%); border: 1px solid #22c55e; border-radius: 8px;
+            padding: 8px 14px; color: #f0fdf4; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 18px;
+            justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .banner.err { background: linear-gradient(90deg,#7f1d1d 0%,#991b1b 100%); border-color: #f87171; }
+  .dot { display: inline-block; width: 10px; height: 10px; background: #4ade80; border-radius: 50%; margin-right: 7px;
+         box-shadow: 0 0 6px #4ade80; vertical-align: -1px; }
+  .banner.err .dot { background: #fca5a5; box-shadow: 0 0 6px #fca5a5; }
+  .banner code { background: rgba(0,0,0,.3); padding: 1px 6px; border-radius: 4px; color: #bbf7d0; }
+  .row { display: grid; gap: 10px 14px; align-items: end; margin-bottom: 10px; }
+  .row1 { grid-template-columns: 1.1fr 1.5fr 1.4fr; }
+  .row2 { grid-template-columns: 2.5fr auto auto auto auto auto; }
+  @media (max-width: 900px) { .row1, .row2 { grid-template-columns: 1fr; } }
+  label.f { display: block; font-size: 13px; color: #31333f; margin-bottom: 4px; }
+  select, input[type=search], input[type=number] { width: 100%; height: 38px; border: 1px solid var(--border);
+         border-radius: 8px; padding: 0 10px; font-size: 14px; background: #fff; color: #262730; }
+  select:focus, input:focus, button:focus-visible { outline: 2px solid #ff8c8c; outline-offset: 1px; }
+  .areawrap { display: flex; gap: 8px; }
+  .areawrap select { flex: 1; }
+  button { height: 38px; border-radius: 8px; border: 1px solid var(--border); background: #fff; color: #262730;
+           padding: 0 14px; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  button:hover { border-color: var(--red); color: var(--red); }
+  button.primary { background: var(--red); border-color: var(--red); color: #fff; }
+  button.primary:hover { background: #ff3333; color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .slider .top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+  .slider .top b { color: var(--red); }
+  input[type=range] { width: 100%; accent-color: var(--red); height: 24px; margin: 0; }
+  .ticks { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); padding: 0 2px; }
+  .toggle { display: flex; align-items: center; gap: 8px; height: 38px; cursor: pointer; user-select: none; white-space: nowrap; }
+  .toggle { position: relative; }
+  .toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .toggle input:focus-visible + .sw { outline: 2px solid #ff8c8c; outline-offset: 2px; }
+  .toggle .sw { width: 34px; height: 18px; border-radius: 9px; background: #c9ccd1; position: relative; transition: .15s; }
+  .toggle .sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%;
+                       background: #fff; transition: .15s; }
+  .toggle input:checked + .sw { background: var(--red); }
+  .toggle input:checked + .sw::after { left: 18px; }
+  .mapbox { display: flex; justify-content: center; margin-top: 4px; min-height: 200px; }
+  .map { position: relative; display: inline-block; line-height: 0; }
+  .map canvas.main, .map img.main { display: block; max-width: 100%; height: auto; }
+  .tag { position: absolute; left: 8px; top: 8px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px;
+         line-height: 1; padding: 6px 9px; border-radius: 6px; display: none; }
+  .msg { padding: 60px 20px; color: var(--muted); font-size: 15px; text-align: center; line-height: 1.5; }
+  .msg.err { color: #b91c1c; }
+  .loading { position: absolute; right: 8px; top: 8px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px;
+             line-height: 1; padding: 6px 9px; border-radius: 6px; display: none; }
+  .foot { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: space-between; color: var(--muted);
+          font-size: 12.5px; margin-top: 8px; }
+  .foot a { color: var(--muted); }
+  kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; font-size: 11.5px; }
+  /* GIF dialog */
+  dialog { border: none; border-radius: 12px; padding: 0; width: min(620px, 94vw); box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  .dlg { padding: 18px 22px 20px; }
+  .dlg h2 { margin: 0 0 4px; font-size: 19px; }
+  .dlg .sub { color: var(--muted); margin-bottom: 14px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin: 12px 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .dlg .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; }
+  .dlg .status { color: var(--muted); font-size: 13px; min-height: 18px; margin-top: 8px; }
+  .dlg img { max-width: 100%; border: 1px solid var(--border); border-radius: 6px; margin-top: 10px; display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🌪️ SPC Mesoanalysis Dashboard <small style="font-weight:400;color:#5f6670;font-size:15px">option B preview: maps drawn in your browser</small></h1>
+  <div id="banner" class="banner"><div><span class="dot"></span><strong>LOADING…</strong></div></div>
+
+  <div class="row row1">
+    <div><label class="f" for="cat">SPC Menu</label><select id="cat"></select></div>
+    <div><label class="f" for="param">Parameter</label><select id="param"></select></div>
+    <div><label class="f" for="area">Sector / WFO</label>
+      <div class="areawrap"><select id="area"></select><button id="zoomout" hidden>Zoom out to region</button></div></div>
+  </div>
+
+  <div class="row row2">
+    <div class="slider">
+      <div class="top"><span>Analysis hour</span><span id="hourlbl"></span></div>
+      <input type="range" id="hour" min="-3" max="0" step="1" value="0" aria-label="Analysis hour">
+      <div class="ticks" id="ticks"></div>
+    </div>
+    <button id="loop" title="Play the hours as a loop">▶ Loop</button>
+    <button id="gifbtn" class="primary">🎞️ Create GIF</button>
+    <button id="check" title="Look for a new hour now">🔄 Check Now</button>
+    <label class="toggle"><input type="checkbox" id="cwa"><span class="sw"></span>Show CWA boundaries</label>
+    <label class="toggle" title="Flip to option A's picture of the same map (key: A)"><input type="checkbox" id="showa"><span class="sw"></span>Show option A</label>
+  </div>
+
+  <div class="mapbox" id="mapbox">
+    <div class="map" id="map" hidden>
+      <canvas class="main" id="cv" role="img"></canvas>
+      <img class="main" id="img" alt="" hidden>
+      <div class="tag" id="tag"></div>
+      <div class="loading" id="loading">Loading…</div>
+    </div>
+    <div class="msg" id="msg">Loading maps…</div>
+  </div>
+
+  <div class="foot">
+    <span><kbd>←</kbd> <kbd>→</kbd> change hour · <kbd>↑</kbd> <kbd>↓</kbd> change parameter · <kbd>A</kbd> option A picture ·
+      <a href="#" id="dlpng">Download this map (PNG)</a> · <a href="#" id="copylink">Copy link to this view</a></span>
+    <span id="footlinks"></span>
+  </div>
+</div>
+
+<dialog id="gifdlg">
+  <div class="dlg">
+    <h2>Create GIF</h2>
+    <div class="sub" id="gifsub"></div>
+    <div class="grid2">
+      <div><label class="f" for="gifstart">First hour</label><select id="gifstart"></select></div>
+      <div><label class="f" for="gifend">Last hour</label><select id="gifend"></select></div>
+    </div>
+    <div class="grid3">
+      <div><label class="f" for="gifms">Time per frame (ms)</label><input type="number" id="gifms" min="150" max="3000" step="50" value="700"></div>
+      <div><label class="f" for="gifpause">Extra pause on last frame (ms)</label><input type="number" id="gifpause" min="0" max="5000" step="100" value="1300"></div>
+      <div><label class="f" for="gifsize">Size</label><select id="gifsize">
+        <option value="1">Full size</option><option value="0.75" selected>75%</option><option value="0.5">50% (small, for chat)</option></select></div>
+    </div>
+    <div class="status" id="gifstatus"></div>
+    <img id="gifprev" alt="GIF preview">
+    <div class="actions">
+      <button id="gifclose">Close</button>
+      <button id="gifmake" class="primary">Build GIF</button>
+      <a id="gifdl" hidden><button class="primary">⬇ Download GIF</button></a>
+    </div>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+const CFG = Object.assign({DATA_URL: "", DEFAULT_AREA: "CONUS", DEFAULT_PARAM: "", STREAMLIT_URL: "", REFRESH_S: 60},
+                          window.MESO_CONFIG || {});
+const qs = new URLSearchParams(location.search);
+const DATA = (qs.get("data") || CFG.DATA_URL).replace(/\/?$/, "/");      // option A's data (fallback, "Show option A")
+const DATA_B = (qs.get("datab") || DATA + "b/").replace(/\/?$/, "/");      // option B's data
+const $ = id => document.getElementById(id);
+
+let manifest = null, manifestA = null, lastCheck = 0, loopTimer = null, drawSeq = 0, lastHash = "";
+const S = {cat: null, param: null, area: null, off: 0, cwa: false, showA: false};
+const indexCache = new Map();          // url -> index.json promise
+const mapCache = new Map();            // key -> map promise (LRU)
+const frameCache = new Map();          // key -> drawn canvas (LRU)
+const layerCache = new Map();          // layer key -> image promise
+const MAP_MAX = 120, FRAME_MAX = 24;
+
+// ---------- data ----------
+async function fetchJSON(url, noCache) {
+  const r = await fetch(url + (noCache ? (url.includes("?") ? "&" : "?") + "t=" + Date.now() : ""),
+                        {cache: noCache ? "no-store" : "default"});
+  if (!r.ok) throw new Error(`HTTP ${r.status} for ${url.replace(DATA, "")}`);
+  return r.json();
+}
+async function loadManifest() {
+  const m = await fetchJSON(DATA_B + "manifest.json", true);
+  lastCheck = Date.now();
+  if (!m.hours || !m.hours.length) throw new Error("No hours have been exported yet.");
+  const changed = !manifest || manifest.hours.map(h => h.path).join() !== m.hours.map(h => h.path).join();
+  manifest = m;
+  fetchJSON(DATA + "manifest.json", true).then(a => { manifestA = a; }).catch(() => { manifestA = null; });
+  return changed;
+}
+function getIndex(url) {
+  if (!indexCache.has(url)) indexCache.set(url, fetchJSON(url).catch(e => { indexCache.delete(url); throw e; }));
+  return indexCache.get(url);
+}
+function lru(map, max, k, v) {
+  if (v === undefined) { const x = map.get(k); if (x !== undefined) { map.delete(k); map.set(k, x); } return x; }
+  map.set(k, v);
+  while (map.size > max) map.delete(map.keys().next().value);
+  return v;
+}
+async function rangeGet(url, off, len) {
+  const r = await fetch(url, {headers: {Range: `bytes=${off}-${off + len - 1}`}});
+  if (r.status === 206) return r.arrayBuffer();
+  if (r.ok) return (await r.arrayBuffer()).slice(off, off + len);      // server ignored Range
+  throw new Error(`HTTP ${r.status}`);
+}
+function loadImg(url) {
+  return new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous";
+    i.onload = () => res(i); i.onerror = () => rej(new Error("image failed to load")); i.src = url; });
+}
+function layer(key) {
+  if (!key) return Promise.resolve(null);
+  if (!layerCache.has(key)) layerCache.set(key, loadImg(DATA_B + "layers/" + key + ".png").catch(() => null));
+  return layerCache.get(key);
+}
+// option A's picture of the same map: {url, box, w, h} or null
+async function getMapA(hourId, slug, param) {
+  const h = manifestA && manifestA.hours.find(x => x.id === hourId);
+  if (!h) return null;
+  const idx = await getIndex(DATA + h.path + "index.json");
+  const a = idx.areas[slug], e = a && a.maps[param];
+  if (!e) return null;
+  const [off, len, l, t, w, hh, pw, ph] = e;
+  const buf = await rangeGet(DATA + h.path + a.file, off, len);
+  return {url: URL.createObjectURL(new Blob([buf], {type: "image/png"})), box: [l, t, w, hh], w: pw, h: ph,
+          overlay: (manifestA.overlays || {})[slug] ? DATA + manifestA.overlays[slug] : null};
+}
+// One map: {rec, base, cwa} (option B) or {a: {...}} (option A's picture) or {note} / {error}
+function getMap(hour, slug, param) {
+  const key = hour.path + "|" + slug + "|" + param;
+  const hit = lru(mapCache, MAP_MAX, key);
+  if (hit) return hit;
+  const p = (async () => {
+    const skip = (manifest.skip_notes || {})[param + "|" + slug];
+    if (skip) return {note: skip};
+    const idx = await getIndex(DATA_B + hour.path + "index.json");
+    const a = idx.areas[slug], e = a && a.maps[param];
+    if (!e || (a.fallback || {})[param]) {
+      const pa = await getMapA(hour.id, slug, param).catch(() => null);
+      if (pa) return {a: pa, why: e ? "drawn by option A (" + a.fallback[param] + ")" : "drawn by option A"};
+      if (!a) return {note: "This area has not been drawn for this hour yet."};
+      return a.errors && a.errors[param] ? {error: "This map failed to draw for this hour: " + a.errors[param]}
+                                         : {note: "This map is not available for this hour."};
+    }
+    const rec = MesoReplay.parse(await MesoReplay.gunzip(await rangeGet(DATA_B + hour.path + a.file, e[0], e[1])));
+    const [base, cwa] = await Promise.all([layer(rec.layers.base), layer(rec.layers.cwa)]);
+    return {rec, base, cwa};
+  })();
+  lru(mapCache, MAP_MAX, key, p);
+  p.catch(() => mapCache.delete(key));
+  return p;
+}
+// The finished picture of one map as a canvas (drawn once per map and CWA setting, then reused)
+async function getFrame(hour, slug, param, cwa) {
+  const m = await getMap(hour, slug, param);
+  if (m.note || m.error) return m;
+  const key = hour.path + "|" + slug + "|" + param + "|" + (cwa ? 1 : 0);
+  let c = lru(frameCache, FRAME_MAX, key);
+  if (c) return {canvas: c, m};
+  c = document.createElement("canvas");
+  if (m.rec) {
+    await MesoReplay.loadFonts("fonts/");
+    c._ms = MesoReplay.draw(m.rec, c, {layers: {base: m.base, cwa: m.cwa}, cwa});
+  } else {
+    const img = await loadImg(m.a.url);
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const g = c.getContext("2d");
+    g.drawImage(img, 0, 0);
+    if (cwa && m.a.overlay) {
+      const o = await loadImg(m.a.overlay), [l, t, bw, bh] = m.a.box;
+      g.drawImage(o, l * c.width, t * c.height, bw * c.width, bh * c.height);
+    }
+  }
+  lru(frameCache, FRAME_MAX, key, c);
+  return {canvas: c, m};
+}
+const hourAt = off => manifest.hours[Math.min(-off, manifest.hours.length - 1)];
+const areaBySlug = s => manifest.areas.find(a => a.slug === s);
+
+// ---------- labels ----------
+function hourLabel(h, off) {
+  const z = h.id.slice(8, 10) + "Z";
+  const head = off === 0 ? "Latest" : `${off}h`;
+  return `${head} · ${z}`;
+}
+function hourLong(h) {
+  const d = new Date(Date.UTC(+h.id.slice(0, 4), +h.id.slice(4, 6) - 1, +h.id.slice(6, 8), +h.id.slice(8, 10)));
+  return d.toLocaleDateString("en-US", {timeZone: "UTC", weekday: "short", month: "short", day: "numeric"}) +
+         ` ${h.id.slice(8, 10)}Z`;
+}
+function ago(iso) {
+  const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
+  return s < 90 ? `${Math.round(s)}s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${(s / 3600).toFixed(1)} h ago`;
+}
+
+// ---------- UI building ----------
+function fillSelect(sel, items, value) {
+  sel.innerHTML = "";
+  for (const it of items) {
+    if (it.group) { const g = document.createElement("optgroup"); g.label = it.group;
+      for (const o of it.items) g.appendChild(new Option(o.label, o.value)); sel.appendChild(g); }
+    else sel.appendChild(new Option(it.label, it.value));
+  }
+  if (value != null) sel.value = value;
+}
+function buildMenus() {
+  fillSelect($("cat"), manifest.categories.map(c => ({label: c.name, value: c.name})), S.cat);
+  const cat = manifest.categories.find(c => c.name === S.cat) || manifest.categories[0];
+  S.cat = cat.name; $("cat").value = S.cat;
+  if (!cat.params.includes(S.param)) S.param = cat.params[0];
+  fillSelect($("param"), cat.params.map(p => ({label: p, value: p})), S.param);
+  const groups = [["Overview", "conus"], ["Regions", "region"], ["Offices", "wfo"]].map(([g, k]) => ({group: g,
+    items: manifest.areas.filter(a => a.kind === k).map(a => ({label: k === "region" ? a.label.replace(/^Region: /, "") : a.label,
+                                                                value: a.slug}))})).filter(g => g.items.length);
+  if (!areaBySlug(S.area)) S.area = manifest.areas[0].slug;
+  fillSelect($("area"), groups, S.area);
+  const a = areaBySlug(S.area);
+  $("zoomout").hidden = !(a && a.zoom && areaBySlug(a.zoom));
+}
+function buildSlider() {
+  const n = manifest.hours.length;
+  const sl = $("hour");
+  sl.min = -(n - 1); sl.max = 0;
+  S.off = Math.max(-(n - 1), Math.min(0, S.off));
+  sl.value = S.off;
+  sl.disabled = n < 2;
+  $("ticks").innerHTML = "";
+  for (let o = -(n - 1); o <= 0; o++) {
+    const s = document.createElement("span"); s.textContent = hourLabel(hourAt(o), o); $("ticks").appendChild(s);
+  }
+  const h = hourAt(S.off);
+  $("hourlbl").innerHTML = `<b>${S.off === 0 ? "Latest" : S.off + "h"}</b> · ${hourLong(h)}${h.type === "final" ? "" : " · " + h.type}`;
+}
+function updateBanner(error) {
+  const b = $("banner");
+  if (error) {
+    b.className = "banner err";
+    b.innerHTML = `<div><span class="dot"></span><strong>CAN'T REACH THE MAP DATA</strong> | ${error}</div>` +
+                  `<div>Retrying every ${CFG.REFRESH_S}s</div>`;
+    return;
+  }
+  b.className = "banner";
+  const h = manifest.hours[0];
+  const next = Math.max(0, Math.round((lastCheck + CFG.REFRESH_S * 1000 - Date.now()) / 1000));
+  b.innerHTML = `<div><span class="dot"></span><strong>AUTO-REFRESH ACTIVE</strong> | Latest analysis: ` +
+    `<code>${hourLong(h)} (${h.type})</code> | drawn ${ago(h.rendered)}</div>` +
+    `<div>Last check: ${ago(new Date(lastCheck).toISOString())} | Next check in <strong>${Math.floor(next / 60)}:` +
+    `${String(next % 60).padStart(2, "0")}</strong></div>`;
+}
+
+// ---------- drawing ----------
+function setMsg(text, isErr) {
+  $("map").hidden = true;
+  $("msg").hidden = false; $("msg").className = "msg" + (isErr ? " err" : ""); $("msg").textContent = text;
+}
+function fitHeight() {
+  const el = S.showA ? $("img") : $("cv");
+  const top = $("mapbox").getBoundingClientRect().top + window.scrollY;
+  el.style.maxHeight = Math.max(320, window.innerHeight - (top - window.scrollY) - 44) + "px";
+}
+function tag(text) { const t = $("tag"); t.textContent = text || ""; t.style.display = text ? "block" : "none"; }
+async function draw() {
+  if (!manifest) return;
+  const seq = ++drawSeq;
+  writeHash();
+  const hour = hourAt(S.off);
+  const t = setTimeout(() => { if (seq === drawSeq) $("loading").style.display = "block"; }, 150);
+  try {
+    if (S.showA) {
+      const a = await getMapA(hour.id, S.area, S.param);
+      if (seq !== drawSeq) return;
+      if (!a) { setMsg("Option A has no picture of this map for " + hourLong(hour) + "."); return; }
+      const img = $("img");
+      img.src = a.url; await img.decode().catch(() => {});
+      if (seq !== drawSeq) return;
+      img.hidden = false; $("cv").hidden = true;
+      tag("Option A picture");
+    } else {
+      const f = await getFrame(hour, S.area, S.param, S.cwa);
+      if (seq !== drawSeq) return;
+      if (!f.canvas) { setMsg(f.note || f.error, !!f.error); return; }
+      const cv = $("cv");
+      cv.width = f.canvas.width; cv.height = f.canvas.height;
+      cv.getContext("2d").drawImage(f.canvas, 0, 0);
+      cv.hidden = false; $("img").hidden = true;
+      cv.setAttribute("aria-label", `${S.param} — ${areaBySlug(S.area).label} — ${hourLong(hour)}`);
+      tag(f.m.rec ? (qs.has("debug") ? `option B · drawn in ${Math.round(f.canvas._ms)} ms` : "") : "Option A picture: " + f.m.why);
+    }
+    $("msg").hidden = true; $("map").hidden = false;
+    fitHeight();
+    prefetchNeighbors();
+  } catch (e) {
+    if (seq !== drawSeq) return;
+    try { if (await loadManifest()) { buildSlider(); return draw(); } } catch (_) {}
+    setMsg("Couldn't load this map: " + e.message, true);
+  } finally {
+    clearTimeout(t);
+    if (seq === drawSeq) $("loading").style.display = "none";
+  }
+}
+function prefetchNeighbors() {
+  // other hours of this map, so the slider and loop are instant
+  for (const h of manifest.hours) getFrame(h, S.area, S.param, S.cwa).catch(() => {});
+}
+
+// ---------- state <-> URL ----------
+function writeHash() {
+  const p = new URLSearchParams({p: S.param, a: S.area, t: S.off});
+  if (S.cwa) p.set("cwa", "1");
+  if (S.showA) p.set("A", "1");
+  lastHash = p.toString();
+  if (location.hash.slice(1) !== lastHash) history.replaceState(null, "", "#" + lastHash);
+}
+function readHash() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (p.get("p")) S.param = p.get("p");
+  if (p.get("a")) S.area = p.get("a");
+  if (p.get("t")) S.off = Math.min(0, parseInt(p.get("t"), 10) || 0);
+  S.cwa = p.get("cwa") === "1";
+  S.showA = p.get("A") === "1";
+}
+function catOf(param) { const c = manifest.categories.find(c => c.params.includes(param)); return c ? c.name : null; }
+
+// ---------- controls ----------
+$("cat").onchange = e => { S.cat = e.target.value; S.param = null; buildMenus(); draw(); };
+$("param").onchange = e => { S.param = e.target.value; draw(); };
+$("area").onchange = e => { S.area = e.target.value; buildMenus(); draw(); };
+$("zoomout").onclick = () => { const a = areaBySlug(S.area); if (a && a.zoom) { S.area = a.zoom; buildMenus(); draw(); } };
+$("hour").oninput = e => { S.off = parseInt(e.target.value, 10); buildSlider(); draw(); };
+$("cwa").onchange = e => { S.cwa = e.target.checked; draw(); };
+$("showa").onchange = e => { S.showA = e.target.checked; draw(); };
+$("check").onclick = () => refresh(true);
+$("loop").onclick = () => {
+  if (loopTimer) { stopLoop(); return; }
+  $("loop").textContent = "⏸ Stop";
+  const n = manifest.hours.length;
+  if (S.off === 0) S.off = -(n - 1);
+  const step = () => {
+    buildSlider(); draw();
+    const last = S.off === 0;
+    loopTimer = setTimeout(() => { S.off = last ? -(manifest.hours.length - 1) : S.off + 1; step(); }, last ? 1800 : 700);
+  };
+  step();
+};
+function stopLoop() { clearTimeout(loopTimer); loopTimer = null; $("loop").textContent = "▶ Loop"; }
+document.addEventListener("keydown", e => {
+  if (!manifest || e.target.closest("input[type=number], dialog")) return;
+  if (e.target.tagName === "SELECT" && (e.key === "ArrowUp" || e.key === "ArrowDown")) return;
+  const n = manifest.hours.length;
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    stopLoop();
+    S.off = Math.max(-(n - 1), Math.min(0, S.off + (e.key === "ArrowLeft" ? -1 : 1)));
+    buildSlider(); draw(); e.preventDefault();
+  } else if (e.key === "a" || e.key === "A") {
+    S.showA = !S.showA; $("showa").checked = S.showA; draw();
+  } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+    const all = manifest.categories.flatMap(c => c.params);
+    const i = all.indexOf(S.param) + (e.key === "ArrowDown" ? 1 : -1);
+    if (i >= 0 && i < all.length) { S.param = all[i]; S.cat = catOf(S.param); buildMenus(); draw(); }
+    e.preventDefault();
+  }
+});
+window.addEventListener("resize", fitHeight);
+window.addEventListener("hashchange", () => {     // a pasted link in an open tab
+  if (!manifest || location.hash.slice(1) === lastHash) return;
+  stopLoop(); readHash(); $("cwa").checked = S.cwa; $("showa").checked = S.showA; S.cat = catOf(S.param) || S.cat;
+  buildMenus(); buildSlider(); draw();
+});
+$("copylink").onclick = e => {
+  e.preventDefault();
+  navigator.clipboard.writeText(location.href).then(() => {
+    e.target.textContent = "Link copied ✓"; setTimeout(() => e.target.textContent = "Copy link to this view", 1500); });
+};
+const safe = s => s.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "");
+$("dlpng").onclick = async e => {
+  e.preventDefault();
+  const hour = hourAt(S.off);
+  const c = await composeFrame(hour, 1);
+  if (!c) return;
+  c.toBlob(b => saveBlob(b, `${safe(S.param)}_${S.area}_${hour.id}.png`), "image/png");
+};
+function saveBlob(blob, name) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+// The drawn map on a new canvas; size = scale x the map's own size, or forced w/h
+async function composeFrame(hour, scale, w, h) {
+  const f = await getFrame(hour, S.area, S.param, S.cwa);
+  if (!f.canvas) return null;
+  const c = document.createElement("canvas");
+  c.width = w || Math.round(f.canvas.width * scale); c.height = h || Math.round(f.canvas.height * scale);
+  const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+  g.imageSmoothingQuality = "high";
+  g.drawImage(f.canvas, 0, 0, c.width, c.height);
+  return c;
+}
+
+// ---------- GIF ----------
+function openGif() {
+  stopLoop();
+  const n = manifest.hours.length;
+  const opts = [];
+  for (let o = -(n - 1); o <= 0; o++) opts.push({label: hourLabel(hourAt(o), o), value: o});
+  fillSelect($("gifstart"), opts, -(n - 1));
+  fillSelect($("gifend"), opts, 0);
+  $("gifsub").innerHTML = `<b>${S.param}</b><br>${areaBySlug(S.area).label}${S.cwa ? " · with CWA boundaries" : ""}`;
+  $("gifstatus").textContent = ""; $("gifprev").style.display = "none"; $("gifdl").hidden = true;
+  $("gifmake").disabled = false;
+  $("gifdlg").showModal();
+}
+$("gifbtn").onclick = () => manifest && openGif();
+$("gifclose").onclick = () => $("gifdlg").close();
+$("gifmake").onclick = async () => {
+  const a = parseInt($("gifstart").value, 10), b = parseInt($("gifend").value, 10);
+  const offs = []; for (let o = Math.min(a, b); o <= Math.max(a, b); o++) offs.push(o);
+  const ms = Math.max(20, +$("gifms").value || 700), pause = Math.max(0, +$("gifpause").value || 0);
+  const scale = parseFloat($("gifsize").value);
+  $("gifmake").disabled = true; $("gifdl").hidden = true;
+  const st = $("gifstatus");
+  try {
+    const frames = [];
+    let W = 0, H = 0;
+    for (const o of offs) {
+      st.textContent = `Loading frame ${frames.length + 1} of ${offs.length}…`;
+      const c = await composeFrame(hourAt(o), scale, W || undefined, H || undefined);
+      if (!c) continue;
+      if (!W) { W = c.width; H = c.height; }
+      frames.push(c.getContext("2d").getImageData(0, 0, W, H));
+    }
+    if (!frames.length) throw new Error("none of these hours has this map");
+    st.textContent = "Encoding…";
+    await new Promise(r => setTimeout(r, 30));
+    const delays = frames.map((_, i) => i === frames.length - 1 ? ms + pause : ms);
+    const blob = encodeGif(frames, W, H, delays);
+    const url = URL.createObjectURL(blob);
+    $("gifprev").src = url; $("gifprev").style.display = "block";
+    const dl = $("gifdl"); dl.href = url;
+    dl.download = `${safe(S.param)}_${S.area}_${hourAt(offs[offs.length - 1]).id}.gif`; dl.hidden = false;
+    st.textContent = `${frames.length} frames · ${W}×${H} · ${(blob.size / 1e6).toFixed(1)} MB`;
+  } catch (e) { st.textContent = "Couldn't build the GIF: " + e.message; }
+  $("gifmake").disabled = false;
+};
+// GIF89a encoder: one shared 256-color palette for every frame (no flicker), no dithering
+function encodeGif(frames, W, H, delays) {
+  const counts = new Uint32Array(32768), sr = new Float64Array(32768), sg = new Float64Array(32768), sb = new Float64Array(32768);
+  for (const f of frames) { const d = f.data;
+    for (let i = 0; i < d.length; i += 4) { const k = ((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3);
+      counts[k]++; sr[k] += d[i]; sg[k] += d[i + 1]; sb[k] += d[i + 2]; } }
+  const used = []; for (let k = 0; k < 32768; k++) if (counts[k]) used.push(k);
+  used.sort((x, y) => counts[y] - counts[x]);
+  const pal = used.slice(0, 256).map(k => [sr[k] / counts[k], sg[k] / counts[k], sb[k] / counts[k]].map(Math.round));
+  while (pal.length < 256) pal.push([0, 0, 0]);
+  const lut = new Uint8Array(32768);
+  const top = Math.min(256, used.length);
+  for (let i = 0; i < used.length; i++) {
+    const k = used[i];
+    if (i < top) { lut[k] = i; continue; }
+    const r = sr[k] / counts[k], g = sg[k] / counts[k], b = sb[k] / counts[k];
+    let best = 0, bd = Infinity;
+    for (let j = 0; j < top; j++) { const p = pal[j]; const dd = (p[0] - r) ** 2 + (p[1] - g) ** 2 + (p[2] - b) ** 2;
+      if (dd < bd) { bd = dd; best = j; } }
+    lut[k] = best;
+  }
+  const out = [];
+  const bytes = a => { for (const x of a) out.push(x); };
+  const u16 = v => [v & 255, (v >> 8) & 255];
+  bytes([71, 73, 70, 56, 57, 97]); bytes(u16(W)); bytes(u16(H)); bytes([0xF7, 0, 0]);
+  for (const p of pal) bytes(p);
+  bytes([0x21, 0xFF, 0x0B]); bytes([..."NETSCAPE2.0"].map(c => c.charCodeAt(0))); bytes([3, 1, 0, 0, 0]);
+  const idx = new Uint8Array(W * H);
+  frames.forEach((f, fi) => {
+    const d = f.data;
+    for (let i = 0, j = 0; j < idx.length; i += 4, j++)
+      idx[j] = lut[((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3)];
+    bytes([0x21, 0xF9, 4, 0x04]); bytes(u16(Math.round(delays[fi] / 10))); bytes([0, 0]);
+    bytes([0x2C, 0, 0, 0, 0]); bytes(u16(W)); bytes(u16(H)); bytes([0]);
+    bytes([8]);
+    const data = lzw(idx, 8);
+    for (let i = 0; i < data.length; i += 255) { const n = Math.min(255, data.length - i); out.push(n);
+      for (let j = 0; j < n; j++) out.push(data[i + j]); }
+    out.push(0);
+  });
+  out.push(0x3B);
+  return new Blob([new Uint8Array(out)], {type: "image/gif"});
+}
+function lzw(ix, minCode) {
+  const clear = 1 << minCode, eoi = clear + 1;
+  const stamp = new Int32Array(4096 * 256), code = new Int16Array(4096 * 256);
+  let gen = 1, next = eoi + 1, size = minCode + 1;
+  const out = []; let cur = 0, nbits = 0;
+  const emit = c => { cur |= c << nbits; nbits += size; while (nbits >= 8) { out.push(cur & 255); cur >>>= 8; nbits -= 8; } };
+  emit(clear);
+  let prefix = ix[0];
+  for (let i = 1; i < ix.length; i++) {
+    const k = ix[i], key = (prefix << 8) | k;
+    if (stamp[key] === gen) { prefix = code[key]; continue; }
+    emit(prefix);
+    if (next === 4096) { emit(clear); gen++; next = eoi + 1; size = minCode + 1; }
+    else { if (next >= (1 << size)) size++; stamp[key] = gen; code[key] = next++; }
+    prefix = k;
+  }
+  emit(prefix); emit(eoi);
+  if (nbits > 0) out.push(cur & 255);
+  return out;
+}
+
+// ---------- refresh loop ----------
+async function refresh(manual) {
+  try {
+    const wasLatest = S.off === 0;
+    const changed = await loadManifest();
+    if (changed) {
+      buildMenus(); buildSlider();
+      if (wasLatest || manual) draw();
+    }
+    updateBanner();
+  } catch (e) {
+    updateBanner(e.message + (manifest ? "" : " — check DATA_URL in config.js and the bucket's CORS setting (SETUP.md)."));
+    if (!manifest) setMsg("No maps yet: " + e.message, true);
+  }
+}
+async function start() {
+  const links = [];
+  if (CFG.STREAMLIT_URL) links.push(`<a href="${CFG.STREAMLIT_URL}" target="_blank" rel="noopener">Interactive version with HRRR forecast hours ↗</a>`);
+  links.push(`Maps: SPC SFCOA-HRRR, drawn in your browser from option B data (<kbd>A</kbd> flips to option A's picture)`);
+  $("footlinks").innerHTML = links.join(" · ");
+  S.area = CFG.DEFAULT_AREA; S.param = CFG.DEFAULT_PARAM || null;
+  readHash();
+  $("cwa").checked = S.cwa; $("showa").checked = S.showA;
+  try {
+    await loadManifest();
+  } catch (e) {
+    updateBanner(e.message + " — check DATA_URL in config.js and the bucket's CORS setting (SETUP.md).");
+    setMsg("No maps yet: " + e.message, true);
+    setTimeout(start, CFG.REFRESH_S * 1000);
+    return;
+  }
+  S.cat = catOf(S.param) || manifest.categories[0].name;
+  buildMenus(); buildSlider(); updateBanner(); draw();
+  setInterval(() => refresh(false), CFG.REFRESH_S * 1000);
+  setInterval(() => manifest && updateBanner(), 1000);
+}
+start();
+</script>
+</body>
+</html>
