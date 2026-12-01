@@ -2016,9 +2016,17 @@ PARAMETERS = {
         'theta_e_levels': list(range(250, 381, 5)),
         'theta_e_color': '#048a04',
         'vector_color': '#8c0204',
-        'vector_scale': 320,
-        'smooth_sigma_km': 12.0,
+        'smooth_sigma_km': 12.0,                  # fill and vectors
         'smooth_sigma_km_conus': 36.0,
+        'line_smooth_km': 30.0,                   # heights and theta-e: broad and smooth, like SPC's
+        'line_smooth_km_conus': 60.0,
+        'vectors_across': 11,                     # arrows across the map: WFO, region, Full CONUS
+        'vectors_across_region': 16,
+        'vectors_across_conus': 30,
+        # arrow length (fraction of map width) = base + per_unit x transport, capped; shorter on bigger maps
+        'vector_len_base': 0.012,
+        'vector_len_per_unit': 0.0016,
+        'vector_len_max': 0.055,
     },
     '100mb Mean Mixing Ratio': {
         'title': '100mb Mean Mixing Ratio (g/kg) & Surface Streamlines',
@@ -4255,23 +4263,39 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
                           density=1.6, color=cfg.get('vector_color', '#8b4513'), linewidth=0.85, arrowsize=1.0, zorder=3)
 
     elif cfg['plot_type'] == 'mtrans_850':
-        sig = _sigma_pts(cfg, wfo)
+        sig, sig_l = _sigma_pts(cfg, wfo), _sigma_pts(cfg, wfo, 'line_smooth_km')
         mt_sub = _smooth(_crop(data), sig)[::skip_fill, ::skip_fill]
         _hatched_bands(ax, x_sub, y_sub, mt_sub, cfg['fill_levels'], cfg['fill_colors'], zorder=1.5)
         _band_legend(fig, ax, cfg['fill_levels'], cfg['fill_colors'], cfg['fill_label'])
-        te_sub = _smooth(_crop(extra_fields['theta_e']), sig)[::skip_fill, ::skip_fill]
+        te_sub = _smooth(_crop(extra_fields['theta_e']), sig_l)[::skip_fill, ::skip_fill]
         cs_te = ax.contour(x_sub, y_sub, te_sub, levels=cfg['theta_e_levels'], colors=cfg['theta_e_color'],
-                           linestyles='dashed', linewidths=0.9, zorder=2.5)
+                           linestyles=[(0, (6.0, 3.5))], linewidths=0.9, zorder=2.5)
         ax.clabel(cs_te, inline=True, fmt='%d', fontsize=CONTOUR_LABEL_SIZE, colors=cfg['theta_e_color'])
-        hg_sub = _smooth(_crop(extra_fields['hght']), sig)[::skip_fill, ::skip_fill]
+        hg_sub = _smooth(_crop(extra_fields['hght']), sig_l)[::skip_fill, ::skip_fill]
         cs_h = ax.contour(x_sub, y_sub, hg_sub, levels=cfg['height_levels'], colors='black',
-                          linewidths=HEIGHT_LINE_WIDTH, zorder=ISOBAR_ZORDER)
+                          linewidths=1.2, zorder=ISOBAR_ZORDER)
         ax.clabel(cs_h, inline=True, fmt='%d', fontsize=ISOBAR_LABEL_SIZE, colors='black')
-        uq, vq = _smooth(_crop(wind_data[0]), sig), _smooth(_crop(wind_data[1]), sig)
-        skip_q = 45 if wfo == 'Full CONUS' else max(6, skip_barb)
-        ax.quiver(lons_c[::skip_q, ::skip_q], lats_c[::skip_q, ::skip_q], uq[::skip_q, ::skip_q], vq[::skip_q, ::skip_q],
-                  color=cfg['vector_color'], scale=cfg.get('vector_scale', 320), width=0.0022, headwidth=4.0,
-                  headlength=4.5, transform=ccrs.PlateCarree(), zorder=3)
+        # Vectors like SPC's: a sparse even grid; every arrow long enough to read its direction,
+        # longer with more transport, capped so strong flow doesn't run into the next arrow.
+        if wfo == 'Full CONUS':
+            n_across, shrink = cfg['vectors_across_conus'], 0.7
+        elif is_region(wfo):
+            n_across, shrink = cfg['vectors_across_region'], 0.85
+        else:
+            n_across, shrink = cfg['vectors_across'], 1.0
+        crop_deg = max(float(np.nanmax(lons_c) - np.nanmin(lons_c)), 1e-6)
+        map_deg = max(float(lon_max - lon_min), 1e-6)
+        skip_q = max(4, int(round((c1 - c0) * min(map_deg / crop_deg, 1.0) / n_across)))
+        uq = _smooth(_crop(wind_data[0]), sig)[::skip_q, ::skip_q]
+        vq = _smooth(_crop(wind_data[1]), sig)[::skip_q, ::skip_q]
+        mag = np.hypot(uq, vq)
+        length = shrink * np.minimum(cfg['vector_len_base'] + cfg['vector_len_per_unit'] * mag, cfg['vector_len_max'])
+        f = np.where(mag > 0, length / np.maximum(mag, 1e-9), 0.0)
+        ax.quiver(lons_c[::skip_q, ::skip_q], lats_c[::skip_q, ::skip_q],
+                  np.ma.masked_invalid(uq * f), np.ma.masked_invalid(vq * f),
+                  color=cfg['vector_color'], scale_units='width', scale=1.0, width=0.0024,
+                  headwidth=4.0, headlength=4.5, headaxislength=4.0, minlength=0.5,
+                  transform=ccrs.PlateCarree(), zorder=3)
 
     elif cfg['plot_type'] == 'winter_ptype':
         ptype = _crop(data)
