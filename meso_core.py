@@ -21,6 +21,7 @@ import matplotlib
 import matplotlib.cm
 from matplotlib.figure import Figure
 import matplotlib.colors as mcolors
+from matplotlib import patheffects
 import cartopy.crs as ccrs
 import cartopy.feature as cfeature
 from cartopy.io.shapereader import Reader
@@ -2457,6 +2458,77 @@ PARAMETERS['Hodographs'] = {
     'hodo_layers': [(1000, '#d02fd0'), (3000, '#e00000'), (6000, '#00a800'), (9000, '#e0b800')],
 }
 
+# ---------------------------------------------------------------------------
+# Dec 9: SPC "Beta" maps (SPC computes these but doesn't put them in the SFCOA file, so they're
+# computed here from the file's own fields with SPC's published formulas).
+#   Not included: Modified SHERBE (needs vertical velocity, which the file doesn't have),
+#   CWASP (its 33 weighted ingredients aren't published) and OPRH (left out on request).
+_tehi_lv = [0.5, 1, 2, 3, 4, 5, 6, 8, 10]
+_tts_lv = [0.5, 1, 2, 3, 4, 5, 6, 8, 10]
+_sherbe_lv = [0.5, 1, 1.5, 2, 2.5, 3, 4]
+# Conditional tornado probabilities given a right-moving supercell, by effective-layer STP bin:
+# the 2014-15 severe right-mover sample (tornadic + hail/wind supercells) that SPC's maps use,
+# read from Thompson et al. (2017, Wea. Forecasting 32, Fig. 16, solid lines).
+PROB_EF_STP_BINS = [1.0, 2.0, 3.0, 4.0, 6.0, 8.0]          # bin edges: <1, 1-2, 2-3, 3-4, 4-6, 6-8, 8+
+PROB_EF_TABLE = {                                           # % per bin; sample climatology in the comment
+    'EF0+': [13.5, 21.0, 27.2, 37.2, 41.5, 38.7, 40.5],     # 18.1% (1202 of 6624)
+    'EF2+': [1.0, 3.6, 4.8, 9.9, 10.5, 12.7, 18.7],         # 2.5% (166)
+    'EF4+': [0.1, 0.1, 0.3, 1.5, 1.5, 1.6, 6.1],            # 0.18% (12)
+}
+# SPC colors the numbers by the sample climatology: brown below it, yellow near it,
+# then red, magenta and dark purple increasingly above it.
+_PROB_EF_COLORS = ['#8b5a2b', '#d4a000', '#e00000', '#d000c8', '#4b1a7a']
+_PROB_EF_BANDS = {'EF0+': [0, 15, 25, 35, 45, 100], 'EF2+': [0, 2, 4, 8, 15, 100], 'EF4+': [0, 0.15, 0.3, 1, 3, 100]}
+_BETA_SMOOTH = {'smooth_sigma_km': 9.0, 'smooth_sigma_km_conus': 24.0}   # like the composite indices
+PARAMETERS.update({
+    'SHERBE': {
+        'title': 'SHERBE (Effective Bulk Shear x 0-3km Lapse Rate x 700-500mb Lapse Rate)',
+        'plot_type': 'composite_index', 'var_index': ['sherbe'], 'fallback_type': 'sherbe',
+        'levels': _sherbe_lv,
+        'colors': _by_level(_sherbe_lv, [(0.5, '#049acc'), (1, '#049acc'), (1.5, '#1c92fc'), (1e9, '#144e8c')]),
+        'linestyles': ['dashed' if v < 1 else 'solid' for v in _sherbe_lv],
+        'linewidths': [1.0 if v < 1 else (1.4 if v == 1 else 1.9) for v in _sherbe_lv],
+        **_BETA_SMOOTH,
+    },
+    'Tornadic 0-1km EHI': {
+        'title': 'Tornadic 0-1km Energy-Helicity Index (TEHI)',
+        'plot_type': 'composite_index', 'var_index': ['tehi'], 'fallback_type': 'tehi',
+        'levels': _tehi_lv,       # SPC's EHI colors: green dashed 0.5, dark green 1, bright green 2, goldenrod 3+
+        'colors': _by_level(_tehi_lv, [(0.5, '#04ce04'), (1, '#048a04'), (2, '#04ce04'), (1e9, '#cc8604')]),
+        'linestyles': ['dashed' if v < 1 else 'solid' for v in _tehi_lv],
+        'linewidths': [0.9 if v <= 1 else 1.8 for v in _tehi_lv],
+        **_BETA_SMOOTH,
+    },
+    'Tornadic Tilting & Stretching': {
+        'title': 'Tornadic Tilting & Stretching Parameter (TTS)',
+        'plot_type': 'composite_index', 'var_index': ['tts'], 'fallback_type': 'tts',
+        'levels': _tts_lv,        # STP colors: orange dashed <1, orange 1, red 2-4, dark red 5+
+        'colors': _by_level(_tts_lv, [(1, '#fc7e04'), (4, '#fc0204'), (9, '#cc0204'), (1e9, '#8c0204')]),
+        'linestyles': ['dashed' if v < 1 else 'solid' for v in _tts_lv],
+        'linewidths': [1.0 if v < 1 else (1.4 if v == 1 else 1.9) for v in _tts_lv],
+        **_BETA_SMOOTH,
+    },
+})
+for _ef in ('EF0+', 'EF2+', 'EF4+'):
+    PARAMETERS[f'Prob {_ef} (conditional on RM supercell)'] = {
+        'title': f'Conditional Probability of {_ef} Tornado given a Right-Moving Supercell (%, from Effective-Layer STP)',
+        'plot_type': 'prob_ef', 'ef_class': _ef,
+        'band_levels': _PROB_EF_BANDS[_ef], 'band_colors': _PROB_EF_COLORS,
+        'fill_label': f'{_ef} probability (%): brown below the 2014-15 sample average, yellow near it, '
+                      'red / magenta / purple increasingly above',
+        'min_stp': 0.5,                       # blank where effective STP < 0.5
+        'text_spacing_in': 0.30, 'text_spacing_in_conus': 0.27,
+        **_BETA_SMOOTH,
+    }
+
+
+def _prob_ef_lookup(stp, ef_class):
+    """Conditional EF probability (%) for each effective-layer STP value (bin lookup, like SPC)."""
+    vals = np.asarray(PROB_EF_TABLE[ef_class], dtype=np.float64)
+    idx = np.searchsorted(PROB_EF_STP_BINS, np.nan_to_num(stp, nan=0.0), side='right')
+    return vals[idx]
+
+
 SPC_CATEGORIES = {
     'Surface': [
         'Surface Temp, Dewpoint, and PMSL',
@@ -2529,6 +2601,14 @@ SPC_CATEGORIES = {
     ],
     'Multi-Parameter Fields': [
         'Sfc Vorticity / Sfc - 3km MLCAPE',
+    ],
+    'Beta': [
+        'SHERBE',
+        'Tornadic 0-1km EHI',
+        'Tornadic Tilting & Stretching',
+        'Prob EF0+ (conditional on RM supercell)',
+        'Prob EF2+ (conditional on RM supercell)',
+        'Prob EF4+ (conditional on RM supercell)',
     ],
     'Heavy Rainfall': [
         'Precipitable Water (in)',
@@ -3453,6 +3533,28 @@ def get_parameter_data(ds_main, param_key):
                 return np.sqrt(sbcape) * (shr3 / 3000.0)
             elif fb_type == 'snsq':
                 return _in_strips(compute_snsq_3d, ds_main, z_dim)
+            elif fb_type == 'sherbe':
+                # SHERBE (Sherburn & Parker 2014): (EBWD / 27 m/s) * (0-3 km LR / 5.2 K/km) * (700-500 mb LR / 5.6 K/km)
+                return (ebwd / 27.0) * (lr3 / 5.2) * (lr75 / 5.6)
+            elif fb_type in ('tehi', 'tts'):
+                # Jon Davies' parameters, as SPC's help pages give them
+                srh1 = np.maximum(ds_main['srh_0_1km'].values, 0.0)
+                cape3 = np.maximum(ds_main['ml_cape_0_3km'].values, 0.0)
+                shr6_term = np.where(shr6 < 12.5, 0.0, np.minimum(shr6 / 20.0, 1.5))
+                if fb_type == 'tehi':
+                    # TEHI = (SRH1 * MLCAPE / 160000) * (MLCAPE3 / 200) * (6BWD / 20); the MLCAPE3 term is 1.0 when
+                    # MLCAPE > 1500 and capped at 1.5
+                    cape3_term = np.where(mlcape > 1500.0, 1.0, np.minimum(cape3 / 200.0, 1.5))
+                    val = (srh1 * mlcape / 160000.0) * cape3_term * shr6_term
+                else:
+                    # TTS = (SRH1 * min(MLCAPE3, 150) / 6500) * (MLCAPE / 2000) * (6BWD / 20); the MLCAPE term is 1.0
+                    # below 2000 and capped at 1.5
+                    cape_term = np.where(mlcape < 2000.0, 1.0, np.minimum(mlcape / 2000.0, 1.5))
+                    val = (srh1 * np.minimum(cape3, 150.0) / 6500.0) * cape_term * shr6_term
+                # zero when MLLCL > 1700 m, MLCIN < -100, SBCIN < -200 or the value < 0
+                ml_lcl = ds_main['ml_lcl_hght_agl'].values
+                sbcin = np.abs(ds_main['sb_cinh'].values)
+                return np.where((ml_lcl > 1700.0) | (mlcin > 100.0) | (sbcin > 200.0) | (val < 0.0), 0.0, val)
 
             return np.zeros_like(mlcape)
 
@@ -3485,6 +3587,12 @@ def get_parameter_data(ds_main, param_key):
             wind_tuple = (ds_main[cfg['wind_u']].values * 1.94384, ds_main[cfg['wind_v']].values * 1.94384)
 
         return (idx_val, cin_val), wind_tuple, None
+
+    elif cfg.get('plot_type') == 'prob_ef':
+        stp_var = next((v for v in ['stp_eff', 'sig_tor_eff', 'stp_effective'] if v in ds_main.data_vars), None)
+        if stp_var is None:
+            raise ValueError('effective-layer STP is not in this analysis file')
+        return np.maximum(ds_main[stp_var].values.astype(np.float64), 0.0), None, None
 
     elif cfg.get('plot_type') == 'vort_mlcape3':
         u_ms = ds_main['uwin_10m'].values * units('m/s')
@@ -4292,6 +4400,28 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
                           linewidths=1.2, zorder=ISOBAR_ZORDER)
         ax.clabel(cs_h, inline=True, fmt='%d', fontsize=ISOBAR_LABEL_SIZE, colors='black')
         _mtrans_quiver(ax, fig, cfg, wfo, wind_data, sig, lons_c, lats_c, _crop)
+
+    elif cfg['plot_type'] == 'prob_ef':
+        # SPC style: rounded % at evenly spaced grid points, colored against the sample climatology
+        stp_s = _smooth(_crop(data), _sigma_pts(cfg, wfo))
+        prob = _prob_ef_lookup(stp_s, cfg['ef_class'])
+        lv, cols = cfg['band_levels'], cfg['band_colors']
+        _band_legend(fig, ax, lv, cols, cfg['fill_label'])
+        ax.apply_aspect()
+        ax_w_in = max(ax.get_position().width * fig.get_figwidth(), 1.0)
+        x0, x1 = sorted(ax.get_xlim()); y0, y1 = sorted(ax.get_ylim())
+        spacing = cfg['text_spacing_in_conus'] if wfo == 'Full CONUS' else cfg['text_spacing_in']
+        skip = max(3, int(round((x1 - x0) / (HRRR_DX_KM * 1000.0) * spacing / ax_w_in)))
+        o = skip // 2
+        fs = 5.6 if wfo == 'Full CONUS' else 6.6
+        halo = [patheffects.withStroke(linewidth=2.0, foreground='white')]
+        for p_v, s_v, xx, yy in zip(prob[o::skip, o::skip].ravel(), stp_s[o::skip, o::skip].ravel(),
+                                    x_c[o::skip, o::skip].ravel(), y_c[o::skip, o::skip].ravel()):
+            if not np.isfinite(s_v) or s_v < cfg['min_stp'] or not (x0 <= xx <= x1 and y0 <= yy <= y1):
+                continue
+            col = cols[min(max(int(np.searchsorted(lv, p_v, side='right')) - 1, 0), len(cols) - 1)]
+            ax.text(xx, yy, f'{p_v:.0f}', color=col, fontsize=fs, fontweight='bold', ha='center', va='center',
+                    zorder=4, path_effects=halo, clip_on=True)
 
     elif cfg['plot_type'] == 'winter_ptype':
         ptype = _crop(data)

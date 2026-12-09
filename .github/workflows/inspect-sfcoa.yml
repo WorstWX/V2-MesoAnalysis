@@ -1,5 +1,5 @@
-# Temporary: render the pages of Thompson et al. (2017, WAF) from the NOAA Institutional Repository
-# so the conditional EF-probability curves (Fig. 16) can be read. Pushes them to branch paper-pages.
+# Temporary: draw the Beta maps from tonight's SFCOA file with a synthetic tornado-favorable area painted
+# over the Southeast (quiet weather today), so the contours and probability numbers can be checked.
 name: inspect-sfcoa
 on:
   push:
@@ -10,13 +10,48 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
-      - run: sudo apt-get install -y -q poppler-utils > /dev/null
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11', cache: pip}
+      - run: pip install -q -r requirements.txt
+      - name: draw
+        run: |
+          mkdir -p out
+          python - <<'PY'
+          import numpy as np, xarray as xr, meso_core as mc
+          src = mc.download_sfcoa(0); src = src[0] if isinstance(src, (tuple, list)) else src
+          ds = xr.open_dataset(src).load()
+          lat, lon = ds['latitude'].values, ds['longitude'].values
+          lon = np.where(lon > 180, lon - 360, lon)
+          # blob centered on Mississippi, ~350 km wide; values typical of a spring tornado day
+          b = np.exp(-(((lat - 33.0) / 3.0) ** 2 + ((lon + 89.5) / 4.0) ** 2))
+          def put(v, val):
+              ds[v].values[...] = np.maximum(ds[v].values, val)
+          put('stp_eff', 10.0 * b)
+          put('srh_0_1km', 300.0 * b); put('srh_eff', 350.0 * b)
+          put('ml_cape', 2600.0 * b); put('sb_cape', 2800.0 * b); put('mu_cape', 2900.0 * b)
+          put('ml_cape_0_3km', 140.0 * b)
+          put('lapse_rate_0_3km', 7.0 * b); put('lapse_rate_700_500hPa', 7.2 * b)
+          for v, val in (('shear_0_6km', 28.0), ('effective_shear', 27.0)):
+              ds[v + '_u'].values[...] = np.where(b > 0.05, val * b, ds[v + '_u'].values); ds[v + '_v'].values[...] = np.where(b > 0.05, 0.0, ds[v + '_v'].values)
+          for v in ('ml_lcl_hght_agl',):
+              ds[v].values[...] = np.where(b > 0.05, 800.0, ds[v].values)
+          for v in ('ml_cinh', 'sb_cinh'):
+              ds[v].values[...] = np.where(b > 0.05, -10.0, ds[v].values)
+          ds.to_netcdf('synthetic.nc')
+          names = ['SHERBE', 'Tornadic 0-1km EHI', 'Tornadic Tilting & Stretching',
+                   'Prob EF0+ (conditional on RM supercell)', 'Prob EF2+ (conditional on RM supercell)',
+                   'Prob EF4+ (conditional on RM supercell)']
+          for area in ('JAN', 'Southeast', 'Full CONUS'):
+              for n in names:
+                  png = mc._draw_map_png('synthetic.nc', n, area, True)
+                  png = png[0] if isinstance(png, tuple) else png
+                  slug = ''.join(c if c.isalnum() else '_' for c in f'{area}_{n}')
+                  open(f'out/{slug}.png', 'wb').write(png)
+                  print('drew', area, n)
+          PY
       - run: |
-          mkdir out && cd out
-          curl -sSL -o paper.pdf "https://repository.library.noaa.gov/view/noaa/54858/noaa_54858_DS1.pdf"
-          pdftoppm -r 150 -png -f 14 -l 20 paper.pdf page
-          rm paper.pdf
-          git init -q -b paper-pages && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm pages
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" paper-pages
+          cd out && git init -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm maps
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" beta-test
