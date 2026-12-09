@@ -4413,6 +4413,9 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
         spacing = cfg['text_spacing_in_conus'] if wfo == 'Full CONUS' else cfg['text_spacing_in']
         skip = max(3, int(round((x1 - x0) / (HRRR_DX_KM * 1000.0) * spacing / ax_w_in)))
         o = skip // 2
+        # keep numbers a little inside the frame so none are cut in half
+        m = (x1 - x0) / ax_w_in * 0.35 * spacing          # map units per inch (equal aspect) x 0.35 spacing
+        x0, x1, y0, y1 = x0 + m, x1 - m, y0 + m, y1 - m
         fs = 5.6 if wfo == 'Full CONUS' else 6.6
         halo = [patheffects.withStroke(linewidth=2.0, foreground='white')]
         for p_v, s_v, xx, yy in zip(prob[o::skip, o::skip].ravel(), stp_s[o::skip, o::skip].ravel(),
