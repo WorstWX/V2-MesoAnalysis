@@ -2354,6 +2354,8 @@ _spc_set('Dendritic Growth Layer Depth & RH',
 # Dec 9: winter maps on the same km-based smoothing as the rest (they had a fixed 1.5-2.5 grid points on every view)
 for _n in ('Lake Effect Snow 1', 'Dendritic Growth Layer Depth & RH'):
     _spc_set(_n, smooth_sigma_km=12.0, smooth_sigma_km_conus=36.0)     # like Theta-E, Mixing Ratio and PWAT
+# SBCAPE lines stay light like the CAPE maps (~4.5 km), so small lake-induced CAPE pockets still show
+_spc_set('Lake Effect Snow 1', cape_smooth_km=4.5, cape_smooth_km_conus=12.0)
 _spc_set('Lake Effect Snow 2',
          conv_input_sigma_pts=5.0,                       # ~15 km on the winds before the derivative (like Moisture Convergence)
          smooth_sigma_km=12.0, smooth_sigma_km_conus=24.0,   # convergence lines, like Moisture Convergence
@@ -4315,7 +4317,8 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
         sig = _sigma_pts(cfg, wfo) if 'smooth_sigma_km' in cfg else cfg.get('smoothing', 1.5)
         rh_s = _smooth(_crop(bl_rh), sig)[::skip_fill, ::skip_fill]
         dt_s = _smooth(_crop(dt_sfc_850), sig)[::skip_fill, ::skip_fill]
-        cape_s = _smooth(_crop(sbcape), sig)[::skip_fill, ::skip_fill]
+        sig_c = _sigma_pts(cfg, wfo, 'cape_smooth_km') if 'cape_smooth_km' in cfg else sig
+        cape_s = _smooth(_crop(sbcape), sig_c)[::skip_fill, ::skip_fill]
         cf_rh = ax.contourf(x_sub, y_sub, rh_s, levels=cfg['rh_fill_levels'],
                             colors=cfg['rh_fill_colors'], alpha=0.55, zorder=1.5)
         cbar = fig.colorbar(cf_rh, ax=ax, orientation='horizontal', pad=0.04, shrink=0.55,
