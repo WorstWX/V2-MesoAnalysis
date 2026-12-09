@@ -3535,7 +3535,9 @@ def get_parameter_data(ds_main, param_key):
                 return _in_strips(compute_snsq_3d, ds_main, z_dim)
             elif fb_type == 'sherbe':
                 # SHERBE (Sherburn & Parker 2014): (EBWD / 27 m/s) * (0-3 km LR / 5.2 K/km) * (700-500 mb LR / 5.6 K/km)
-                return (ebwd / 27.0) * (lr3 / 5.2) * (lr75 / 5.6)
+                # the file leaves EBWD blank (NaN) where there is no effective inflow layer; SPC counts that as 0,
+                # so SHERBE is 0 there too (otherwise its contours stop at every gap instead of closing)
+                return (np.nan_to_num(ebwd, nan=0.0) / 27.0) * (lr3 / 5.2) * (lr75 / 5.6)
             elif fb_type in ('tehi', 'tts'):
                 # Jon Davies' parameters, as SPC's help pages give them
                 srh1 = np.maximum(ds_main['srh_0_1km'].values, 0.0)
@@ -3553,8 +3555,10 @@ def get_parameter_data(ds_main, param_key):
                     val = (srh1 * np.minimum(cape3, 150.0) / 6500.0) * cape_term * shr6_term
                 # zero when MLLCL > 1700 m, MLCIN < -100, SBCIN < -200 or the value < 0
                 ml_lcl = ds_main['ml_lcl_hght_agl'].values
-                sbcin = np.abs(ds_main['sb_cinh'].values)
-                return np.where((ml_lcl > 1700.0) | (mlcin > 100.0) | (sbcin > 200.0) | (val < 0.0), 0.0, val)
+                # CIN is blank where there's no CAPE: count it as no CIN
+                ml_cin0 = np.nan_to_num(mlcin, nan=0.0)
+                sbcin = np.nan_to_num(np.abs(ds_main['sb_cinh'].values), nan=0.0)
+                return np.where((ml_lcl > 1700.0) | (ml_cin0 > 100.0) | (sbcin > 200.0) | (val < 0.0), 0.0, val)
 
             return np.zeros_like(mlcape)
 
