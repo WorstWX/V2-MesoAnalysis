@@ -1,10 +1,12 @@
 # Temporary: render the pages of Thompson et al. (2017, WAF) from the NOAA Institutional Repository
-# so the conditional EF-probability curves (Fig. 16) can be read.
+# so the conditional EF-probability curves (Fig. 16) can be read. Pushes them to branch paper-pages.
 name: inspect-sfcoa
 on:
   push:
     branches: [inspect-sfcoa]
     paths: ['.github/workflows/inspect-sfcoa.yml']
+permissions:
+  contents: write
 jobs:
   inspect:
     runs-on: ubuntu-latest
@@ -14,8 +16,7 @@ jobs:
       - run: |
           mkdir out && cd out
           curl -sSL -o paper.pdf "https://repository.library.noaa.gov/view/noaa/54858/noaa_54858_DS1.pdf"
-          pdfinfo paper.pdf | head -5
-          pdftoppm -r 150 -png paper.pdf page
-          ls
-      - uses: actions/upload-artifact@v4
-        with: {name: pages, path: out/*.png}
+          pdftoppm -r 150 -png -f 14 -l 20 paper.pdf page
+          rm paper.pdf
+          git init -q -b paper-pages && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm pages
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" paper-pages
