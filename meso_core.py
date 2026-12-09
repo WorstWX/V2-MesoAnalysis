@@ -2351,6 +2351,13 @@ _spc_set('Dendritic Growth Layer Depth & RH',
          depth_colors=['#942eec'] * len(_dgz_d), depth_linewidths=[1.1] * len(_dgz_d),
          rh_colors=['#cc8604', '#cc8604', '#04ce04', '#04ce04', '#048a04'],
          rh_fill_hatch=True, rh_fill_color='#048a04')
+# Dec 9: winter maps on the same km-based smoothing as the rest (they had a fixed 1.5-2.5 grid points on every view)
+for _n in ('Lake Effect Snow 1', 'Dendritic Growth Layer Depth & RH'):
+    _spc_set(_n, smooth_sigma_km=12.0, smooth_sigma_km_conus=36.0)     # like Theta-E, Mixing Ratio and PWAT
+_spc_set('Lake Effect Snow 2',
+         conv_input_sigma_pts=5.0,                       # ~15 km on the winds before the derivative (like Moisture Convergence)
+         smooth_sigma_km=12.0, smooth_sigma_km_conus=24.0,   # convergence lines, like Moisture Convergence
+         wind_smooth_km=9.0, wind_smooth_km_conus=24.0)      # barbs and streamlines, like the wind maps
 
 # --- Readability round 2 ---
 _spc_set('Surface Temp, Dewpoint, and PMSL', temp_linewidth=0.55, freeze_linewidth=1.5, dwpt_linewidth=0.9,
@@ -3547,7 +3554,9 @@ def get_parameter_data(ds_main, param_key):
     elif cfg.get('plot_type') == 'les2':
         u_bl, v_bl = _in_strips(compute_bl_wind, ds_main, z_dim)
         dx, dy = mpcalc.lat_lon_grid_deltas(ds_main.longitude.values, ds_main.latitude.values)
-        div_1e5 = (mpcalc.divergence(u_bl * units('m/s'), v_bl * units('m/s'), dx=dx, dy=dy) * 1e5).magnitude
+        s_in = cfg.get('conv_input_sigma_pts', 0.0)      # smooth first so the derivative isn't taken on 3-km noise
+        u_s, v_s = _smooth(u_bl, s_in), _smooth(v_bl, s_in)
+        div_1e5 = (mpcalc.divergence(u_s * units('m/s'), v_s * units('m/s'), dx=dx, dy=dy) * 1e5).magnitude
         return div_1e5, (u_bl, v_bl), None
 
     elif cfg.get('plot_type') == 'dgz_composite':
@@ -4303,10 +4312,10 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
 
     elif cfg['plot_type'] == 'les1':
         bl_rh, dt_sfc_850, sbcape = data
-        sigma_val = cfg.get('smoothing', 1.5)
-        rh_s = ndimage.gaussian_filter(np.nan_to_num(_crop(bl_rh), nan=0.0), sigma=sigma_val)[::skip_fill, ::skip_fill]
-        dt_s = ndimage.gaussian_filter(np.nan_to_num(_crop(dt_sfc_850), nan=0.0), sigma=sigma_val)[::skip_fill, ::skip_fill]
-        cape_s = ndimage.gaussian_filter(np.nan_to_num(_crop(sbcape), nan=0.0), sigma=sigma_val)[::skip_fill, ::skip_fill]
+        sig = _sigma_pts(cfg, wfo) if 'smooth_sigma_km' in cfg else cfg.get('smoothing', 1.5)
+        rh_s = _smooth(_crop(bl_rh), sig)[::skip_fill, ::skip_fill]
+        dt_s = _smooth(_crop(dt_sfc_850), sig)[::skip_fill, ::skip_fill]
+        cape_s = _smooth(_crop(sbcape), sig)[::skip_fill, ::skip_fill]
         cf_rh = ax.contourf(x_sub, y_sub, rh_s, levels=cfg['rh_fill_levels'],
                             colors=cfg['rh_fill_colors'], alpha=0.55, zorder=1.5)
         cbar = fig.colorbar(cf_rh, ax=ax, orientation='horizontal', pad=0.04, shrink=0.55,
@@ -4321,9 +4330,10 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
         ax.clabel(cs_cape, inline=True, fmt='%d', fontsize=CONTOUR_LABEL_SIZE)
 
     elif cfg['plot_type'] == 'les2':
-        div_1e5 = _crop(data)
-        u_bl, v_bl = _crop(wind_data[0]), _crop(wind_data[1])
-        div_sub = ndimage.gaussian_filter(np.nan_to_num(div_1e5, nan=0.0), sigma=cfg.get('smoothing', 2.5))[::skip_fill, ::skip_fill]
+        sig = _sigma_pts(cfg, wfo) if 'smooth_sigma_km' in cfg else cfg.get('smoothing', 2.5)
+        sig_w = _sigma_pts(cfg, wfo, 'wind_smooth_km')
+        u_bl, v_bl = _smooth(_crop(wind_data[0]), sig_w), _smooth(_crop(wind_data[1]), sig_w)
+        div_sub = _smooth(_crop(data), sig)[::skip_fill, ::skip_fill]
         cs_conv = ax.contour(x_sub, y_sub, div_sub, levels=cfg['conv_levels'], colors=cfg.get('conv_color', 'red'), linewidths=1.2, zorder=2.2)
         ax.clabel(cs_conv, inline=True, fmt='%d', fontsize=CONTOUR_LABEL_SIZE)
         ax.barbs(lons_c[::skip_barb, ::skip_barb], lats_c[::skip_barb, ::skip_barb],
@@ -4342,9 +4352,11 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
 
     elif cfg['plot_type'] == 'dgz_composite':
         dgz_depth, dgz_rh = data
-        sigma_val = cfg.get('smoothing', 1.5)
-        depth_s = ndimage.gaussian_filter(np.nan_to_num(_crop(dgz_depth), nan=0.0), sigma=sigma_val)[::skip_fill, ::skip_fill]
-        rh_s = ndimage.gaussian_filter(np.nan_to_num(_crop(dgz_rh), nan=0.0), sigma=sigma_val)[::skip_fill, ::skip_fill]
+        sig = _sigma_pts(cfg, wfo) if 'smooth_sigma_km' in cfg else cfg.get('smoothing', 1.5)
+        depth_s = _smooth(_crop(dgz_depth), sig)[::skip_fill, ::skip_fill]
+        # NaN-safe: where there is no -12 to -17 C layer the mean RH stays blank (it used to count as 0%,
+        # which drew 50/60% lines around the edge of every such area)
+        rh_s = _smooth(_crop(dgz_rh), sig)[::skip_fill, ::skip_fill]
         if cfg.get('rh_fill_hatch'):
             _hatched_bands(ax, x_sub, y_sub, rh_s, [90, 105], [cfg.get('rh_fill_color', '#048a04')], zorder=1.5)
         else:
