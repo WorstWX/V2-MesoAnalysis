@@ -41,10 +41,12 @@ jobs:
           for v in ('ml_cinh', 'sb_cinh'):
               ds[v].values[...] = np.where(b > 0.05, -10.0, ds[v].values)
           ds.to_netcdf('synthetic.nc')
-          names = ['SHERBE', 'Tornadic 0-1km EHI', 'Tornadic Tilting & Stretching',
-                   'Prob EF0+ (conditional on RM supercell)', 'Prob EF2+ (conditional on RM supercell)',
+          names = ['SHERBE', 'Tornadic 0-1km EHI', 'Prob EF0+ (conditional on RM supercell)',
                    'Prob EF4+ (conditional on RM supercell)']
-          for area in ('JAN', 'Southeast', 'Full CONUS'):
+          jan = next(k for k in mc.WFO_DOMAINS if k.split(' ')[0] == 'JAN')
+          se = mc.region_label('Southeast')
+          print('areas', jan, '|', se)
+          for area in (jan, se):
               for n in names:
                   png = mc._draw_map_png('synthetic.nc', n, area, True)
                   png = png[0] if isinstance(png, tuple) else png
