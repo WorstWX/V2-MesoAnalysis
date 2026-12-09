@@ -1,0 +1,28 @@
+# Temporary: print every field in the latest SPC SFCOA file (to see what the analysis already provides).
+name: inspect-sfcoa
+on:
+  push:
+    branches: [inspect-sfcoa]
+    paths: ['.github/workflows/inspect-sfcoa.yml']
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11', cache: pip}
+      - run: pip install -r requirements.txt
+      - name: list fields
+        run: |
+          python - <<'PY'
+          import meso_core as mc, xarray as xr
+          path = mc.download_sfcoa(0)
+          if isinstance(path, (tuple, list)): path = path[0]
+          print('FILE', path)
+          ds = xr.open_dataset(path)
+          print('DIMS', dict(ds.sizes))
+          for v in sorted(ds.data_vars):
+              a = ds[v].attrs
+              print('VAR', v, ds[v].dims, '|', a.get('long_name', ''), '|', a.get('units', ''))
+          PY
