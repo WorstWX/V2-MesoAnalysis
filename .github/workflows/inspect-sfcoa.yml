@@ -12,14 +12,14 @@ jobs:
       - run: |
           base=https://noaa-nbm-grib2-pds.s3.amazonaws.com
           day=$(date -u +%Y%m%d)
-          for cyc in 13 14 15 16; do
-            for kind in core qmd; do
-              for f in 001 002 003 006 012 024; do
+          for cyc in 16; do
+            for kind in core; do
+              for f in 001; do
                 url="$base/blend.$day/$cyc/$kind/blend.t${cyc}z.$kind.f$f.co.grib2.idx"
                 code=$(curl -s -o idx.txt -w '%{http_code}' "$url")
                 n=$(grep -ci cwasp idx.txt || true)
                 echo "RESULT $cyc $kind f$f http=$code lines=$(wc -l < idx.txt) cwasp=$n"
-                [ "$n" != "0" ] && grep -i cwasp idx.txt | head -4 | sed 's/^/HIT /'
+                [ "$n" != "0" ] && grep -i cwasp idx.txt | sed 's/^/HIT /'
               done
             done
           done
