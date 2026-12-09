@@ -1,4 +1,4 @@
-# Temporary: look for CWASP in the National Blend of Models GRIB2 inventories on NOMADS.
+# Temporary: look for CWASP in the National Blend of Models GRIB2 inventories (NOAA open data on AWS).
 name: inspect-sfcoa
 on:
   push:
@@ -10,17 +10,16 @@ jobs:
     timeout-minutes: 10
     steps:
       - run: |
-          base=https://nomads.ncep.noaa.gov/pub/data/nccf/com/blend/prod
+          base=https://noaa-nbm-grib2-pds.s3.amazonaws.com
           day=$(date -u +%Y%m%d)
-          echo "== cycles today"; curl -s "$base/blend.$day/" | grep -oE 'href="[0-9]{2}/"' | tr '\n' ' '; echo
-          for cyc in $(curl -s "$base/blend.$day/" | grep -oE 'href="[0-9]{2}/"' | grep -oE '[0-9]{2}' | tail -4); do
-            echo "== cycle $cyc kinds:"; curl -s "$base/blend.$day/$cyc/" | grep -oE 'href="[a-z]+/"' | tr '\n' ' '; echo
+          for cyc in 13 14 15 16; do
             for kind in core qmd; do
-              for f in 001 002 003 006 012; do
+              for f in 001 002 003 006 012 024; do
                 url="$base/blend.$day/$cyc/$kind/blend.t${cyc}z.$kind.f$f.co.grib2.idx"
-                hits=$(curl -s -f "$url" | grep -i cwasp)
-                [ -n "$hits" ] && { echo "-- $kind f$f:"; echo "$hits" | head -6; }
+                code=$(curl -s -o idx.txt -w '%{http_code}' "$url")
+                n=$(grep -ci cwasp idx.txt || true)
+                echo "RESULT $cyc $kind f$f http=$code lines=$(wc -l < idx.txt) cwasp=$n"
+                [ "$n" != "0" ] && grep -i cwasp idx.txt | head -4 | sed 's/^/HIT /'
               done
             done
           done
-          echo "== size of one core file"; curl -sI "$base/blend.$day/$(curl -s "$base/blend.$day/" | grep -oE 'href="[0-9]{2}/"' | grep -oE '[0-9]{2}' | tail -1)/core/" | head -1
