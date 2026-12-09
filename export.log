@@ -1,0 +1,55 @@
+matplotlib 3.11.2 | cartopy 0.26.0 | numpy 2.5.5
+[render 14:43:45] on NOMADS: 2026120914 firstguess
+[render 14:43:45] to draw: 2026120914 firstguess
+[export 14:43:45] loading map code
+2026-12-09 14:43:46.601 WARNING streamlit.runtime.caching.cache_data_api: No runtime found, using MemoryCacheStorageManager
+2026-12-09 14:43:46.602 WARNING streamlit.runtime.caching.cache_data_api: No runtime found, using MemoryCacheStorageManager
+2026-12-09 14:43:46.603 WARNING streamlit.runtime.scriptrunner_utils.script_run_context: Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-12-09 14:43:50.782 WARNING streamlit.runtime.caching.cache_data_api: No runtime found, using MemoryCacheStorageManager
+[export 14:43:50] text measured with DejaVuSans.ttf
+[export 14:43:50] 3 areas (CONUS, R-Great-Lakes-Midwest, BUF), 3 maps each
+[export 14:43:50] hour 2026120914 (firstguess)
+2026-12-09 14:43:58.406 WARNING streamlit.runtime.caching.cache_data_api: No runtime found, using MemoryCacheStorageManager
+[export 14:44:03]   grid 1059x1799, longitude -134.1 to -60.9, latitude 21.1 to 52.6
+[export 14:44:03]   R-Great-Lakes-Midwest: meso_core's crop for this area = (np.int64(288), np.int64(1059), np.int64(827), np.int64(1558)) (None = whole grid)
+[timing] Lake Effect Snow 1 | Full CONUS | sfcoa | data 8.1s | base map 0.7s | fields 0.2s | save 0.1s | total 9.1s | user
+[timing] Lake Effect Snow 1 | Region: Great Lakes / Midwest (WI MI IL IN OH MO KY) | sfcoa | data 2.4s | base map 0.0s | fields 0.1s | save 0.1s | total 2.6s | user
+[timing] Lake Effect Snow 1 | BUF (WFO) | sfcoa | data 0.7s | base map 0.4s | fields 0.0s | save 0.0s | total 1.2s | user
+[timing] Lake Effect Snow 2 | Region: Great Lakes / Midwest (WI MI IL IN OH MO KY) | sfcoa | data 3.0s | base map 0.0s | fields 0.3s | save 0.0s | total 3.3s | user
+[timing] Dendritic Growth Layer Depth & RH | Region: Great Lakes / Midwest (WI MI IL IN OH MO KY) | sfcoa | data 3.4s | base map 0.0s | fields 0.0s | save 0.0s | total 3.5s | user
+[timing] Lake Effect Snow 2 | BUF (WFO) | sfcoa | data 0.9s | base map 0.0s | fields 0.1s | save 0.0s | total 1.0s | user
+[timing] Dendritic Growth Layer Depth & RH | BUF (WFO) | sfcoa | data 1.0s | base map 0.0s | fields 0.0s | save 0.0s | total 1.1s | user
+[timing] Lake Effect Snow 2 | Full CONUS | sfcoa | data 8.9s | base map 0.0s | fields 0.9s | save 0.0s | total 9.8s | user
+[timing] Dendritic Growth Layer Depth & RH | Full CONUS | sfcoa | data 10.4s | base map 0.0s | fields 0.1s | save 0.0s | total 10.5s | user
+[export 14:44:56]   recorded 9 maps: warm-up 41.8s (3 maps), then 6 maps in 10.8s on 4 workers
+[export 14:44:56]   layers: 10 new, 0 already stored
+[export 14:44:56]   uploaded 2.20 MB of map records for 3 areas
+[export 14:44:56]   B BUF  Lake Effect Snow 1                               record  1.16s  layers 0.44s  pack 0.01s     218 KB  1438x1027  grid 287x284 deg 3/3 err 17.5 m / 0.0041 cells
+[export 14:44:56]   B BUF  Lake Effect Snow 2                               record  0.98s  layers 0.51s  pack 0.01s     117 KB  1330x1071  grid 287x284 deg 3/3 err 17.5 m / 0.0041 cells  FALLBACK: streamplot
+[export 14:44:56]   B BUF  Dendritic Growth Layer Depth & RH                record  1.07s  layers 0.47s  pack 0.01s     164 KB  1372x1071  grid 287x284 deg 3/3 err 17.5 m / 0.0041 cells
+[export 14:44:56]   B CONUS Lake Effect Snow 1                               record  9.09s  layers 27.56s  pack 0.02s     411 KB  1438x935  grid 265x450 deg 6/4 err 36.4 m / 0.0035 cells
+[export 14:44:56]   B CONUS Lake Effect Snow 2                               record  9.78s  layers 0.01s  pack 0.01s     204 KB  1330x799  grid 265x450 deg 6/4 err 36.4 m / 0.0035 cells  FALLBACK: streamplot
+[export 14:44:56]   B CONUS Dendritic Growth Layer Depth & RH                record 10.50s  layers 0.01s  pack 0.02s     284 KB  1372x799  grid 265x450 deg 6/4 err 36.4 m / 0.0035 cells
+[export 14:44:56]   B R-Great-Lakes-Midwest Lake Effect Snow 1                               record  2.56s  layers 0.70s  pack 0.02s     314 KB  1438x1027  grid 349x315 deg 4/3 err 27.2 m / 0.0047 cells
+[export 14:44:56]   B R-Great-Lakes-Midwest Lake Effect Snow 2                               record  3.31s  layers 1.05s  pack 0.01s     183 KB  1386x1071  grid 349x315 deg 4/3 err 27.2 m / 0.0047 cells  FALLBACK: streamplot
+[export 14:44:56]   B R-Great-Lakes-Midwest Dendritic Growth Layer Depth & RH                record  3.49s  layers 1.05s  pack 0.02s     257 KB  1386x1071  grid 349x315 deg 4/3 err 27.2 m / 0.0047 cells
+[timing] Lake Effect Snow 1 | Region: Great Lakes / Midwest (WI MI IL IN OH MO KY) | sfcoa | data 3.0s | base map 0.0s | fields 0.2s | save 3.7s | total 7.0s | user
+[timing] Lake Effect Snow 2 | Region: Great Lakes / Midwest (WI MI IL IN OH MO KY) | sfcoa | data 2.9s | base map 0.0s | fields 1.8s | save 1.0s | total 5.7s | user
+[timing] Lake Effect Snow 1 | Full CONUS | sfcoa | data 9.9s | base map 0.0s | fields 0.4s | save 4.1s | total 14.5s | user
+[timing] Dendritic Growth Layer Depth & RH | Full CONUS | sfcoa | data 11.0s | base map 0.0s | fields 0.2s | save 4.0s | total 15.3s | user
+[timing] Lake Effect Snow 1 | BUF (WFO) | sfcoa | data 1.0s | base map 0.0s | fields 0.2s | save 0.3s | total 1.4s | user
+[timing] Dendritic Growth Layer Depth & RH | Region: Great Lakes / Midwest (WI MI IL IN OH MO KY) | sfcoa | data 3.3s | base map 0.0s | fields 0.1s | save 0.3s | total 3.7s | user
+[timing] Dendritic Growth Layer Depth & RH | BUF (WFO) | sfcoa | data 1.0s | base map 0.0s | fields 0.0s | save 0.1s | total 1.2s | user
+[timing] Lake Effect Snow 2 | BUF (WFO) | sfcoa | data 0.9s | base map 0.0s | fields 1.1s | save 0.5s | total 2.5s | user
+[timing] Lake Effect Snow 2 | Full CONUS | sfcoa | data 9.9s | base map 0.0s | fields 5.0s | save 4.5s | total 19.4s | user
+[export 14:45:16]   option A drew the same 9 maps in 19.9s on 4 workers
+[export 14:45:16]   A BUF  Lake Effect Snow 1                               draw  1.69s     103 KB  1438x1027  (same size as B)
+[export 14:45:16]   A BUF  Lake Effect Snow 2                               draw  2.72s     164 KB  1330x1071  (same size as B)
+[export 14:45:16]   A BUF  Dendritic Growth Layer Depth & RH                draw  1.35s      59 KB  1372x1071  (same size as B)
+[export 14:45:16]   A CONUS Lake Effect Snow 1                               draw 14.98s     285 KB  1438x935  (same size as B)
+[export 14:45:16]   A CONUS Lake Effect Snow 2                               draw 19.86s     306 KB  1330x799  (same size as B)
+[export 14:45:16]   A CONUS Dendritic Growth Layer Depth & RH                draw 15.62s     215 KB  1372x799  (same size as B)
+[export 14:45:16]   A R-Great-Lakes-Midwest Lake Effect Snow 1                               draw  7.33s     143 KB  1438x1027  (same size as B)
+[export 14:45:16]   A R-Great-Lakes-Midwest Lake Effect Snow 2                               draw  6.11s     291 KB  1386x1071  (same size as B)
+[export 14:45:16]   A R-Great-Lakes-Midwest Dendritic Growth Layer Depth & RH                draw  4.03s     155 KB  1386x1071  (same size as B)
+[export 14:45:16] done

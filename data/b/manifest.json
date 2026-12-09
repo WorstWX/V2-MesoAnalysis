@@ -1,0 +1,50 @@
+{
+ "version": "b1",
+ "format": 1,
+ "updated": "2026-12-09T14:45:16Z",
+ "categories": [
+  {
+   "name": "Winter Weather",
+   "params": [
+    "Lake Effect Snow 1",
+    "Lake Effect Snow 2",
+    "Dendritic Growth Layer Depth & RH"
+   ]
+  }
+ ],
+ "areas": [
+  {
+   "slug": "CONUS",
+   "label": "Full CONUS",
+   "kind": "conus",
+   "zoom": null,
+   "order": 0
+  },
+  {
+   "slug": "R-Great-Lakes-Midwest",
+   "label": "Region: Great Lakes / Midwest (WI MI IL IN OH MO KY)",
+   "kind": "region",
+   "zoom": null,
+   "order": 5
+  },
+  {
+   "slug": "BUF",
+   "label": "BUF (WFO)",
+   "kind": "wfo",
+   "zoom": "R-Northeast",
+   "order": 23
+  }
+ ],
+ "skip_notes": {
+  "Hodographs|CONUS": "Hodographs are only available in Regional and CWA views."
+ },
+ "hours": [
+  {
+   "id": "2026120914",
+   "valid": "2026-12-09 14:00 UTC",
+   "type": "firstguess",
+   "path": "maps/2026120914/firstguess-144344/",
+   "rendered": "2026-12-09T14:45:16Z"
+  }
+ ]
+}
