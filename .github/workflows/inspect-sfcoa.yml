@@ -1,4 +1,5 @@
-# Temporary: print every field in the latest SPC SFCOA file (to see what the analysis already provides).
+# Temporary: render the pages of Thompson et al. (2017, WAF) from the NOAA Institutional Repository
+# so the conditional EF-probability curves (Fig. 16) can be read.
 name: inspect-sfcoa
 on:
   push:
@@ -7,22 +8,14 @@ on:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: '3.11', cache: pip}
-      - run: pip install -r requirements.txt
-      - name: list fields
-        run: |
-          python - <<'PY'
-          import meso_core as mc, xarray as xr
-          path = mc.download_sfcoa(0)
-          if isinstance(path, (tuple, list)): path = path[0]
-          print('FILE', path)
-          ds = xr.open_dataset(path)
-          print('DIMS', dict(ds.sizes))
-          for v in sorted(ds.data_vars):
-              a = ds[v].attrs
-              print('VAR', v, ds[v].dims, '|', a.get('long_name', ''), '|', a.get('units', ''))
-          PY
+      - run: sudo apt-get install -y -q poppler-utils > /dev/null
+      - run: |
+          mkdir out && cd out
+          curl -sSL -o paper.pdf "https://repository.library.noaa.gov/view/noaa/54858/noaa_54858_DS1.pdf"
+          pdfinfo paper.pdf | head -5
+          pdftoppm -r 150 -png paper.pdf page
+          ls
+      - uses: actions/upload-artifact@v4
+        with: {name: pages, path: out/*.png}
