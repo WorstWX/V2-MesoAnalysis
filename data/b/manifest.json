@@ -1,0 +1,42 @@
+{
+ "version": "b1",
+ "format": 1,
+ "updated": "2026-12-09T17:32:31Z",
+ "categories": [
+  {
+   "name": "Beta",
+   "params": [
+    "SHERBE",
+    "Tornadic Tilting & Stretching"
+   ]
+  }
+ ],
+ "areas": [
+  {
+   "slug": "CONUS",
+   "label": "Full CONUS",
+   "kind": "conus",
+   "zoom": null,
+   "order": 0
+  },
+  {
+   "slug": "R-Southeast",
+   "label": "Region: Southeast (AR LA MS AL TN GA FL SC NC)",
+   "kind": "region",
+   "zoom": null,
+   "order": 6
+  }
+ ],
+ "skip_notes": {
+  "Hodographs|CONUS": "Hodographs are only available in Regional and CWA views."
+ },
+ "hours": [
+  {
+   "id": "2026120917",
+   "valid": "2026-12-09 17:00 UTC",
+   "type": "firstguess",
+   "path": "maps/2026120917/firstguess-173117/",
+   "rendered": "2026-12-09T17:32:31Z"
+  }
+ ]
+}

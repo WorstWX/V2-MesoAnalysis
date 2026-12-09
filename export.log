@@ -1,0 +1,35 @@
+matplotlib 3.11.2 | cartopy 0.26.0 | numpy 2.5.5
+[render 17:31:17] on NOMADS: 2026120917 firstguess
+[render 17:31:17] to draw: 2026120917 firstguess
+[export 17:31:17] loading map code
+2026-12-09 17:31:19.309 WARNING streamlit.runtime.caching.cache_data_api: No runtime found, using MemoryCacheStorageManager
+2026-12-09 17:31:19.309 WARNING streamlit.runtime.caching.cache_data_api: No runtime found, using MemoryCacheStorageManager
+2026-12-09 17:31:19.311 WARNING streamlit.runtime.scriptrunner_utils.script_run_context: Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+2026-12-09 17:31:24.022 WARNING streamlit.runtime.caching.cache_data_api: No runtime found, using MemoryCacheStorageManager
+[export 17:31:24] text measured with DejaVuSans.ttf
+[export 17:31:24] 2 areas (CONUS, R-Southeast), 2 maps each
+[export 17:31:24] hour 2026120917 (firstguess)
+2026-12-09 17:31:36.668 WARNING streamlit.runtime.caching.cache_data_api: No runtime found, using MemoryCacheStorageManager
+[export 17:31:42]   grid 1059x1799, longitude -134.1 to -60.9, latitude 21.1 to 52.6
+[export 17:31:42]   R-Southeast: meso_core's crop for this area = (np.int64(0), np.int64(714), np.int64(861), np.int64(1799)) (None = whole grid)
+[timing] SHERBE | Full CONUS | sfcoa | data 0.2s | base map 0.5s | fields 0.2s | save 0.0s | total 0.9s | user
+[timing] SHERBE | Region: Southeast (AR LA MS AL TN GA FL SC NC) | sfcoa | data 0.2s | base map 0.0s | fields 0.1s | save 0.0s | total 0.3s | user
+[timing] Tornadic Tilting & Stretching | Region: Southeast (AR LA MS AL TN GA FL SC NC) | sfcoa | data 0.3s | base map 0.0s | fields 0.0s | save 0.0s | total 0.3s | user
+[timing] Tornadic Tilting & Stretching | Full CONUS | sfcoa | data 0.3s | base map 0.0s | fields 0.1s | save 0.0s | total 0.4s | user
+[export 17:32:25]   recorded 4 maps: warm-up 41.6s (2 maps), then 2 maps in 0.6s on 4 workers
+[export 17:32:25]   layers: 4 new, 0 already stored
+[export 17:32:25]   uploaded 0.15 MB of map records for 2 areas
+[export 17:32:25]   B CONUS SHERBE                                           record  0.95s  layers 38.67s  pack 0.00s      29 KB  1327x799  grid 265x450 deg 6/4 err 36.4 m / 0.0035 cells
+[export 17:32:25]   B CONUS Tornadic Tilting & Stretching                    record  0.44s  layers 0.01s  pack 0.00s      28 KB  1274x799  grid 265x450 deg 6/4 err 36.4 m / 0.0035 cells
+[export 17:32:25]   B R-Southeast SHERBE                                           record  0.33s  layers 1.47s  pack 0.00s      54 KB  1327x1071  grid 326x431 deg 4/3 err 29.5 m / 0.0057 cells
+[export 17:32:25]   B R-Southeast Tornadic Tilting & Stretching                    record  0.35s  layers 0.00s  pack 0.00s      40 KB  1325x1071  grid 326x431 deg 4/3 err 29.5 m / 0.0057 cells
+[timing] SHERBE | Region: Southeast (AR LA MS AL TN GA FL SC NC) | sfcoa | data 0.3s | base map 0.1s | fields 0.1s | save 4.8s | total 5.2s | user
+[timing] SHERBE | Full CONUS | sfcoa | data 0.3s | base map 0.0s | fields 0.1s | save 5.0s | total 5.4s | user
+[timing] Tornadic Tilting & Stretching | Region: Southeast (AR LA MS AL TN GA FL SC NC) | sfcoa | data 0.4s | base map 0.1s | fields 0.1s | save 5.0s | total 5.5s | user
+[timing] Tornadic Tilting & Stretching | Full CONUS | sfcoa | data 0.4s | base map 0.0s | fields 0.2s | save 5.0s | total 5.6s | user
+[export 17:32:31]   option A drew the same 4 maps in 5.9s on 4 workers
+[export 17:32:31]   A CONUS SHERBE                                           draw  5.78s      83 KB  1327x799  (same size as B)
+[export 17:32:31]   A CONUS Tornadic Tilting & Stretching                    draw  5.86s      79 KB  1274x799  (same size as B)
+[export 17:32:31]   A R-Southeast SHERBE                                           draw  5.62s      80 KB  1327x1071  (same size as B)
+[export 17:32:31]   A R-Southeast Tornadic Tilting & Stretching                    draw  5.78s      77 KB  1325x1071  (same size as B)
+[export 17:32:31] done
