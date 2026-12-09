@@ -47,7 +47,7 @@ logging.getLogger('streamlit').setLevel(logging.ERROR)
 # ------------------------------------------------------------------------------------------
 WFOS = 'ALL'              # 'ALL' = every CONUS office, or a list such as ['SLC', 'GJT', 'PIH']
 SHARDS = 12               # GitHub machines drawing at once (free public repos allow 20 jobs at a time)
-KEEP_HOURS = 4            # Latest + 3 past (matches the Streamlit slider)
+KEEP_HOURS = 7            # Latest + 6 past
 MAX_HOURS_PER_RUN = 2     # hours drawn per run (the first run fills the rest over the next runs)
 TIME_BUDGET_MIN = 60      # a shard stops starting new hours after this long (job timeout is 80 min)
 REDRAW_FINAL = True       # redraw an hour once SPC posts its 'final' analysis (~40 min after the first guess)
@@ -538,7 +538,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('step', nargs='?', default='all', choices=['all', 'plan', 'shard', 'finish'])
     ap.add_argument('--out', help='write to this folder instead of S3')
-    ap.add_argument('--hours', type=int, default=KEEP_HOURS, help='analysis hours to keep (default 4)')
+    ap.add_argument('--hours', type=int, default=KEEP_HOURS, help='analysis hours to keep (default 7)')
     ap.add_argument('--areas', help='comma list of area slugs/labels to draw (testing)')
     ap.add_argument('--params', help='comma list of parameter names to draw (testing)')
     ap.add_argument('--workers', type=int, default=os.cpu_count() or 2)
