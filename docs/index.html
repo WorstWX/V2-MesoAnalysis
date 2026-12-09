@@ -351,8 +351,11 @@ async function draw() {
   }
 }
 function prefetchNeighbors() {
-  // other hours of this map, so the slider and loop are instant
-  for (const h of manifest.hours) getMap(h, S.area, S.param).catch(() => {});
+  // the hour on each side of this one, so stepping the slider is instant (the loop and GIF load the rest as needed)
+  for (const o of [S.off - 1, S.off + 1]) {
+    if (o > 0 || -o > manifest.hours.length - 1) continue;
+    getMap(hourAt(o), S.area, S.param).catch(() => {});
+  }
 }
 
 // ---------- state <-> URL ----------
@@ -619,7 +622,11 @@ async function start() {
   }
   S.cat = catOf(S.param) || manifest.categories[0].name;
   buildMenus(); buildSlider(); updateBanner(); draw();
-  setInterval(() => refresh(false), CFG.REFRESH_S * 1000);
+  // check for new hours only while the page is on screen; a background tab catches up as soon as it's shown again
+  setInterval(() => { if (!document.hidden) refresh(false); }, CFG.REFRESH_S * 1000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && Date.now() - lastCheck > CFG.REFRESH_S * 1000) refresh(false);
+  });
   setInterval(() => manifest && updateBanner(), 1000);
 }
 MesoDraw.init({map: $("map"), img: $("img"), bar: $("drawbar"), button: $("drawbtn"), count: $("drawcount"),

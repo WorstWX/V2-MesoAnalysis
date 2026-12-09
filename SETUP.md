@@ -13,7 +13,7 @@ cron-job.org ──every 10 min──▶ GitHub Actions: plan → 12 machines dr
 
 **What gets drawn:**
 - Every parameter for Full CONUS, the 7 regions, and every CONUS forecast office (about 116). Alaska, Hawaii and Puerto Rico are left out because the HRRR mesoanalysis doesn't cover them.
-- The Latest hour plus 3 past hours.
+- The Latest hour plus 6 past hours.
 - The drawing is split across 12 GitHub machines working at the same time, each taking about 11 areas.
 
 **When it's ready:**
