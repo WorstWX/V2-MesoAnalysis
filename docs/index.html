@@ -11,14 +11,16 @@
 <script>try{var d=localStorage.getItem("meso-dark");if(d==="1"||(d===null&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}</script>
 <style>
   :root { --red:#ff4b4b; --border:#d6d9de; --muted:#5f6670; --bg:#ffffff; --panel:#f6f7f9; --text:#262730;
-          --label:#31333f; --input:#ffffff; --sw:#c9ccd1; --err:#b91c1c; color-scheme: light; }
+          --label:#31333f; --input:#ffffff; --sw:#c9ccd1; --err:#b91c1c; --hover:#e8eaee; --redtext:#b42323;
+          --shadow:rgba(15,23,42,.18); color-scheme: light; }
   /* dark mode: the page only -- the maps are shown exactly as drawn */
   html.dark { --border:#3a3f4b; --muted:#a3a8b4; --bg:#0e1117; --panel:#1a1d24; --text:#e6e8ec; --label:#c9cdd4;
-              --input:#1c1f27; --sw:#4a4f5c; --err:#f87171; color-scheme: dark; }
+              --input:#1c1f27; --sw:#4a4f5c; --err:#f87171; --hover:#262a33; --redtext:#ffb3b3;
+              --shadow:rgba(0,0,0,.55); color-scheme: dark; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
          color: var(--text); background: var(--bg); font-size: 14px; }
-  .wrap { max-width: 1500px; margin: 0 auto; padding: 14px 22px 10px; }
+  .wrap { position: relative; max-width: 1500px; margin: 0 auto; padding: 14px 22px 10px; }
   h1 { font-size: 26px; margin: 0; font-weight: 700; }
   .head { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: space-between; align-items: center;
           margin: 0 0 10px; }
@@ -31,15 +33,81 @@
   .banner.err .dot { background: #fca5a5; box-shadow: 0 0 6px #fca5a5; }
   .banner code { background: rgba(0,0,0,.3); padding: 1px 6px; border-radius: 4px; color: #bbf7d0; }
   .row { display: grid; gap: 10px 14px; align-items: end; margin-bottom: 10px; }
-  .row1 { grid-template-columns: 1.1fr 1.5fr 1.4fr; }
   .row2 { grid-template-columns: 2.5fr auto auto auto auto auto; }
-  @media (max-width: 900px) { .row1, .row2 { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .row2 { grid-template-columns: 1fr; } }
   label.f { display: block; font-size: 13px; color: var(--label); margin-bottom: 4px; }
   select, input[type=search], input[type=number] { width: 100%; height: 38px; border: 1px solid var(--border);
          border-radius: 8px; padding: 0 10px; font-size: 14px; background: var(--input); color: var(--text); }
   select:focus, input:focus, button:focus-visible { outline: 2px solid #ff8c8c; outline-offset: 1px; }
-  .areawrap { display: flex; gap: 8px; }
-  .areawrap select { flex: 1; }
+  .sp-map path:focus { outline: none; }   /* the outline drawn around the office shows focus */
+  .headr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .sectlbl { font-size: 13px; color: var(--muted); }
+  .sectlbl b { color: var(--text); }
+  #sectbtn[aria-expanded=true] { border-color: var(--red); color: var(--text); background: rgba(255,75,75,.12); }
+  .crumb { font-size: 13px; color: var(--muted); margin: 2px 0 6px; }
+  .crumb b { color: var(--text); }
+  /* parameter tabs: click a category to open its list of maps */
+  .tabs { position: relative; z-index: 30; display: flex; flex-wrap: wrap; gap: 2px; padding: 4px 6px; margin-bottom: 12px;
+          background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+  .tabs .tab { height: 38px; border: 0; border-radius: 7px; background: transparent; color: var(--label); font-weight: 500;
+               padding: 0 11px; display: inline-flex; align-items: center; gap: 6px; }
+  .tabs .tab:hover { background: var(--hover); color: var(--text); }
+  .tabs .tab.cur { color: var(--text); box-shadow: inset 0 -3px 0 var(--red); }
+  .tabs .tab[aria-expanded=true] { background: var(--hover); color: var(--text); }
+  .tabs .tab svg { transition: transform .15s; }
+  .tabs .tab[aria-expanded=true] svg { transform: rotate(180deg); }
+  .menu { position: absolute; z-index: 31; padding: 8px 10px 10px; max-height: min(72vh, 560px); overflow: auto;
+          background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 14px 34px var(--shadow); }
+  .menu .mh, .sp-h { display: flex; justify-content: space-between; gap: 16px; font-size: 12px; color: var(--muted);
+          text-transform: uppercase; letter-spacing: .04em; }
+  .menu .mh { padding: 2px 8px 7px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+  .menu .mcols { display: grid; grid-auto-flow: column; gap: 1px 10px; }
+  .menu .mi { display: block; width: 100%; height: auto; min-height: 30px; padding: 5px 8px; border: 0; border-radius: 6px;
+              background: transparent; color: var(--text); font-size: 13px; line-height: 1.3; text-align: left; white-space: normal; }
+  .menu .mi:hover, .menu .mi:focus-visible { background: var(--hover); color: var(--text); }
+  .menu .mi.on { background: rgba(255,75,75,.14); color: var(--redtext); font-weight: 600; }
+  /* Change Sector: full CONUS, the regional views, and a map of the offices colored by NWS region */
+  .sectpanel { position: absolute; right: 22px; z-index: 40; width: min(1060px, calc(100% - 44px)); display: flex; flex-wrap: wrap;
+               gap: 16px 18px; padding: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+               box-shadow: 0 18px 44px var(--shadow); }
+  .sectpanel[hidden] { display: none; }
+  .sp-left { flex: 0 0 210px; display: flex; flex-direction: column; gap: 6px; }
+  .sp-left .rvs { display: flex; flex-direction: column; gap: 6px; }
+  .sp-right { flex: 1 1 460px; min-width: 0; }
+  .sp-h { margin: 8px 2px 0; }
+  button.rv { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; width: 100%;
+              height: auto; min-height: 40px; padding: 6px 10px; white-space: normal; text-align: left; line-height: 1.3; }
+  button.rv small { font-size: 11.5px; color: var(--muted); }
+  button.rv:hover, button.rv.on { color: var(--text); }
+  button.rv.on { border-color: var(--red); background: rgba(255,75,75,.12); }
+  .sp-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px;
+            margin-bottom: 8px; font-size: 13px; color: var(--label); }
+  .sp-keys { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; }
+  .sp-keys i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .sp-map { position: relative; }
+  .sp-map svg { display: block; width: 100%; height: auto; }
+  .sp-map path.o { fill-opacity: .6; stroke: var(--panel); stroke-width: 2.2; stroke-linejoin: round; fill-rule: evenodd; cursor: pointer; }
+  html:not(.dark) .sp-map path.o { fill-opacity: .78; }
+  .sp-map path.o:hover, .sp-map path.o:focus, .sp-map path.o.hl, .sp-map path.o.rg { fill-opacity: 1; }
+  .sp-map path.o.off { fill: #7b8190; fill-opacity: .35; cursor: default; }
+  .sp-map path.hlp { fill: none; pointer-events: none; stroke-linejoin: round; }
+  .sp-map path.hov { stroke: var(--text); stroke-width: 6; }
+  .sp-map path.cur { stroke: var(--red); stroke-width: 7; }
+  .sp-map text { font: 700 21px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #fff;
+                 stroke: rgba(0,0,0,.55); stroke-width: 4px; paint-order: stroke; text-anchor: middle;
+                 dominant-baseline: central; pointer-events: none; }
+  .sp-tip { position: absolute; z-index: 2; pointer-events: none; transform: translate(-50%, calc(-100% - 14px)); padding: 6px 10px;
+            background: var(--bg); color: var(--text); border: 1px solid var(--text); border-radius: 7px; white-space: nowrap;
+            font-size: 13px; line-height: 1.35; box-shadow: 0 6px 16px var(--shadow); }
+  .sp-tip small { display: block; font-size: 11.5px; color: var(--muted); }
+  .sp-foot { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .sp-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sp-list button { height: 32px; padding: 0 10px; font-size: 13px; }
+  @media (max-width: 700px) {
+    .sectpanel { right: 10px; width: calc(100% - 20px); padding: 12px; }
+    .sp-left { flex: 1 1 100%; }
+    .sp-left .rvs { display: grid; grid-template-columns: 1fr 1fr; }
+  }
   button { height: 38px; border-radius: 8px; border: 1px solid var(--border); background: var(--input); color: var(--text);
            padding: 0 14px; font-size: 14px; cursor: pointer; white-space: nowrap; }
   button:hover { border-color: var(--red); color: var(--red); }
@@ -86,18 +154,31 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="head">
+  <div class="head" id="head">
   <h1>🌪️ SPC Mesoanalysis Dashboard</h1>
-    <label class="toggle" title="Dark page (the maps stay as drawn)"><input type="checkbox" id="dark"><span class="sw"></span>Dark mode</label>
+    <div class="headr">
+      <span class="sectlbl">Sector: <b id="sectname">…</b></span>
+      <button id="zoomout" hidden>Zoom out to region</button>
+      <button id="sectbtn" aria-expanded="false" aria-controls="sectpanel">🗺️ Change Sector</button>
+      <label class="toggle" title="Dark page (the maps stay as drawn)"><input type="checkbox" id="dark"><span class="sw"></span>Dark mode</label>
+    </div>
   </div>
-  <div id="banner" class="banner"><div><span class="dot"></span><strong>LOADING…</strong></div></div>
 
-  <div class="row row1">
-    <div><label class="f" for="cat">SPC Menu</label><select id="cat"></select></div>
-    <div><label class="f" for="param">Parameter</label><select id="param"></select></div>
-    <div><label class="f" for="area">Sector / WFO</label>
-      <div class="areawrap"><select id="area"></select><button id="zoomout" hidden>Zoom out to region</button></div></div>
+  <div class="sectpanel" id="sectpanel" role="dialog" aria-label="Change sector" hidden>
+    <div class="sp-left">
+      <div id="sp-conus"></div>
+      <div class="sp-h">Regional views</div>
+      <div class="rvs" id="sp-regions"></div>
+    </div>
+    <div class="sp-right">
+      <div class="sp-top"><span>Click an office on the map</span><div class="sp-keys" id="sp-keys"></div></div>
+      <div class="sp-map" id="sp-map"></div>
+      <div class="sp-foot">Office areas from the NWS forecast-office boundary file. <kbd>Tab</kbd> also steps through the offices; <kbd>Esc</kbd> closes.</div>
+    </div>
   </div>
+
+  <nav class="tabs" id="tabs" aria-label="Parameter categories"></nav>
+  <div id="banner" class="banner"><div><span class="dot"></span><strong>LOADING…</strong></div></div>
 
   <div class="row row2">
     <div class="slider">
@@ -114,6 +195,7 @@
 
   <div id="drawbar" hidden></div>
 
+  <div class="crumb" id="crumb"></div>
   <div class="mapbox" id="mapbox">
     <div class="map" id="map" hidden>
       <img class="main" id="img" alt="">
@@ -256,20 +338,227 @@ function fillSelect(sel, items, value) {
   }
   if (value != null) sel.value = value;
 }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 function buildMenus() {
-  fillSelect($("cat"), manifest.categories.map(c => ({label: c.name, value: c.name})), S.cat);
-  const cat = manifest.categories.find(c => c.name === S.cat) || manifest.categories[0];
-  S.cat = cat.name; $("cat").value = S.cat;
+  const cats = manifest.categories;
+  const cat = cats.find(c => c.params.includes(S.param)) || cats.find(c => c.name === S.cat) || cats[0];
+  S.cat = cat.name;
   if (!cat.params.includes(S.param)) S.param = cat.params[0];
-  fillSelect($("param"), cat.params.map(p => ({label: p, value: p})), S.param);
-  const groups = [["Overview", "conus"], ["Regions", "region"], ["Offices", "wfo"]].map(([g, k]) => ({group: g,
-    items: manifest.areas.filter(a => a.kind === k).map(a => ({label: k === "region" ? a.label.replace(/^Region: /, "") : a.label,
-                                                                value: a.slug}))})).filter(g => g.items.length);
+  buildTabs();
   if (!areaBySlug(S.area)) S.area = manifest.areas[0].slug;
-  fillSelect($("area"), groups, S.area);
   const a = areaBySlug(S.area);
   $("zoomout").hidden = !(a && a.zoom);
+  $("sectname").textContent = areaName(S.area);
+  $("crumb").innerHTML = `${esc(S.cat)} › <b>${esc(S.param)}</b> · ${esc(areaName(S.area))}`;
+  if (!$("sectpanel").hidden) buildSectors();
 }
+
+// ---------- parameter tabs (click a category to open its maps) ----------
+let openCat = null;
+const CHEV = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" ' +
+             'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const tabFor = name => [...$("tabs").querySelectorAll(".tab")].find(t => t.dataset.cat === name);
+function buildTabs() {
+  const nav = $("tabs");
+  nav.innerHTML = "";
+  for (const c of manifest.categories) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tab" + (c.params.includes(S.param) ? " cur" : "");
+    b.dataset.cat = c.name;
+    b.setAttribute("aria-haspopup", "true");
+    b.setAttribute("aria-expanded", String(openCat === c.name));
+    b.innerHTML = esc(c.name) + CHEV;
+    b.onclick = () => setMenu(openCat === c.name ? null : c.name);
+    nav.appendChild(b);
+  }
+  if (openCat) showMenu();
+}
+function setMenu(name) {
+  openCat = name && manifest.categories.some(c => c.name === name) ? name : null;
+  for (const t of $("tabs").querySelectorAll(".tab")) t.setAttribute("aria-expanded", String(t.dataset.cat === openCat));
+  if (openCat) { closeSectors(); showMenu(); }
+  else if ($("pmenu")) $("pmenu").remove();
+}
+function showMenu() {
+  const nav = $("tabs"), c = manifest.categories.find(c => c.name === openCat), tab = tabFor(openCat);
+  if (!c || !tab) { setMenu(null); return; }
+  let m = $("pmenu");
+  if (!m) { m = document.createElement("div"); m.id = "pmenu"; m.className = "menu"; m.setAttribute("role", "menu"); }
+  m.setAttribute("aria-label", c.name);
+  nav.appendChild(m);
+  // long lists go in columns of up to 9, as many as fit across the bar
+  const room = nav.clientWidth - 24, colW = Math.min(236, room);
+  const cols = Math.max(1, Math.min(Math.ceil(c.params.length / 9), Math.floor((room + 10) / (colW + 10))));
+  const n = c.params.length;
+  m.innerHTML = `<div class="mh"><span>${esc(c.name)}</span><span>${n} map${n === 1 ? "" : "s"}</span></div>`;
+  const g = document.createElement("div");
+  g.className = "mcols";
+  g.style.gridTemplateRows = `repeat(${Math.ceil(n / cols)}, auto)`;
+  g.style.gridAutoColumns = colW + "px";
+  for (const p of c.params) {
+    const it = document.createElement("button");
+    it.type = "button"; it.className = "mi" + (p === S.param ? " on" : ""); it.textContent = p;
+    it.setAttribute("role", "menuitem");
+    it.onclick = () => {
+      stopLoop(); S.param = p; S.cat = c.name; setMenu(null); buildMenus(); draw();
+      const t = tabFor(c.name); if (t) t.focus();
+    };
+    g.appendChild(it);
+  }
+  m.appendChild(g);
+  m.style.top = tab.offsetTop + tab.offsetHeight + 6 + "px";
+  m.style.left = "0px";
+  m.style.left = Math.max(0, Math.min(tab.offsetLeft, nav.clientWidth - m.offsetWidth)) + "px";
+}
+
+// ---------- Change Sector: full CONUS, the regional views, and a map of the offices by NWS region ----------
+const NWS_REGIONS = {WR: ["Western Region", "#3b82c4"], CR: ["Central Region", "#2f9e77"],
+                     SR: ["Southern Region", "#d9822b"], ER: ["Eastern Region", "#8e6cc8"]};
+let offices = null, officesFailed = false;
+const officeByCode = new Map();
+fetch("offices.json").then(r => r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status))).then(m => {
+  offices = m;
+  for (const o of m.offices) officeByCode.set(o.c, o);
+  if (manifest) buildMenus();
+}).catch(() => { officesFailed = true; if (manifest && !$("sectpanel").hidden) buildSectors(); });
+const regionStates = a => ((a.label.match(/\(([^)]*)\)\s*$/) || [])[1] || "").split(/\s+/).filter(Boolean);
+const regionShort = a => a.label.replace(/^Region: /, "").replace(/\s*\([^)]*\)\s*$/, "");
+function areaName(slug) {
+  const a = areaBySlug(slug);
+  if (!a) return slug;
+  if (a.kind === "conus") return "Full CONUS";
+  if (a.kind === "region") return regionShort(a) + " region";
+  const o = officeByCode.get(a.slug);
+  return o ? `${a.slug} · ${o.n}, ${o.s}` : a.slug;
+}
+function pickArea(slug) {
+  stopLoop(); S.area = slug; closeSectors(); buildMenus(); draw();
+  $("sectbtn").focus();
+}
+function openSectors() {
+  setMenu(null);
+  const p = $("sectpanel"), head = $("head");
+  p.style.top = head.offsetTop + head.offsetHeight + 4 + "px";
+  p.hidden = false;
+  $("sectbtn").setAttribute("aria-expanded", "true");
+  buildSectors();
+}
+function closeSectors() {
+  if ($("sectpanel").hidden) return;
+  $("sectpanel").hidden = true;
+  $("sectbtn").setAttribute("aria-expanded", "false");
+  hideTip();
+}
+function buildSectors() {
+  const conus = manifest.areas.find(a => a.kind === "conus");
+  $("sp-conus").innerHTML = "";
+  if (conus) $("sp-conus").appendChild(rvButton(conus, "<b>Full CONUS</b>", null));
+  const box = $("sp-regions");
+  box.innerHTML = "";
+  for (const a of manifest.areas.filter(a => a.kind === "region"))
+    box.appendChild(rvButton(a, `<b>${esc(regionShort(a))}</b><small>${esc(regionStates(a).join(" "))}</small>`, regionStates(a)));
+  buildOfficeMap();
+}
+function rvButton(a, html, states) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "rv" + (a.slug === S.area ? " on" : ""); b.innerHTML = html;
+  b.setAttribute("aria-pressed", String(a.slug === S.area));
+  b.onclick = () => pickArea(a.slug);
+  if (states) {
+    b.onmouseenter = b.onfocus = () => markStates(states, "hl");
+    b.onmouseleave = b.onblur = () => markStates(null, "hl");
+  }
+  return b;
+}
+function markStates(states, cls) {
+  const set = new Set(states || []);
+  for (const p of $("sp-map").querySelectorAll("path.o")) {
+    const o = officeByCode.get(p.dataset.c);
+    p.classList.toggle(cls, !!o && o.s.split("/").some(s => set.has(s)));
+  }
+}
+function buildOfficeMap() {
+  const box = $("sp-map"), keys = $("sp-keys");
+  const have = new Set(manifest.areas.filter(a => a.kind === "wfo").map(a => a.slug));
+  if (!offices) {
+    keys.innerHTML = "";
+    if (!officesFailed) { box.innerHTML = '<div class="msg">Loading the office map…</div>'; return; }
+    // no map file: a plain list of the offices still works
+    box.innerHTML = '<div class="sp-list"></div>';
+    for (const a of manifest.areas.filter(a => a.kind === "wfo")) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = a.slug; b.onclick = () => pickArea(a.slug);
+      box.firstChild.appendChild(b);
+    }
+    return;
+  }
+  const sig = [...have].join();
+  if (box.dataset.sig !== sig) {
+    const P = 14, W = offices.w, H = offices.h;
+    let s = `<svg viewBox="${-P} ${-P} ${W + 2 * P} ${H + 2 * P}" role="group" aria-label="Forecast offices, colored by NWS region">`;
+    for (const o of offices.offices) {
+      const ok = have.has(o.c), reg = NWS_REGIONS[o.r] || ["", "#7b8190"];
+      s += `<path class="o${ok ? "" : " off"}" data-c="${esc(o.c)}" d="${o.d}" fill="${reg[1]}"` +
+           (ok ? ` tabindex="0" role="button" aria-label="${esc(`${o.c}, ${o.n}, ${o.s}, ${reg[0]}`)}"` : "") + "></path>";
+    }
+    s += '<path class="hlp cur" id="sp-cur" d=""></path><path class="hlp hov" id="sp-hov" d=""></path><g aria-hidden="true">';
+    for (const o of offices.offices) s += `<text x="${o.x}" y="${o.y}">${esc(o.c)}</text>`;
+    s += '</g></svg><div class="sp-tip" id="sp-tip" hidden></div>';
+    box.innerHTML = s;
+    box.dataset.sig = sig;
+    const n = {};
+    for (const o of offices.offices) if (have.has(o.c)) n[o.r] = (n[o.r] || 0) + 1;
+    keys.innerHTML = Object.entries(NWS_REGIONS).map(([r, [name, col]]) =>
+      `<span><i style="background:${col}"></i>${name.replace(" Region", "")} ${n[r] || 0}</span>`).join("");
+  }
+  // the sector on screen: its office outlined, or its region's offices lit
+  const a = areaBySlug(S.area), cur = a && a.kind === "wfo" && box.querySelector(`path.o[data-c="${CSS.escape(a.slug)}"]`);
+  $("sp-cur").setAttribute("d", cur ? cur.getAttribute("d") : "");
+  markStates(a && a.kind === "region" ? regionStates(a) : null, "rg");
+}
+function showTip(p, x, y) {
+  const o = officeByCode.get(p.dataset.c), tip = $("sp-tip");
+  if (!o || !tip) return;
+  const off = p.classList.contains("off");
+  tip.innerHTML = `<b>${esc(o.c)}</b> · ${esc(o.n)}, ${esc(o.s)}<small>${esc((NWS_REGIONS[o.r] || [""])[0])} · ` +
+                  `${off ? "not drawn on this site" : o.c === S.area ? "on screen now" : "click to open"}</small>`;
+  tip.style.left = x + "px"; tip.style.top = y + "px"; tip.hidden = false;
+  $("sp-hov").setAttribute("d", p.getAttribute("d"));
+}
+function hideTip() {
+  if ($("sp-tip")) $("sp-tip").hidden = true;
+  if ($("sp-hov")) $("sp-hov").setAttribute("d", "");
+}
+{
+  const box = $("sp-map"), at = e => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  box.addEventListener("pointermove", e => {
+    const p = e.target.closest && e.target.closest("path.o");
+    if (p) showTip(p, ...at(e)); else hideTip();
+  });
+  box.addEventListener("pointerleave", hideTip);
+  box.addEventListener("click", e => {
+    const p = e.target.closest && e.target.closest("path.o");
+    if (p && !p.classList.contains("off")) pickArea(p.dataset.c);
+  });
+  box.addEventListener("focusin", e => {
+    const p = e.target.closest && e.target.closest("path.o"), o = p && officeByCode.get(p.dataset.c), svg = box.querySelector("svg");
+    if (!o || !svg) return;
+    const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+    showTip(p, (o.x - vb.x) / vb.width * r.width, (o.y - vb.y) / vb.height * r.height);
+  });
+  box.addEventListener("focusout", hideTip);
+  box.addEventListener("keydown", e => {
+    const p = e.target.closest && e.target.closest("path.o");
+    if (p && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); if (!p.classList.contains("off")) pickArea(p.dataset.c); }
+  });
+}
+$("sectbtn").onclick = () => $("sectpanel").hidden ? openSectors() : closeSectors();
+document.addEventListener("pointerdown", e => {
+  if (!e.target.closest) return;
+  if (openCat && !e.target.closest("#tabs")) setMenu(null);
+  if (!$("sectpanel").hidden && !e.target.closest("#sectpanel, #sectbtn")) closeSectors();
+});
 function buildSlider() {
   const n = manifest.hours.length;
   const sl = $("hour");
@@ -328,7 +617,7 @@ async function draw() {
       await img.decode().catch(() => {});
       if (seq !== drawSeq) return;
     }
-    img.alt = `${S.param} — ${areaBySlug(S.area).label} — ${hourLong(hour)}`;
+    img.alt = `${S.param} — ${areaName(S.area)} — ${hourLong(hour)}`;
     const ov = $("ovl"), ou = overlayUrl(S.area);
     if (S.cwa && ou) {
       const [l, t2, w, h] = m.box;
@@ -375,9 +664,6 @@ function readHash() {
 function catOf(param) { const c = manifest.categories.find(c => c.params.includes(param)); return c ? c.name : null; }
 
 // ---------- controls ----------
-$("cat").onchange = e => { S.cat = e.target.value; S.param = null; buildMenus(); draw(); };
-$("param").onchange = e => { S.param = e.target.value; draw(); };
-$("area").onchange = e => { S.area = e.target.value; buildMenus(); draw(); };
 $("zoomout").onclick = () => { const a = areaBySlug(S.area); if (a && a.zoom) { S.area = a.zoom; buildMenus(); draw(); } };
 $("hour").oninput = e => { S.off = parseInt(e.target.value, 10); buildSlider(); draw(); };
 $("cwa").onchange = e => { S.cwa = e.target.checked; draw(); };
@@ -397,6 +683,19 @@ $("loop").onclick = () => {
 function stopLoop() { clearTimeout(loopTimer); loopTimer = null; $("loop").textContent = "▶ Loop"; }
 document.addEventListener("keydown", e => {
   if (!manifest || e.target.closest("input[type=number], input[type=color], textarea, dialog, .drawbar, .ann-bar")) return;
+  if (e.key === "Escape") {
+    if (openCat) { const t = tabFor(openCat); setMenu(null); if (t) t.focus(); }
+    else if (!$("sectpanel").hidden) { closeSectors(); $("sectbtn").focus(); }
+    return;
+  }
+  if (e.target.closest("#sectpanel")) return;      // arrows don't change the map while picking a sector
+  if (openCat && e.target.closest("#tabs") && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+    // up/down walk the open list of maps
+    const items = [...$("pmenu").querySelectorAll(".mi")], i = items.indexOf(document.activeElement);
+    const j = i < 0 ? (e.key === "ArrowDown" ? 0 : items.length - 1) : Math.max(0, Math.min(items.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
+    if (items[j]) items[j].focus();
+    e.preventDefault(); return;
+  }
   if (e.target.tagName === "SELECT" && (e.key === "ArrowUp" || e.key === "ArrowDown")) return;
   const n = manifest.hours.length;
   if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
@@ -410,10 +709,10 @@ document.addEventListener("keydown", e => {
     e.preventDefault();
   }
 });
-window.addEventListener("resize", fitHeight);
+window.addEventListener("resize", () => { fitHeight(); if (openCat) showMenu(); });
 window.addEventListener("hashchange", () => {     // a pasted link in an open tab
   if (!manifest || location.hash.slice(1) === lastHash) return;
-  stopLoop(); readHash(); $("cwa").checked = S.cwa; S.cat = catOf(S.param) || S.cat;
+  stopLoop(); readHash(); $("cwa").checked = S.cwa; S.cat = catOf(S.param) || S.cat; setMenu(null); closeSectors();
   buildMenus(); buildSlider(); draw();
 });
 $("copylink").onclick = e => {
@@ -488,7 +787,7 @@ function openGif() {
   for (let o = -(n - 1); o <= 0; o++) opts.push({label: hourLabel(hourAt(o), o), value: o});
   fillSelect($("gifstart"), opts, -(n - 1));
   fillSelect($("gifend"), opts, 0);
-  $("gifsub").innerHTML = `<b>${S.param}</b><br>${areaBySlug(S.area).label}${S.cwa ? " · with CWA boundaries" : ""}`;
+  $("gifsub").innerHTML = `<b>${esc(S.param)}</b><br>${esc(areaName(S.area))}${S.cwa ? " · with CWA boundaries" : ""}`;
   $("gifstatus").textContent = ""; $("gifprev").style.display = "none"; $("gifdl").hidden = true;
   $("gifmake").disabled = false;
   $("gifdlg").showModal();

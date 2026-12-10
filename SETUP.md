@@ -51,6 +51,7 @@ The upload adds these files:
 | `render_hourly.py` | **new**: the hourly renderer |
 | `docs/index.html`, `docs/config.js` | **new**: the static viewer |
 | `docs/draw.js`, `docs/draw.css` | drawing and text-box tools on the viewer (saved in each browser) |
+| `docs/offices.json`, `make_office_map.py` | the office outlines (colored by NWS region) on the viewer's **Change Sector** map. Built once from the NWS office-boundary file; rebuild only if the NWS changes the boundaries: `npm i -g mapshaper && pip install shapely && python make_office_map.py > docs/offices.json` |
 | `.github/workflows/render.yml` | **new**: the GitHub Actions job |
 | `SETUP.md`, `HOSTING_NOTES.md` | notes |
 

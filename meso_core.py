@@ -2602,14 +2602,6 @@ SPC_CATEGORIES = {
     'Multi-Parameter Fields': [
         'Sfc Vorticity / Sfc - 3km MLCAPE',
     ],
-    'Beta': [
-        'SHERBE',
-        'Tornadic 0-1km EHI',
-        'Tornadic Tilting & Stretching',
-        'Prob EF0+ (conditional on RM supercell)',
-        'Prob EF2+ (conditional on RM supercell)',
-        'Prob EF4+ (conditional on RM supercell)',
-    ],
     'Heavy Rainfall': [
         'Precipitable Water (in)',
         '850mb Moisture Transport',
@@ -2620,7 +2612,15 @@ SPC_CATEGORIES = {
         'Lake Effect Snow 2',
         'Snow Squall Parameter',
         'Dendritic Growth Layer Depth & RH',
-    ]
+    ],
+    'Beta': [
+        'SHERBE',
+        'Tornadic 0-1km EHI',
+        'Tornadic Tilting & Stretching',
+        'Prob EF0+ (conditional on RM supercell)',
+        'Prob EF2+ (conditional on RM supercell)',
+        'Prob EF4+ (conditional on RM supercell)',
+    ],
 }
 
 
