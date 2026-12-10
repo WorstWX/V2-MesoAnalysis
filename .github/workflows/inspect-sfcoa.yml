@@ -1,37 +1,58 @@
-# Temporary: build docs/offices.json with make_office_map.py and a preview picture of it; push both to branch beta-test.
+# Temporary: where the dendritic-layer depth / RH are missing (NaN) over the Northwest, and why; plus the current NW map.
 name: inspect-sfcoa
 on:
   push:
     branches: [inspect-sfcoa]
-    paths: ['.github/workflows/inspect-sfcoa.yml', 'make_office_map.py']
+    paths: ['.github/workflows/inspect-sfcoa.yml']
 permissions:
   contents: write
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: '3.11'}
-      - run: npm install -g mapshaper && pip install -q shapely cairosvg
-      - run: |
-          mkdir out
-          python make_office_map.py > out/offices.json
-          ls -la out; gzip -c out/offices.json | wc -c
+        with: {python-version: '3.11', cache: pip}
+      - run: pip install -q -r requirements.txt
+      - name: look
+        run: |
+          mkdir -p out
           python - <<'PY'
-          import json, cairosvg
-          m = json.load(open('out/offices.json'))
-          col = {'WR': '#3b82c4', 'CR': '#2f9e77', 'SR': '#d9822b', 'ER': '#8e6cc8'}
-          s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {m["w"]} {m["h"]}" width="{m["w"]}" height="{m["h"]}"><rect width="100%" height="100%" fill="#1a1d24"/>']
-          for o in m['offices']:
-              s.append(f'<path d="{o["d"]}" fill="{col[o["r"]]}" fill-opacity=".6" fill-rule="evenodd" stroke="#0e1117" stroke-width="2"/>')
-          for o in m['offices']:
-              s.append(f'<text x="{o["x"]}" y="{o["y"]}" font-family="sans-serif" font-weight="700" font-size="20" fill="#fff" text-anchor="middle" dominant-baseline="central">{o["c"]}</text>')
-          s.append('</svg>')
-          cairosvg.svg2png(bytestring=''.join(s).encode(), write_to='out/preview.png')
-          print('max path', max(len(o['d']) for o in m['offices']), 'total', sum(len(o['d']) for o in m['offices']))
-          print([ (o['c'], o['n'], o['s'], o['r']) for o in m['offices'] if o['c'] in ('KEY','EPZ','LWX','SLC','MQT')])
+          import numpy as np, xarray as xr, meso_core as mc
+          N = 'Dendritic Growth Layer Depth & RH'
+          for off in (-1, 0):
+              src = mc.download_sfcoa(off)[0]
+              ds = xr.open_dataset(src).load()
+              z = 'isobaric' if 'isobaric' in ds.dims else ('isobaricInhPa' if 'isobaricInhPa' in ds.dims else 'pressure')
+              print('FILE', src, 'levels', ds[z].values.tolist())
+              (depth, rh), _, _ = mc.get_parameter_data(ds, N)
+              lat, lon = ds['latitude'].values, ds['longitude'].values
+              lon = np.where(lon > 180, lon - 360, lon)
+              nw = (lat > 41) & (lat < 50) & (lon > -125) & (lon < -103)
+              T = ds['tmpk'].transpose(z, ...).values - 273.15
+              print(f'  NW depth NaN {np.isnan(depth[nw]).mean():.1%}  rh NaN {np.isnan(rh[nw]).mean():.1%}  depth==0 {np.mean(depth[nw] == 0):.1%}')
+              print(f'  3D tmpk NaN in NW (any level) {np.isnan(T[:, nw]).any(axis=0).mean():.1%}  per level:',
+                    [f'{p:.0f}:{np.isnan(T[i][nw]).mean():.0%}' for i, p in enumerate(ds[z].values)])
+              for name, a in (('depth', depth), ('rh', rh)):
+                  bad = nw & np.isnan(a)
+                  if bad.any():
+                      jj, ii = np.nonzero(bad)
+                      print(f'  {name} NaN cells: {bad.sum()}  lat {lat[bad].min():.1f}-{lat[bad].max():.1f} lon {lon[bad].min():.1f}-{lon[bad].max():.1f}')
+                      # isolated speckles or solid areas? share of NaN cells whose 4 neighbours are all valid
+                      a2 = np.isnan(a)
+                      iso = (~a2[jj - 1, ii]) & (~a2[jj + 1, ii]) & (~a2[jj, ii - 1]) & (~a2[jj, ii + 1])
+                      print(f'    isolated single cells: {iso.mean():.0%}')
+                      for k in np.linspace(0, len(jj) - 1, 4).astype(int):
+                          j, i = jj[k], ii[k]
+                          prof = ' '.join(f'{p:.0f}:{t:.1f}' for p, t in zip(ds[z].values, T[:, j, i]))
+                          print(f'    ({lat[j, i]:.2f},{lon[j, i]:.2f}) psfc={ds["pres_sfc"].values[j, i] / 100:.0f} t2m={ds["tmpk_2m"].values[j, i] - 273.15:.1f} '
+                                f'depth={depth[j, i]} rh={rh[j, i]}  T: {prof}')
+              if off == -1:
+                  png = mc._draw_map_png(src, N, mc.region_label('Northwest'), True)
+                  open('out/before_nw.png', 'wb').write(png[0] if isinstance(png, tuple) else png)
+                  np.savez_compressed('out/nw.npz', depth=depth, rh=rh, lat=lat, lon=lon)
           PY
-          cd out && git init -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm map
+      - run: |
+          cd out && git init -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm dgz
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" beta-test

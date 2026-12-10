@@ -2602,14 +2602,6 @@ SPC_CATEGORIES = {
     'Multi-Parameter Fields': [
         'Sfc Vorticity / Sfc - 3km MLCAPE',
     ],
-    'Beta': [
-        'SHERBE',
-        'Tornadic 0-1km EHI',
-        'Tornadic Tilting & Stretching',
-        'Prob EF0+ (conditional on RM supercell)',
-        'Prob EF2+ (conditional on RM supercell)',
-        'Prob EF4+ (conditional on RM supercell)',
-    ],
     'Heavy Rainfall': [
         'Precipitable Water (in)',
         '850mb Moisture Transport',
@@ -2620,7 +2612,15 @@ SPC_CATEGORIES = {
         'Lake Effect Snow 2',
         'Snow Squall Parameter',
         'Dendritic Growth Layer Depth & RH',
-    ]
+    ],
+    'Beta': [
+        'SHERBE',
+        'Tornadic 0-1km EHI',
+        'Tornadic Tilting & Stretching',
+        'Prob EF0+ (conditional on RM supercell)',
+        'Prob EF2+ (conditional on RM supercell)',
+        'Prob EF4+ (conditional on RM supercell)',
+    ],
 }
 
 
@@ -3535,7 +3535,9 @@ def get_parameter_data(ds_main, param_key):
                 return _in_strips(compute_snsq_3d, ds_main, z_dim)
             elif fb_type == 'sherbe':
                 # SHERBE (Sherburn & Parker 2014): (EBWD / 27 m/s) * (0-3 km LR / 5.2 K/km) * (700-500 mb LR / 5.6 K/km)
-                return (ebwd / 27.0) * (lr3 / 5.2) * (lr75 / 5.6)
+                # the file leaves EBWD blank (NaN) where there is no effective inflow layer; SPC counts that as 0,
+                # so SHERBE is 0 there too (otherwise its contours stop at every gap instead of closing)
+                return (np.nan_to_num(ebwd, nan=0.0) / 27.0) * (lr3 / 5.2) * (lr75 / 5.6)
             elif fb_type in ('tehi', 'tts'):
                 # Jon Davies' parameters, as SPC's help pages give them
                 srh1 = np.maximum(ds_main['srh_0_1km'].values, 0.0)
@@ -3553,8 +3555,10 @@ def get_parameter_data(ds_main, param_key):
                     val = (srh1 * np.minimum(cape3, 150.0) / 6500.0) * cape_term * shr6_term
                 # zero when MLLCL > 1700 m, MLCIN < -100, SBCIN < -200 or the value < 0
                 ml_lcl = ds_main['ml_lcl_hght_agl'].values
-                sbcin = np.abs(ds_main['sb_cinh'].values)
-                return np.where((ml_lcl > 1700.0) | (mlcin > 100.0) | (sbcin > 200.0) | (val < 0.0), 0.0, val)
+                # CIN is blank where there's no CAPE: count it as no CIN
+                ml_cin0 = np.nan_to_num(mlcin, nan=0.0)
+                sbcin = np.nan_to_num(np.abs(ds_main['sb_cinh'].values), nan=0.0)
+                return np.where((ml_lcl > 1700.0) | (ml_cin0 > 100.0) | (sbcin > 200.0) | (val < 0.0), 0.0, val)
 
             return np.zeros_like(mlcape)
 
@@ -4413,6 +4417,9 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
         spacing = cfg['text_spacing_in_conus'] if wfo == 'Full CONUS' else cfg['text_spacing_in']
         skip = max(3, int(round((x1 - x0) / (HRRR_DX_KM * 1000.0) * spacing / ax_w_in)))
         o = skip // 2
+        # keep numbers a little inside the frame so none are cut in half
+        m = (x1 - x0) / ax_w_in * 0.35 * spacing          # map units per inch (equal aspect) x 0.35 spacing
+        x0, x1, y0, y1 = x0 + m, x1 - m, y0 + m, y1 - m
         fs = 5.6 if wfo == 'Full CONUS' else 6.6
         halo = [patheffects.withStroke(linewidth=2.0, foreground='white')]
         for p_v, s_v, xx, yy in zip(prob[o::skip, o::skip].ravel(), stp_s[o::skip, o::skip].ravel(),
