@@ -477,11 +477,12 @@ function rvButton(a, html, states) {
   }
   return b;
 }
+const STATE_ALIAS = {DC: ["MD", "VA"]};     // LWX is listed under DC, which no regional view names
 function markStates(states, cls) {
   const set = new Set(states || []);
   for (const p of $("sp-map").querySelectorAll("path.o")) {
     const o = officeByCode.get(p.dataset.c);
-    p.classList.toggle(cls, !!o && o.s.split("/").some(s => set.has(s)));
+    p.classList.toggle(cls, !!o && o.s.split("/").flatMap(s => STATE_ALIAS[s] || [s]).some(s => set.has(s)));
   }
 }
 function buildOfficeMap() {
