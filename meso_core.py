@@ -2927,6 +2927,16 @@ def compute_mlcape_0_3km(ds_main, z_dim):
 
 
 def compute_dgz_depth_and_rh(ds_main, z_dim):
+    """Depth (m) of the -12 to -17 C layer and its mean RH (%).
+
+    The SFCOA file has temperature on only 925/850/700/500/250 mb, blank below the ground. So each column's
+    profile starts at the surface (2-m temperature and dewpoint at ground height) and goes up through the
+    levels above the ground; the layer's edges are where that profile crosses -12 and -17 C, and its mean RH is
+    the profile's RH (linear in height) averaged over 7 even steps through the layer. Ground already colder than
+    -17 C means no layer above it: depth 0, RH blank. (Dec 10: before this, RH came from the level nearest the
+    layer's middle and went blank wherever a level below it was underground -- most of the West -- and the depth
+    went blank on high terrain, so the lines broke up.)
+    """
     eps = 0.62198
     p_1d = ds_main[z_dim].values.astype(np.float64)
     if p_1d[0] > 2000:
@@ -2937,7 +2947,7 @@ def compute_dgz_depth_and_rh(ds_main, z_dim):
     z_3d = ds_main['hght'].transpose(z_dim, *spatial_dims).values.astype(np.float64)
     if np.nanmedian(q_3d) > 0.1:
         q_3d = q_3d * 0.001
-    if p_1d[0] < p_1d[-1]:
+    if p_1d[0] < p_1d[-1]:                       # bottom level first
         p_1d = p_1d[::-1]
         T_3d, q_3d, z_3d = T_3d[::-1], q_3d[::-1], z_3d[::-1]
 
@@ -2945,47 +2955,64 @@ def compute_dgz_depth_and_rh(ds_main, z_dim):
     sfc_var = next((v for v in ['hght_sfc', 'orog', 'sfc_hght'] if v in ds_main.data_vars), None)
     z_sfc = ds_main[sfc_var].values.astype(np.float64) if sfc_var else np.nanmin(z_3d, axis=0)
 
-    p_3d = p_1d[:, None, None]
+    def _es(t_k):
+        return 6.112 * np.exp(17.67 * (t_k - 273.15) / np.maximum(t_k - 29.65, 1.0))
+
     T_c = T_3d - 273.15
-    es = 6.112 * np.exp(17.67 * T_c / np.maximum(T_3d - 29.65, 1.0))
-    e = (p_3d * q_3d) / (eps + q_3d)
-    rh_3d = np.clip((e / np.maximum(es, 1e-5)) * 100.0, 0.0, 100.0)
+    e = (p_1d[:, None, None] * q_3d) / (eps + q_3d)
+    rh_3d = np.clip(e / np.maximum(_es(T_3d), 1e-5) * 100.0, 0.0, 100.0)
 
-    z_m12 = np.full_like(p_sfc, np.nan)
-    z_m17 = np.full_like(p_sfc, np.nan)
-    for k in range(len(p_1d) - 1):
-        above_sfc = p_1d[k + 1] <= p_sfc
-        t0_k, t1_k = T_c[k], T_c[k + 1]
-        z0_k, z1_k = z_3d[k], z_3d[k + 1]
+    t2k = ds_main['tmpk_2m'].values.astype(np.float64)
+    t_sfc = t2k - 273.15
+    if 'dwpk_2m' in ds_main.data_vars:
+        rh_sfc = np.clip(_es(ds_main['dwpk_2m'].values.astype(np.float64)) / np.maximum(_es(t2k), 1e-5) * 100.0, 0.0, 100.0)
+    else:
+        rh_sfc = np.full_like(t_sfc, np.nan)     # then RH comes from the levels above the ground only
 
-        cross12 = above_sfc & np.isnan(z_m12) & (t0_k >= -12.0) & (t1_k <= -12.0)
-        if np.any(cross12):
-            denom = np.where(np.abs(t1_k - t0_k) > 1e-5, t1_k - t0_k, -1e-5)
-            frac = np.clip((-12.0 - t0_k) / denom, 0.0, 1.0)
-            z_m12 = np.where(cross12, z0_k + frac * (z1_k - z0_k), z_m12)
+    # the profile's segments, bottom up: surface -> first level above the ground -> next level ...
+    segs = []
+    have = np.isfinite(z_sfc) & np.isfinite(t_sfc)
+    zp, tp, rp = z_sfc.copy(), t_sfc.copy(), rh_sfc.copy()
+    for k in range(len(p_1d)):
+        ok = np.isfinite(T_c[k]) & np.isfinite(z_3d[k]) & (p_1d[k] <= p_sfc) & (z_3d[k] > np.where(np.isfinite(z_sfc), z_sfc, -1e9))
+        segs.append((zp.copy(), tp.copy(), rp.copy(), z_3d[k], T_c[k], rh_3d[k], have & ok))
+        zp, tp, rp = np.where(ok, z_3d[k], zp), np.where(ok, T_c[k], tp), np.where(ok, rh_3d[k], rp)
+        have = have | ok
 
-        cross17 = above_sfc & np.isnan(z_m17) & (t0_k >= -17.0) & (t1_k <= -17.0)
-        if np.any(cross17):
-            denom = np.where(np.abs(t1_k - t0_k) > 1e-5, t1_k - t0_k, -1e-5)
-            frac = np.clip((-17.0 - t0_k) / denom, 0.0, 1.0)
-            z_cand = z0_k + frac * (z1_k - z0_k)
-            valid17 = cross17 & (np.isnan(z_m12) | (z_cand >= z_m12))
-            z_m17 = np.where(valid17, z_cand, z_m17)
+    def _first_crossing(c, z_floor):
+        """Lowest height (at or above z_floor) where the profile cools through c going up."""
+        out = np.full_like(t_sfc, np.nan)
+        for z0, t0, _, z1, t1, _, use in segs:
+            hit = use & np.isnan(out) & (t0 >= c) & (t1 < c)
+            if np.any(hit):
+                zc = z0 + (t0 - c) / np.where(t0 - t1 > 1e-6, t0 - t1, 1e-6) * (z1 - z0)
+                out = np.where(hit & (np.isnan(z_floor) | (zc >= z_floor)), zc, out)
+        return out
 
-    sfc_below_m12 = np.isnan(z_m12) & (~np.isnan(z_m17)) & (z_m17 > z_sfc)
-    z_m12 = np.where(sfc_below_m12, z_sfc, z_m12)
-    dgz_depth = np.maximum(z_m17 - z_m12, 0.0)
+    z_m12 = _first_crossing(-12.0, np.full_like(t_sfc, np.nan))
+    sfc_in = np.isfinite(z_sfc) & (t_sfc < -12.0) & (t_sfc >= -17.0)      # the layer starts at the ground
+    z_m12 = np.where(np.isnan(z_m12) & sfc_in, z_sfc, z_m12)
+    z_m17 = _first_crossing(-17.0, z_m12)
+    dgz_depth = np.where(np.isfinite(z_m12) & np.isfinite(z_m17), np.maximum(z_m17 - z_m12, 0.0), np.nan)
+    too_cold = np.isnan(z_m12) & np.isfinite(t_sfc) & (t_sfc < -17.0)    # no layer above the ground
+    dgz_depth = np.where(too_cold, 0.0, dgz_depth)
 
-    in_dgz = (p_3d <= p_sfc[None, :, :]) & (T_c <= -12.0) & (T_c >= -17.0)
-    cnt = np.sum(in_dgz, axis=0)
-    dgz_rh = np.where(cnt > 0, np.sum(np.where(in_dgz, rh_3d, 0.0), axis=0) / np.maximum(cnt, 1), np.nan)
-
-    if np.any((cnt == 0) & (dgz_depth > 0)):
-        z_mid = 0.5 * (z_m12 + z_m17)
-        nearest_k = np.argmin(np.abs(z_3d - z_mid[None, :, :]), axis=0)
-        jj, ii = np.meshgrid(np.arange(T_3d.shape[1]), np.arange(T_3d.shape[2]), indexing='ij')
-        dgz_rh = np.where((cnt == 0) & (dgz_depth > 0), rh_3d[nearest_k, jj, ii], dgz_rh)
-
+    # mean RH: the profile's RH at 7 even steps from the bottom of the layer to the top
+    tot = np.zeros_like(t_sfc)
+    cnt = np.zeros_like(t_sfc)
+    layer = np.isfinite(dgz_depth) & (dgz_depth > 0)
+    for f in np.linspace(0.0, 1.0, 7):
+        h = z_m12 + f * (z_m17 - z_m12)
+        val = np.full_like(t_sfc, np.nan)
+        for z0, _, r0, z1, _, r1, use in segs:
+            m = layer & use & np.isnan(val) & (z0 <= h) & (h <= z1)
+            if np.any(m):
+                w = (h - z0) / np.where(z1 - z0 > 1e-6, z1 - z0, 1e-6)
+                val = np.where(m, r0 + w * (r1 - r0), val)
+        good = np.isfinite(val)
+        tot += np.where(good, val, 0.0)
+        cnt += good
+    dgz_rh = np.where(layer & (cnt > 0), tot / np.maximum(cnt, 1), np.nan)
     return dgz_depth, dgz_rh
 
 
@@ -3377,7 +3404,8 @@ def get_parameter_data(ds_main, param_key):
 
             if np.any(count == 0):
                 z_mid = 0.5 * (z_bot + z_top)
-                nearest_k = np.argmin(np.abs(z_agl - z_mid), axis=0)
+                # levels below the ground are blank: skip them (argmin would pick a blank one)
+                nearest_k = np.argmin(np.where(np.isfinite(z_agl), np.abs(z_agl - z_mid), np.inf), axis=0)
                 jj, ii = np.meshgrid(np.arange(u_mean.shape[0]), np.arange(u_mean.shape[1]), indexing='ij')
                 u_mean = np.where(count > 0, u_mean, u_3d[nearest_k, jj, ii])
                 v_mean = np.where(count > 0, v_mean, v_3d[nearest_k, jj, ii])
