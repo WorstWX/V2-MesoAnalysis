@@ -1,10 +1,9 @@
-# Temporary: draw the CONUS forecast-office areas colored by NWS region (for a sector-picker mock-up),
-# and write the office list (code, city, state, region, lon, lat). Pushes both to branch beta-test.
+# Temporary: build docs/offices.json with make_office_map.py and a preview picture of it; push both to branch beta-test.
 name: inspect-sfcoa
 on:
   push:
     branches: [inspect-sfcoa]
-    paths: ['.github/workflows/inspect-sfcoa.yml']
+    paths: ['.github/workflows/inspect-sfcoa.yml', 'make_office_map.py']
 permissions:
   contents: write
 jobs:
@@ -12,43 +11,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
-      - run: pip install -q pyshp shapely pyproj matplotlib
+      - run: npm install -g mapshaper && pip install -q shapely cairosvg
       - run: |
-          mkdir out && curl -sSL -o w.zip https://www.weather.gov/source/gis/Shapefiles/WSOM/w_18mr25.zip && unzip -q -o w.zip
+          mkdir out
+          python make_office_map.py > out/offices.json
+          ls -la out; gzip -c out/offices.json | wc -c
           python - <<'PY'
-          import glob, json, shapefile, numpy as np
-          import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
-          from matplotlib.patches import PathPatch; from matplotlib.path import Path
-          from shapely.geometry import shape; from shapely.ops import transform
-          from pyproj import Transformer
-          tr = Transformer.from_crs('EPSG:4326', '+proj=lcc +lat_1=33 +lat_2=45 +lat_0=39 +lon_0=-96', always_xy=True)
-          COL = {'WR': '#3b82c4', 'CR': '#2f9e77', 'SR': '#d9822b', 'ER': '#8e6cc8'}
-          r = shapefile.Reader(glob.glob('*.shp')[0])
-          offices = []
-          fig = plt.figure(figsize=(11, 6.8), dpi=150); ax = fig.add_axes([0, 0, 1, 1]); ax.set_axis_off(); ax.set_aspect('equal')
-          for sr in r.shapeRecords():
-              d = sr.record.as_dict()
-              if d['REGION'] not in COL or d['WFO'] == 'SJU': continue
-              g = transform(tr.transform, shape(sr.shape.__geo_interface__)).simplify(2500)
-              polys = [g] if g.geom_type == 'Polygon' else list(g.geoms)
-              for pg in polys:
-                  if pg.area < 2e8: continue
-                  rings = [np.asarray(pg.exterior.coords)] + [np.asarray(i.coords) for i in pg.interiors]
-                  verts = np.concatenate(rings); codes = []
-                  for rr in rings: codes += [Path.MOVETO] + [Path.LINETO] * (len(rr) - 2) + [Path.CLOSEPOLY]
-                  hi = d['WFO'] == 'SLC'
-                  ax.add_patch(PathPatch(Path(verts, codes), facecolor=COL[d['REGION']], alpha=1.0 if hi else 0.55,
-                                         edgecolor='#ffffff' if hi else '#0e1117', linewidth=2.2 if hi else 0.7, zorder=3 if hi else 2))
-              c = max(polys, key=lambda p: p.area).representative_point()
-              ax.text(c.x, c.y, d['WFO'], ha='center', va='center', fontsize=6.2, fontweight='bold', color='#ffffff', zorder=4)
-              offices.append({'code': d['WFO'], 'city': d['CITY'], 'st': d['ST'], 'region': d['REGION'], 'lon': d['LON'], 'lat': d['LAT']})
-          ax.autoscale_view(); x0, x1 = ax.get_xlim(); y0, y1 = ax.get_ylim()
-          ax.set_xlim(x0 + 0.01 * (x1 - x0), x1 - 0.01 * (x1 - x0))
-          fig.savefig('out/office_map.png', transparent=True)
-          json.dump(sorted(offices, key=lambda o: o['code']), open('out/offices.json', 'w'), indent=0)
-          print('offices', len(offices), {k: sum(o['region'] == k for o in offices) for k in COL})
+          import json, cairosvg
+          m = json.load(open('out/offices.json'))
+          col = {'WR': '#3b82c4', 'CR': '#2f9e77', 'SR': '#d9822b', 'ER': '#8e6cc8'}
+          s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {m["w"]} {m["h"]}" width="{m["w"]}" height="{m["h"]}"><rect width="100%" height="100%" fill="#1a1d24"/>']
+          for o in m['offices']:
+              s.append(f'<path d="{o["d"]}" fill="{col[o["r"]]}" fill-opacity=".6" fill-rule="evenodd" stroke="#0e1117" stroke-width="2"/>')
+          for o in m['offices']:
+              s.append(f'<text x="{o["x"]}" y="{o["y"]}" font-family="sans-serif" font-weight="700" font-size="20" fill="#fff" text-anchor="middle" dominant-baseline="central">{o["c"]}</text>')
+          s.append('</svg>')
+          cairosvg.svg2png(bytestring=''.join(s).encode(), write_to='out/preview.png')
+          print('max path', max(len(o['d']) for o in m['offices']), 'total', sum(len(o['d']) for o in m['offices']))
+          print([ (o['c'], o['n'], o['s'], o['r']) for o in m['offices'] if o['c'] in ('KEY','EPZ','LWX','SLC','MQT')])
           PY
           cd out && git init -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm map
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" beta-test
