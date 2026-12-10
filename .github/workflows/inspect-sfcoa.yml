@@ -1,4 +1,4 @@
-# Temporary (2): where the dendritic-layer depth / RH are missing (NaN) over the Northwest, and why; plus the current NW map.
+# Temporary: dendritic-layer map before/after the surface-based profile fix (20Z Dec 10, Northwest + CONUS).
 name: inspect-sfcoa
 on:
   push:
@@ -9,51 +9,36 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.11', cache: pip}
       - run: pip install -q -r requirements.txt
-      - name: look
+      - name: draw
         run: |
           mkdir -p out
           python - <<'PY'
-          import numpy as np, xarray as xr, meso_core as mc
+          import time, numpy as np, meso_core as new, meso_old as old
           N = 'Dendritic Growth Layer Depth & RH'
-          for off in (-1, 0):
-              src = mc.download_sfcoa(off)[0]
+          runs = new.list_available_runs()[0]
+          src = next(new.fetch_run_file(d, f) for d, f, _, _ in runs if '.t20z.' in f and d.endswith('1210'))
+          print('FILE', src)
+          for tag, mc in (('before', old), ('after', new)):
               ds0, lons0, lats0, _, _ = mc.get_cached_dataset_and_grid(src)
-              r0, r1, c0, c1 = mc._domain_slices(lons0, lats0, mc.region_label('Northwest'))
-              ydim, xdim = ds0['tmpk_2m'].dims[-2:]
-              ds = ds0.isel({ydim: slice(r0, r1), xdim: slice(c0, c1)}).load()
-              z = 'isobaric' if 'isobaric' in ds.dims else ('isobaricInhPa' if 'isobaricInhPa' in ds.dims else 'pressure')
-              print('FILE', src, 'levels', ds[z].values.tolist(), 'dims', dict(ds['tmpk'].sizes))
-              (depth, rh), _, _ = mc.get_parameter_data(ds, N)
-              lat, lon = lats0[r0:r1, c0:c1], lons0[r0:r1, c0:c1]
-              nw = (lat > 41) & (lat < 50) & (lon > -125) & (lon < -103)
-              T = ds['tmpk'].transpose(z, ...).values.reshape(len(ds[z]), *lat.shape) - 273.15
-              print(f'  NW depth NaN {np.isnan(depth[nw]).mean():.1%}  rh NaN {np.isnan(rh[nw]).mean():.1%}  depth==0 {np.mean(depth[nw] == 0):.1%}')
-              print(f'  3D tmpk NaN in NW (any level) {np.isnan(T[:, nw]).any(axis=0).mean():.1%}  per level:',
-                    [f'{p:.0f}:{np.isnan(T[i][nw]).mean():.0%}' for i, p in enumerate(ds[z].values)])
-              for name, a in (('depth', depth), ('rh', rh)):
-                  bad = nw & np.isnan(a)
-                  if bad.any():
-                      jj, ii = np.nonzero(bad)
-                      print(f'  {name} NaN cells: {bad.sum()}  lat {lat[bad].min():.1f}-{lat[bad].max():.1f} lon {lon[bad].min():.1f}-{lon[bad].max():.1f}')
-                      # isolated speckles or solid areas? share of NaN cells whose 4 neighbours are all valid
-                      a2 = np.isnan(a)
-                      iso = (~a2[np.maximum(jj - 1, 0), ii]) & (~a2[np.minimum(jj + 1, a2.shape[0] - 1), ii]) & (~a2[jj, np.maximum(ii - 1, 0)]) & (~a2[jj, np.minimum(ii + 1, a2.shape[1] - 1)])
-                      print(f'    isolated single cells: {iso.mean():.0%}')
-                      for k in np.linspace(0, len(jj) - 1, 4).astype(int):
-                          j, i = jj[k], ii[k]
-                          prof = ' '.join(f'{p:.0f}:{t:.1f}' for p, t in zip(ds[z].values, T[:, j, i]))
-                          print(f'    ({lat[j, i]:.2f},{lon[j, i]:.2f}) psfc={ds["pres_sfc"].values[j, i] / 100:.0f} t2m={ds["tmpk_2m"].values[j, i] - 273.15:.1f} '
-                                f'depth={depth[j, i]} rh={rh[j, i]}  T: {prof}')
-              if off == -1:
-                  png = mc._draw_map_png(src, N, mc.region_label('Northwest'), True)
-                  open('out/before_nw.png', 'wb').write(png[0] if isinstance(png, tuple) else png)
-                  np.savez_compressed('out/nw.npz', depth=depth, rh=rh, lat=lat, lon=lon)
+              for name, area in (('NW', mc.region_label('Northwest')), ('SEA', next(k for k in mc.WFO_DOMAINS if k.split(' ')[0] == 'SEW'))):
+                  r0, r1, c0, c1 = mc._domain_slices(lons0, lats0, area)
+                  ydim, xdim = ds0['tmpk_2m'].dims[-2:]
+                  ds = ds0.isel({ydim: slice(r0, r1), xdim: slice(c0, c1)}).load()
+                  t = time.perf_counter(); (d, r), _, _ = mc.get_parameter_data(ds, N); t = time.perf_counter() - t
+                  print(f'{tag} {name}: depth NaN {np.isnan(d).mean():.2%}  RH NaN {np.isnan(r).mean():.2%}  depth==0 {np.mean(d == 0):.2%}  '
+                        f'depth p5/50/95 {np.nanpercentile(d, [5, 50, 95]).round(0)}  RH p5/50/95 {np.nanpercentile(r, [5, 50, 95]).round(0)}  {t:.1f}s')
+                  png = mc._draw_map_png(src, N, area, True)
+                  open(f'out/{tag}_{name}.png', 'wb').write(png[0] if isinstance(png, tuple) else png)
+          t = time.perf_counter()
+          png = new._draw_map_png(src, N, 'Full CONUS', True)
+          open('out/after_CONUS.png', 'wb').write(png[0] if isinstance(png, tuple) else png)
+          print(f'CONUS map {time.perf_counter() - t:.1f}s')
           PY
       - run: |
           cd out && git init -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm dgz
