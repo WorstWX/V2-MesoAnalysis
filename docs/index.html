@@ -138,6 +138,9 @@
   .foot { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: space-between; color: var(--muted);
           font-size: 12.5px; margin-top: 8px; }
   .foot a { color: var(--muted); }
+  .credit { text-align: center; color: var(--muted); font-size: 12.5px; line-height: 1.6; margin: 12px 0 4px;
+            padding-top: 10px; border-top: 1px solid var(--border); }
+  .credit a { color: var(--muted); }
   kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; font-size: 11.5px; }
   /* GIF dialog */
   dialog { border: none; border-radius: 12px; padding: 0; width: min(620px, 94vw); background: var(--bg); color: var(--text); box-shadow: 0 12px 40px rgba(0,0,0,.3); }
@@ -207,7 +210,11 @@
   <div class="foot">
     <span><kbd>←</kbd> <kbd>→</kbd> change hour · <kbd>↑</kbd> <kbd>↓</kbd> change parameter · <kbd>D</kbd> draw ·
       <a href="#" id="dlpng">Download this map (PNG)</a> · <a href="#" id="copyimg" title="Copy the map, with your drawings, to paste into chat or email (Ctrl+C)">Copy map</a> · <a href="#" id="copylink">Copy link to this view</a></span>
-    <span id="footlinks"></span>
+    <span>Maps: SPC SFCOA-HRRR, drawn hourly</span>
+  </div>
+  <div class="credit">
+    <div>Created by Joe Worster - NWS Salt Lake City</div>
+    <div>For bug reports and suggestions, please email <a href="mailto:Joseph.Worster@NOAA.gov">Joseph.Worster@NOAA.gov</a></div>
   </div>
 </div>
 
@@ -237,7 +244,7 @@
 
 <script>
 "use strict";
-const CFG = Object.assign({DATA_URL: "", DEFAULT_AREA: "CONUS", DEFAULT_PARAM: "", STREAMLIT_URL: "", REFRESH_S: 60},
+const CFG = Object.assign({DATA_URL: "", DEFAULT_AREA: "CONUS", DEFAULT_PARAM: "", REFRESH_S: 60},
                           window.MESO_CONFIG || {});
 const qs = new URLSearchParams(location.search);
 const DATA = (qs.get("data") || CFG.DATA_URL).replace(/\/?$/, "/");
@@ -902,10 +909,6 @@ async function refresh() {
   }
 }
 async function start() {
-  const links = [];
-  if (CFG.STREAMLIT_URL) links.push(`<a href="${CFG.STREAMLIT_URL}" target="_blank" rel="noopener">Interactive version with HRRR forecast hours ↗</a>`);
-  links.push(`Maps: SPC SFCOA-HRRR, drawn hourly`);
-  $("footlinks").innerHTML = links.join(" · ");
   S.area = CFG.DEFAULT_AREA; S.param = CFG.DEFAULT_PARAM || null;
   readHash();
   $("cwa").checked = S.cwa;

@@ -8,9 +8,6 @@ window.MESO_CONFIG = {
   DEFAULT_AREA: "CONUS",
   DEFAULT_PARAM: "",
 
-  // Link shown at the bottom of the page (leave "" to hide)
-  STREAMLIT_URL: "https://mesoav2test.streamlit.app/",
-
   // How often to look for a new hour (seconds)
   REFRESH_S: 60,
 };
