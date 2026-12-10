@@ -1,4 +1,4 @@
-# Temporary: how much of each Beta-map input is missing (NaN) in the latest SFCOA file.
+# Temporary: print the attribute table of the NWS County Warning Area shapefile (office -> NWS region).
 name: inspect-sfcoa
 on:
   push:
@@ -7,27 +7,18 @@ on:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: '3.11', cache: pip}
-      - run: pip install -q -r requirements.txt
+        with: {python-version: '3.11'}
+      - run: pip install -q pyshp
       - run: |
+          curl -sSL -o w.zip https://www.weather.gov/source/gis/Shapefiles/WSOM/w_18mr25.zip && unzip -q -o w.zip
           python - <<'PY'
-          import numpy as np, xarray as xr, meso_core as mc
-          src = mc.download_sfcoa(0); src = src[0] if isinstance(src, (tuple, list)) else src
-          ds = xr.open_dataset(src)
-          lat, lon = ds['latitude'].values.squeeze(), ds['longitude'].values.squeeze()
-          lon = np.where(lon > 180, lon - 360, lon)
-          gulf = (lat > 23) & (lat < 29) & (lon > -95) & (lon < -82)
-          for v in ['effective_shear_u', 'effective_shear_v', 'eil_depth', 'srh_eff', 'lapse_rate_0_3km', 'lapse_rate_700_500hPa',
-                    'shear_0_6km_u', 'srh_0_1km', 'ml_cape', 'ml_cape_0_3km', 'ml_cinh', 'sb_cinh', 'ml_lcl_hght_agl', 'stp_eff']:
-              a = ds[v].values.squeeze().astype(float)
-              print(f'NAN {v:24s} all={np.isnan(a).mean():6.1%}  gulf={np.isnan(a[gulf]).mean():6.1%}  '
-                    f'zeros={np.mean(a == 0):6.1%}  min={np.nanmin(a):9.2f} max={np.nanmax(a):9.2f}')
-          e = np.hypot(ds['effective_shear_u'].values.squeeze(), ds['effective_shear_v'].values.squeeze())
-          d = ds['eil_depth'].values.squeeze()
-          print('NAN ebwd NaN where eil_depth==0 or NaN:', np.isnan(e[(d == 0) | np.isnan(d)]).mean(),
-                ' ebwd NaN where eil_depth>0:', np.isnan(e[d > 0]).mean())
+          import glob, shapefile
+          r = shapefile.Reader(glob.glob('*.shp')[0])
+          print('FIELDS', [f[0] for f in r.fields[1:]])
+          for rec in r.records():
+              d = rec.as_dict()
+              print('ROW', '|'.join(str(d.get(k, '')) for k in ('WFO', 'REGION', 'CITY', 'STATE', 'ST', 'CITYSTATE', 'NAME')))
           PY
