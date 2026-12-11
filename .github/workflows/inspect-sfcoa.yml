@@ -1,32 +1,46 @@
-# Temporary: EPVg maps in SPC color steps, gray where no data.
+# Temporary: is the snow squall parameter (snsq) in the SFCOA files blank? Every available hour, plus our own calc.
 name: inspect-sfcoa
 on:
   push:
     branches: [inspect-sfcoa]
     paths: ['.github/workflows/inspect-sfcoa.yml']
-permissions:
-  contents: write
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.11', cache: pip}
       - run: pip install -q -r requirements.txt
-      - name: draw
+      - name: look
         run: |
-          mkdir -p out
           python - <<'PY'
-          import meso_core as mc
+          import numpy as np, xarray as xr, meso_core as mc
           runs = mc.list_available_runs()[0]
-          src = next(mc.fetch_run_file(d, f) for d, f, _, _ in runs if '.t14z.' in f and d.endswith('1211'))
-          for area, n in ((mc.region_label('Northwest'), '850-700mb EPVg'), (mc.region_label('Northeast'), '700-500mb EPVg')):
-              png = mc._draw_map_png(src, n, area, False)
-              open(f"out/{n[:9]}_{area[8:12]}.png", 'wb').write(png[0] if isinstance(png, tuple) else png)
-              print('drew', area, n)
+          print('RUNS', len(runs), [f for _, f, _, _ in runs][:3], '...', [f for _, f, _, _ in runs][-2:])
+          names = None
+          for d, f, _, _ in runs:
+              try:
+                  src = mc.fetch_run_file(d, f)
+              except Exception as e:
+                  print('SKIP', f, e); continue
+              ds = xr.open_dataset(src, engine='h5netcdf').squeeze()
+              if names is None:
+                  names = sorted(ds.data_vars); print('VARS', len(names), [n for n in names if 'sn' in n.lower() or 'squall' in n.lower()])
+              if 'snsq' not in ds:
+                  print(f'{d} {f}: no snsq variable'); continue
+              a = ds['snsq'].values.astype(float)
+              print(f'{d} {f}: snsq NaN {np.isnan(a).mean():6.1%}  zero {np.mean(a == 0):6.1%}  >0.1 {np.nanmean(a > 0.1):6.2%}  '
+                    f'max {np.nanmax(a) if np.isfinite(a).any() else float("nan"):7.2f}  min {np.nanmin(a) if np.isfinite(a).any() else float("nan"):7.2f}  '
+                    f'units={ds["snsq"].attrs.get("units")} long={ds["snsq"].attrs.get("long_name")}')
+          # our own calc for the latest file, and the inputs
+          src = mc.fetch_run_file(*runs[0][:2])
+          ds, lons, lats, _, _ = mc.get_cached_dataset_and_grid(src)
+          ds = ds.load()
+          ours = mc._in_strips(mc.compute_snsq_3d, ds, 'isobaric')
+          t2 = ds['tmpk_2m'].values - 273.15
+          print(f'OURS latest: max {np.nanmax(ours):.2f}  >0.1 {np.nanmean(ours > 0.1):.2%}  >1 {np.nanmean(ours > 1):.2%}  sfc T<=0C {np.mean(t2 <= 0):.1%}')
+          j, i = np.unravel_index(np.nanargmax(ours), ours.shape)
+          print(f'OURS max at {lats[j, i]:.2f},{lons[j, i]:.2f}; file snsq there {ds["snsq"].values[j, i] if "snsq" in ds else None}')
           PY
-      - run: |
-          cd out && git init -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm epvg
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" beta-test
