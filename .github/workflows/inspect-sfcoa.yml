@@ -1,4 +1,4 @@
-# Temporary: is the snow squall parameter (snsq) in the SFCOA files blank? Every available hour, plus our own calc.
+# Temporary (2): is the snow squall parameter (snow_squall) in the SFCOA files blank? Every available hour, plus our own calc.
 name: inspect-sfcoa
 on:
   push:
@@ -18,22 +18,18 @@ jobs:
           python - <<'PY'
           import numpy as np, xarray as xr, meso_core as mc
           runs = mc.list_available_runs()[0]
-          print('RUNS', len(runs), [f for _, f, _, _ in runs][:3], '...', [f for _, f, _, _ in runs][-2:])
-          names = None
+          pick = {('20261211', h) for h in ('t17z', 't16z', 't12z', 't06z', 't00z')} | {('20261210', h) for h in ('t18z', 't12z', 't00z')}
           for d, f, _, _ in runs:
-              try:
-                  src = mc.fetch_run_file(d, f)
-              except Exception as e:
-                  print('SKIP', f, e); continue
+              if (d, f.split('.')[1]) not in pick:
+                  continue
+              src = mc.fetch_run_file(d, f)
               ds = xr.open_dataset(src, engine='h5netcdf').squeeze()
-              if names is None:
-                  names = sorted(ds.data_vars); print('VARS', len(names), [n for n in names if 'sn' in n.lower() or 'squall' in n.lower()])
-              if 'snsq' not in ds:
-                  print(f'{d} {f}: no snsq variable'); continue
-              a = ds['snsq'].values.astype(float)
-              print(f'{d} {f}: snsq NaN {np.isnan(a).mean():6.1%}  zero {np.mean(a == 0):6.1%}  >0.1 {np.nanmean(a > 0.1):6.2%}  '
-                    f'max {np.nanmax(a) if np.isfinite(a).any() else float("nan"):7.2f}  min {np.nanmin(a) if np.isfinite(a).any() else float("nan"):7.2f}  '
-                    f'units={ds["snsq"].attrs.get("units")} long={ds["snsq"].attrs.get("long_name")}')
+              a = ds['snow_squall'].values.astype(float)
+              t2 = ds['tmpk_2m'].values - 273.15
+              fin = np.isfinite(a)
+              print(f'{d} {f}: snow_squall NaN {np.isnan(a).mean():6.1%}  zero {np.mean(a == 0):6.1%}  >0.1 {np.nanmean(a > 0.1):6.2%}  >1 {np.nanmean(a > 1):6.2%}  '
+                    f'max {np.nanmax(a) if fin.any() else float("nan"):7.2f}  min {np.nanmin(a) if fin.any() else float("nan"):7.2f}  '
+                    f'NaN where sfcT<=0 {np.isnan(a[t2 <= 0]).mean():6.1%}  attrs={dict(ds["snow_squall"].attrs)}')
           # our own calc for the latest file, and the inputs
           src = mc.fetch_run_file(*runs[0][:2])
           ds, lons, lats, _, _ = mc.get_cached_dataset_and_grid(src)
@@ -42,5 +38,5 @@ jobs:
           t2 = ds['tmpk_2m'].values - 273.15
           print(f'OURS latest: max {np.nanmax(ours):.2f}  >0.1 {np.nanmean(ours > 0.1):.2%}  >1 {np.nanmean(ours > 1):.2%}  sfc T<=0C {np.mean(t2 <= 0):.1%}')
           j, i = np.unravel_index(np.nanargmax(ours), ours.shape)
-          print(f'OURS max at {lats[j, i]:.2f},{lons[j, i]:.2f}; file snsq there {ds["snsq"].values[j, i] if "snsq" in ds else None}')
+          print(f'OURS max at {lats[j, i]:.2f},{lons[j, i]:.2f}; file snow_squall there {ds["snow_squall"].values[j, i]}')
           PY
