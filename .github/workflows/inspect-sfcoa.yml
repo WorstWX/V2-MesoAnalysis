@@ -1,4 +1,4 @@
-# Temporary: calibrate the hour-to-hour data check on today's files (17Z was bad).
+# Temporary: the published hours' data-check copies (sfc.json) and any warnings in the live manifest.
 name: inspect-sfcoa
 on:
   push:
@@ -7,50 +7,17 @@ on:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: '3.11', cache: pip}
-      - run: pip install -q -r requirements.txt
-      - name: look
-        run: |
-          python - <<'PY'
-          import json, meso_core as core, render_hourly as rh
-          fps = {}
-          for hh in range(6, 20):
-              f = f'spc_post.t{hh:02d}z.sfcoa_hrrr.final.nc'
+      - run: |
+          python3 - <<'PY'
+          import json, urllib.request
+          base = 'https://worstwx-mesoanalysis.s3.us-east-2.amazonaws.com/'
+          m = json.load(urllib.request.urlopen(base + 'manifest.json'))
+          for h in m['hours']:
               try:
-                  path = core.fetch_run_file('20261211', f)
-              except Exception:
-                  try:
-                      f = f.replace('final', 'firstguess'); path = core.fetch_run_file('20261211', f)
-                  except Exception:
-                      print('missing', hh); continue
-              fps[f'20261211{hh:02d}'] = rh.surface_fingerprint(core, path)
-              core.get_cached_dataset_and_grid.clear() if hasattr(core.get_cached_dataset_and_grid, 'clear') else None
-          print('size of one sfc.json:', len(json.dumps(fps[next(iter(fps))], separators=(',', ':'))), 'bytes')
-          ids = sorted(fps)
-          for a, b in zip(ids[1:], ids[:-1]):
-              dt, dtd, sh = rh.dq_stats(fps[a], fps[b])
-              print(f'PAIR {b[-2:]}->{a[-2:]}: open-water dT {dt:+5.2f}  dTd {dtd:+5.2f}  share>5K {sh:6.1%}  {"JUMP" if rh.dq_jump(fps[a], fps[b]) else ""}')
-          upto17 = {i: fps[i] for i in ids if i <= '2026121117'}
-          print('FLAGS when 17Z was newest:', {k: (v[0], [round(x, 2) for x in v[1]]) for k, v in rh.dq_flags(upto17).items()})
-          print('FLAGS with every hour    :', {k: (v[0], [round(x, 2) for x in v[1]]) for k, v in rh.dq_flags(fps).items()})
-          for k, (o, st) in rh.dq_flags(fps).items():
-              print('NOTE', k, rh.dq_note(o, st))
-          # oldest hour bad: drop the hours before 17Z
-          late = {i: fps[i] for i in ids if i >= '2026121117'}
-          print('FLAGS if 17Z were the oldest hour:', {k: v[0] for k, v in rh.dq_flags(late).items()})
-          # the finish step's path, with a small in-memory store
-          class Store:
-              def __init__(s): s.d = {}
-              def get_json(s, k): return json.loads(s.d[k]) if k in s.d else None
-          st = Store(); hours = {}
-          for i in ids:
-              hours[i] = {'id': i, 'path': f'maps/{i}/v/'}
-              st.d[f'maps/{i}/v/sfc.json'] = json.dumps(fps[i])
-          hours['2026121105'] = {'id': '2026121105', 'path': 'maps/2026121105/v/'}   # an hour drawn before the check existed
-          rh.run_data_check(st, hours)
-          print('MANIFEST dq:', {i: h.get('dq', {}).get('vs') for i, h in hours.items() if h.get('dq')})
+                  n = len(urllib.request.urlopen(base + h['path'] + 'sfc.json').read())
+              except Exception as e:
+                  n = f'none ({getattr(e, "code", e)})'
+              print('HOUR', h['id'], h['type'], 'sfc.json:', n, '| dq:', h.get('dq', {}).get('note', '-')[:80])
           PY
