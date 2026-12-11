@@ -4663,6 +4663,9 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
                 run_c.append(col); run_lv.append(hi)
         if run_c:
             ax.contourf(x_sub, y_sub, e_s, levels=run_lv, colors=run_c, alpha=0.8, zorder=1.5)
+        # no data where the layer's base is below the ground: light gray, so it isn't read as 0 to 1 (white)
+        ax.contourf(x_sub, y_sub, np.isnan(e_s).astype(np.float32), levels=[0.5, 1.5], colors=['#d4d4d4'],
+                    alpha=0.7, zorder=1.45)
         with matplotlib.rc_context({'hatch.color': '#6b6b6b', 'hatch.linewidth': 0.6}):
             cs_h = ax.contourf(x_sub, y_sub, r_s, levels=[80, 101], colors='none', hatches=['////'], zorder=1.6)
         if hasattr(cs_h, 'set_hatchcolor'):
@@ -4672,7 +4675,7 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
         inner = EPVG_LEVELS[1:-1]                                   # -3 -2 -1 0 1: labels between the boxes, like SPC's
         edges = [inner[0] - 1] + inner + [inner[-1] + 1]
         leg_c = [c if c != 'none' else 'white' for c in EPVG_COLORS]
-        cb = _band_legend(fig, ax, edges, leg_c, f"EPVg (PVU)   ·   blank where {cfg['layer'][0]}mb is below ground")
+        cb = _band_legend(fig, ax, edges, leg_c, f"EPVg (PVU)   ·   gray: no data ({cfg['layer'][0]}mb below ground)")
         cb.set_ticks(inner)
         cb.ax.set_xticklabels([f'{v:g}' for v in inner])
 

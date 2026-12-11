@@ -1,4 +1,4 @@
-# Temporary: EPVg maps in SPC's color steps.
+# Temporary: EPVg maps in SPC color steps, gray where no data.
 name: inspect-sfcoa
 on:
   push:
