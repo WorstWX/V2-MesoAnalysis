@@ -1,4 +1,4 @@
-# Temporary: dendritic-layer map before/after the surface-based profile fix (20Z Dec 10, Northwest + CONUS).
+# Temporary: draw the new layer frontogenesis maps (Northwest, SLC, CONUS) from the latest SFCOA file.
 name: inspect-sfcoa
 on:
   push:
@@ -19,27 +19,31 @@ jobs:
         run: |
           mkdir -p out
           python - <<'PY'
-          import time, numpy as np, meso_core as new, meso_old as old
-          N = 'Dendritic Growth Layer Depth & RH'
-          runs = new.list_available_runs()[0]
-          src = next(new.fetch_run_file(d, f) for d, f, _, _ in runs if '.t20z.' in f and d.endswith('1210'))
+          import time, numpy as np, meso_core as mc
+          src = mc.download_sfcoa(0)[0]
           print('FILE', src)
-          for tag, mc in (('before', old), ('after', new)):
+          names = ['Sfc-925mb Frontogenesis', '925-850mb Frontogenesis', '850-700mb Frontogenesis', '700-500mb Frontogenesis', '700mb Frontogenesis']
+          slc = next(k for k in mc.WFO_DOMAINS if k.split(' ')[0] == 'SLC')
+          for area in (mc.region_label('Northwest'), slc, 'Full CONUS'):
               ds0, lons0, lats0, _, _ = mc.get_cached_dataset_and_grid(src)
-              for name, area in (('NW', mc.region_label('Northwest')), ('SEA', next(k for k in mc.WFO_DOMAINS if k.split(' ')[0] == 'SEW'))):
-                  r0, r1, c0, c1 = mc._domain_slices(lons0, lats0, area)
-                  ydim, xdim = ds0['tmpk_2m'].dims[-2:]
-                  ds = ds0.isel({ydim: slice(r0, r1), xdim: slice(c0, c1)}).load()
-                  t = time.perf_counter(); (d, r), _, _ = mc.get_parameter_data(ds, N); t = time.perf_counter() - t
-                  print(f'{tag} {name}: depth NaN {np.isnan(d).mean():.2%}  RH NaN {np.isnan(r).mean():.2%}  depth==0 {np.mean(d == 0):.2%}  '
-                        f'depth p5/50/95 {np.nanpercentile(d, [5, 50, 95]).round(0)}  RH p5/50/95 {np.nanpercentile(r, [5, 50, 95]).round(0)}  {t:.1f}s')
-                  png = mc._draw_map_png(src, N, area, True)
-                  open(f'out/{tag}_{name}.png', 'wb').write(png[0] if isinstance(png, tuple) else png)
-          t = time.perf_counter()
-          png = new._draw_map_png(src, N, 'Full CONUS', True)
-          open('out/after_CONUS.png', 'wb').write(png[0] if isinstance(png, tuple) else png)
-          print(f'CONUS map {time.perf_counter() - t:.1f}s')
+              for n in names:
+                  if area == 'Full CONUS' and n == '700mb Frontogenesis':
+                      continue
+                  t = time.perf_counter()
+                  png = mc._draw_map_png(src, n, area, False)
+                  dt = time.perf_counter() - t
+                  slug = ''.join(c if c.isalnum() else '_' for c in f'{area[:12]}_{n}')
+                  open(f'out/{slug}.png', 'wb').write(png[0] if isinstance(png, tuple) else png)
+                  print(f'drew {area[:30]:30s} {n:26s} {dt:5.1f}s')
+          # blank values in the layer fields over the Northwest
+          r0, r1, c0, c1 = mc._domain_slices(lons0, lats0, mc.region_label('Northwest'))
+          ydim, xdim = ds0['tmpk_2m'].dims[-2:]
+          ds = ds0.isel({ydim: slice(r0, r1), xdim: slice(c0, c1)}).load()
+          for n in names[:4]:
+              f, (u, v), ex = mc.get_parameter_data(ds, n)
+              print(f'NW {n:26s} fgen NaN {np.isnan(f).mean():.2%} theta NaN {np.isnan(ex["theta_k"]).mean():.2%} '
+                    f'fgen p50/p99 {np.nanpercentile(f, [50, 99]).round(2)} theta {np.nanpercentile(ex["theta_k"], [1, 99]).round(0)}')
           PY
       - run: |
-          cd out && git init -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm dgz
+          cd out && git init -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm fgen
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" beta-test
