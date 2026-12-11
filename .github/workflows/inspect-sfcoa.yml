@@ -1,9 +1,11 @@
-# Temporary (3): snow_squall in the 17Z/18Z first-guess and final files vs our own calculation.
+# Temporary (4): which fields in the 17Z SFCOA file are off, compared with 16Z and 18Z?
 name: inspect-sfcoa
 on:
   push:
     branches: [inspect-sfcoa]
     paths: ['.github/workflows/inspect-sfcoa.yml']
+permissions:
+  contents: write
 jobs:
   inspect:
     runs-on: ubuntu-latest
@@ -15,20 +17,37 @@ jobs:
       - run: pip install -q -r requirements.txt
       - name: look
         run: |
+          mkdir -p out
           python - <<'PY'
-          import numpy as np, xarray as xr, meso_core as mc
-          for hh in ('16', '17', '18', '19'):
-              for kind in ('firstguess', 'final'):
-                  f = f'spc_post.t{hh}z.sfcoa_hrrr.{kind}.nc'
-                  try:
-                      src = mc.fetch_run_file('20261211', f)
-                  except Exception as e:
-                      print(f'{f}: not available ({type(e).__name__})'); continue
-                  ds, lons, lats, _, _ = mc.get_cached_dataset_and_grid(src)
-                  ds = ds.load()
-                  a = ds['snow_squall'].values.astype(float)
-                  ours = mc._in_strips(mc.compute_snsq_3d, ds, 'isobaric')
-                  print(f'{f}: SPC snow_squall >0.1 {np.mean(a > 0.1):6.2%} >1 {np.mean(a > 1):6.2%} max {np.nanmax(a):6.2f}  |  '
-                        f'ours >0.1 {np.nanmean(ours > 0.1):6.2%} >1 {np.nanmean(ours > 1):6.2%} max {np.nanmax(ours):6.2f}  |  '
-                        f'sfcT<=0C {np.mean(ds["tmpk_2m"].values <= 273.15):5.1%}')
+          import numpy as np, meso_core as mc
+          import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+          D = {}
+          for f in ('spc_post.t16z.sfcoa_hrrr.final.nc', 'spc_post.t17z.sfcoa_hrrr.final.nc', 'spc_post.t18z.sfcoa_hrrr.firstguess.nc'):
+              ds, lons, lats, _, _ = mc.get_cached_dataset_and_grid(mc.fetch_run_file('20261211', f))
+              D[f[9:12]] = ds.load()
+          h = list(D)
+          z = 'isobaric'
+          def st(a): a = np.asarray(a, float); return f'mean {np.nanmean(a):9.2f} p5 {np.nanpercentile(a, 5):9.2f} p95 {np.nanpercentile(a, 95):9.2f} NaN {np.isnan(a).mean():5.1%}'
+          names = ['tmpk_2m', 'dwpk_2m', 'pres_sfc', 'pres_msl', 'sb_cape', 'ml_cape', 'lapse_rate_0_3km', 'pwat' if 'pwat' in D[h[0]] else 'tmpk_2m']
+          for n in names:
+              for k in h:
+                  print(f'FLD {n:18s} {k}: {st(D[k][n].values)}')
+          for k in h:
+              print(f'FLD 10m speed           {k}: {st(np.hypot(D[k]["uwin_10m"].values, D[k]["vwin_10m"].values))}')
+          for lev in (85000.0, 70000.0, 50000.0):
+              for n in ('tmpk', 'mixr', 'hght'):
+                  for k in h:
+                      print(f'FLD {n}@{int(lev/100)}mb        {k}: {st(D[k][n].sel({z: lev}).values)}')
+              for k in h:
+                  print(f'FLD wind@{int(lev/100)}mb        {k}: {st(np.hypot(D[k]["uwin"].sel({z: lev}).values, D[k]["vwin"].sel({z: lev}).values))}')
+          # change maps of 2-m temperature: 16->17 and 17->18
+          fig, axs = plt.subplots(1, 3, figsize=(18, 4.5))
+          for ax, (a, b) in zip(axs[:2], ((h[0], h[1]), (h[1], h[2]))):
+              d = D[b]['tmpk_2m'].values - D[a]['tmpk_2m'].values
+              im = ax.imshow(d[::-1], vmin=-10, vmax=10, cmap='RdBu_r'); ax.set_title(f'2-m T change {a} -> {b} (K)'); plt.colorbar(im, ax=ax)
+          im = axs[2].imshow((D[h[1]]['tmpk_2m'].values - 273.15)[::-1], vmin=-20, vmax=25, cmap='turbo'); axs[2].set_title(f'2-m T {h[1]} (C)'); plt.colorbar(im, ax=axs[2])
+          fig.savefig('out/t2m_change.png', dpi=70)
           PY
+      - run: |
+          cd out && git init -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm t2m
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" beta-test
