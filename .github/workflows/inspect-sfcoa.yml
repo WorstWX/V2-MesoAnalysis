@@ -1,4 +1,4 @@
-# Temporary (2): is the snow squall parameter (snow_squall) in the SFCOA files blank? Every available hour, plus our own calc.
+# Temporary (3): snow_squall in the 17Z/18Z first-guess and final files vs our own calculation.
 name: inspect-sfcoa
 on:
   push:
@@ -7,7 +7,7 @@ on:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,26 +17,18 @@ jobs:
         run: |
           python - <<'PY'
           import numpy as np, xarray as xr, meso_core as mc
-          runs = mc.list_available_runs()[0]
-          pick = {('20261211', h) for h in ('t17z', 't16z', 't12z', 't06z', 't00z')} | {('20261210', h) for h in ('t18z', 't12z', 't00z')}
-          for d, f, _, _ in runs:
-              if (d, f.split('.')[1]) not in pick:
-                  continue
-              src = mc.fetch_run_file(d, f)
-              ds = xr.open_dataset(src, engine='h5netcdf').squeeze()
-              a = ds['snow_squall'].values.astype(float)
-              t2 = ds['tmpk_2m'].values - 273.15
-              fin = np.isfinite(a)
-              print(f'{d} {f}: snow_squall NaN {np.isnan(a).mean():6.1%}  zero {np.mean(a == 0):6.1%}  >0.1 {np.nanmean(a > 0.1):6.2%}  >1 {np.nanmean(a > 1):6.2%}  '
-                    f'max {np.nanmax(a) if fin.any() else float("nan"):7.2f}  min {np.nanmin(a) if fin.any() else float("nan"):7.2f}  '
-                    f'NaN where sfcT<=0 {np.isnan(a[t2 <= 0]).mean():6.1%}  attrs={dict(ds["snow_squall"].attrs)}')
-          # our own calc for the latest file, and the inputs
-          src = mc.fetch_run_file(*runs[0][:2])
-          ds, lons, lats, _, _ = mc.get_cached_dataset_and_grid(src)
-          ds = ds.load()
-          ours = mc._in_strips(mc.compute_snsq_3d, ds, 'isobaric')
-          t2 = ds['tmpk_2m'].values - 273.15
-          print(f'OURS latest: max {np.nanmax(ours):.2f}  >0.1 {np.nanmean(ours > 0.1):.2%}  >1 {np.nanmean(ours > 1):.2%}  sfc T<=0C {np.mean(t2 <= 0):.1%}')
-          j, i = np.unravel_index(np.nanargmax(ours), ours.shape)
-          print(f'OURS max at {lats[j, i]:.2f},{lons[j, i]:.2f}; file snow_squall there {ds["snow_squall"].values[j, i]}')
+          for hh in ('16', '17', '18', '19'):
+              for kind in ('firstguess', 'final'):
+                  f = f'spc_post.t{hh}z.sfcoa_hrrr.{kind}.nc'
+                  try:
+                      src = mc.fetch_run_file('20261211', f)
+                  except Exception as e:
+                      print(f'{f}: not available ({type(e).__name__})'); continue
+                  ds, lons, lats, _, _ = mc.get_cached_dataset_and_grid(src)
+                  ds = ds.load()
+                  a = ds['snow_squall'].values.astype(float)
+                  ours = mc._in_strips(mc.compute_snsq_3d, ds, 'isobaric')
+                  print(f'{f}: SPC snow_squall >0.1 {np.mean(a > 0.1):6.2%} >1 {np.mean(a > 1):6.2%} max {np.nanmax(a):6.2f}  |  '
+                        f'ours >0.1 {np.nanmean(ours > 0.1):6.2%} >1 {np.nanmean(ours > 1):6.2%} max {np.nanmax(ours):6.2f}  |  '
+                        f'sfcT<=0C {np.mean(ds["tmpk_2m"].values <= 273.15):5.1%}')
           PY
