@@ -1,6 +1,4 @@
-# Temporary: how much do our thicker EPVg layers (850-700, 700-500 mb) differ from SPC's (800-750, 650-500 mb)?
-# Computes both from the same HRRR 14Z analysis (25-mb levels), compares, and draws them side by side;
-# also draws our 850-700 map with the below-ground levels filled from above (no blanking).
+# Temporary: EPVg maps in SPC's color steps.
 name: inspect-sfcoa
 on:
   push:
@@ -11,115 +9,24 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.11', cache: pip}
-      - run: pip install -q -r requirements.txt && pip install -q pygrib
-      - name: compare
+      - run: pip install -q -r requirements.txt
+      - name: draw
         run: |
           mkdir -p out
           python - <<'PY'
-          import urllib.request, numpy as np, pygrib, matplotlib
-          matplotlib.use('Agg')
-          import matplotlib.pyplot as plt, cartopy.crs as ccrs, cartopy.feature as cfeature
           import meso_core as mc
-          G = 9.80665
-          LEVS = [850, 800, 750, 700, 650, 500]
-          url = 'https://noaa-hrrr-bdp-pds.s3.amazonaws.com/hrrr.20261211/conus/hrrr.t14z.wrfprsf00.grib2'
-          idx = urllib.request.urlopen(url + '.idx').read().decode().splitlines()
-          want = {(v, f'{p} mb') for v in ('TMP', 'SPFH', 'HGT') for p in LEVS} | {('PRES', 'surface')}
-          with open('h.grib2', 'wb') as fo:
-              for i, line in enumerate(idx):
-                  pr = line.split(':')
-                  if (pr[3], pr[4]) in want:
-                      end = int(idx[i + 1].split(':')[1]) - 1
-                      req = urllib.request.Request(url, headers={'Range': f'bytes={pr[1]}-{end}'})
-                      fo.write(urllib.request.urlopen(req).read())
-          F = {}
-          for g in pygrib.open('h.grib2'):
-              F[(g.shortName, g.level, g.typeOfLevel)] = g.values.astype(np.float64)
-              lat, lon = g.latlons()
-          lon = np.where(lon > 180, lon - 360, lon)
-          print('fields', len(F))
-          def get(v, p): return next(a for (n, l, t), a in F.items() if n == v and l == p and t == 'isobaricInhPa')
-          psfc = next(a for (n, l, t), a in F.items() if t == 'surface') / 100.0
-          grad = mc._earth_gradient_fn(lon, lat)
-          fcor = 2 * 7.2921e-5 * np.sin(np.deg2rad(lat))
-          def level(p):
-              t = get('t', p); sp = get('q', p); q = sp / (1 - sp); z = get('gh', p)
-              td = np.minimum(mc._td_from_q(p, q), t)
-              the = t * (1000.0 / p) ** (0.2854 * (1 - 0.28 * q)) * np.exp(q * (1 + 0.81 * q) * (3376.0 / mc._lcl_t(t, td) - 2.54))
-              rh = np.clip(mc._es_hpa(td) / mc._es_hpa(t) * 100.0, 0, 100)
-              zx, zy = grad(mc._smooth(z, 15.0))
-              return dict(p=p, th=mc._smooth(the, mc.DIAG_INPUT_SMOOTH_PTS), rh=rh, ug=-G / fcor * zy, vg=G / fcor * zx)
-          L = {p: level(p) for p in LEVS}
-          def epvg(pb, pt):
-              b, t = L[pb], L[pt]; dp = (pt - pb) * 100.0
-              tx, ty = grad(0.5 * (b['th'] + t['th']))
-              vgx, _ = grad(0.5 * (b['vg'] + t['vg'])); _, ugy = grad(0.5 * (b['ug'] + t['ug']))
-              e = -G * ((fcor + vgx - ugy) * (t['th'] - b['th']) / dp - (t['vg'] - b['vg']) / dp * tx + (t['ug'] - b['ug']) / dp * ty) * 1e6
-              return mc._smooth(e, 4.0), 0.5 * (b['rh'] + t['rh'])
-          spc_lo, rh_lo = epvg(800, 750); our_lo, _ = epvg(850, 700)
-          spc_hi, rh_hi = epvg(650, 500); our_hi, _ = epvg(700, 500)
-          conus = (lat > 24) & (lat < 50) & (lon > -125) & (lon < -66)
-          for name, a, b, rh, m in (('low  (SPC 800-750 vs ours 850-700)', spc_lo, our_lo, rh_lo, conus & (psfc > 860)),
-                                    ('high (SPC 650-500 vs ours 700-500)', spc_hi, our_hi, rh_hi, conus & (psfc > 710))):
-              for tag, mm in (('all', m), ('RH>=80', m & (rh >= 80))):
-                  x, y = a[mm], b[mm]; neg = x < 0; strong = x < -1
-                  both = (x < -0.25) & (y < 0)
-                  print(f'CMP {name} {tag:6s} n={mm.sum():7d}  SPC-layer<0 {neg.mean():5.1%}  ours<0 where SPC<0 {np.mean(y[neg] < 0):5.1%}  '
-                        f'ours<0 where SPC>=0 {np.mean(y[~neg] < 0):5.1%}  where SPC<-1: ours<0 {np.mean(y[strong] < 0):5.1%} ours<-0.25 {np.mean(y[strong] < -0.25):5.1%}  '
-                        f'corr {np.corrcoef(x, y)[0, 1]:.2f}  ratio ours/SPC (both<0) {np.median(y[both] / x[both]):.2f}  '
-                        f'SPC p1/5/50 {np.percentile(x, [1, 5, 50]).round(2)}  ours p1/5/50 {np.percentile(y, [1, 5, 50]).round(2)}')
-          # same-data check: our 850-700 from the SFCOA file vs from HRRR
           runs = mc.list_available_runs()[0]
           src = next(mc.fetch_run_file(d, f) for d, f, _, _ in runs if '.t14z.' in f and d.endswith('1211'))
-          ds, lo2, la2, _, _ = mc.get_cached_dataset_and_grid(src)
-          ds = ds.load()
-          (e_sf, _, _), _, _ = mc.get_parameter_data(ds, '850-700mb EPVg')
-          e_sf = mc._smooth(e_sf, 4.0)
-          ok = conus & np.isfinite(e_sf) & (psfc > 860)
-          print(f'SAME-DATA SFCOA vs HRRR 850-700: corr {np.corrcoef(e_sf[ok], our_lo[ok])[0, 1]:.2f}  sign agree {np.mean((e_sf[ok] < 0) == (our_lo[ok] < 0)):.1%}')
-          # filled (not blanked) 850-700 over the terrain, from the SFCOA file
-          ds2 = ds.copy(); ds2['pres_sfc'] = ds['pres_sfc'] * 0 + 110000.0
-          e_fill, _, rh_fill = mc._epvg_fields(ds2, 'isobaric', mc.PARAMETERS['850-700mb EPVg'])
-          e_fill = mc._smooth(e_fill, 4.0)
-          und = conus & (psfc < 850)
-          print(f'FILLED 850-700 where 850 is below ground: p5/25/50/75/95 {np.nanpercentile(e_fill[und], [5, 25, 50, 75, 95]).round(2)}  <0 {np.nanmean(e_fill[und] < 0):.1%}')
-          print(f'HRRR 800-750 (SPC layer) where 800 is below ground: p5/25/50/75/95 {np.percentile(spc_lo[conus & (psfc < 800)], [5, 25, 50, 75, 95]).round(2)}')
-          # pictures: Northwest/Intermountain box, SPC's color steps and ours
-          box = (lat > 39) & (lat < 50) & (lon > -125) & (lon < -103)
-          rows, cols = np.where(box); sl = (slice(rows.min(), rows.max() + 1), slice(cols.min(), cols.max() + 1))
-          proj = ccrs.LambertConformal(central_longitude=-112, central_latitude=44)
-          schemes = {'spc': ([-1e3, -3, -2, -1, 0, 1, 1e3], ['#1f3c88', '#e020e0', '#20a020', '#f4a3a3', '#ffffff', '#7fd3f7']),
-                     'ours': (mc.EPVG_LEVELS, mc.EPVG_COLORS)}
-          panels = [('HRRR 800-750mb (SPC layer)', spc_lo, psfc < 800), ('HRRR 850-700mb (our layer)', our_lo, psfc < 850),
-                    ('HRRR 650-500mb (SPC layer)', spc_hi, psfc < 650), ('HRRR 700-500mb (our layer)', our_hi, psfc < 700)]
-          for sname, (lev, colr) in schemes.items():
-              fig, axs = plt.subplots(2, 2, figsize=(14, 10), subplot_kw={'projection': proj})
-              for ax, (ttl, fld, under) in zip(axs.flat, panels):
-                  ax.set_extent([-124, -104, 39.5, 49.5], ccrs.PlateCarree())
-                  cf = ax.contourf(lon[sl], lat[sl], fld[sl], levels=lev, colors=colr, alpha=0.85, transform=ccrs.PlateCarree())
-                  ax.contourf(lon[sl], lat[sl], under[sl].astype(float), levels=[0.5, 1.5], colors='none', hatches=['xx'], transform=ccrs.PlateCarree())
-                  ax.add_feature(cfeature.STATES, linewidth=0.6); ax.coastlines(linewidth=0.6)
-                  ax.set_title(ttl + '  (x-hatch: layer base below ground)', fontsize=10)
-              fig.colorbar(cf, ax=axs, orientation='horizontal', shrink=0.5, pad=0.04, label=f'EPVg (PVU), {sname} color steps')
-              fig.suptitle('EPVg, HRRR analysis 2026-12-11 14Z: SPC layers vs our layers (same data)')
-              fig.savefig(f'out/compare_{sname}_steps.png', dpi=90)
-          # the filled version on the real map
-          png = mc._draw_map_png(src, '850-700mb EPVg', mc.region_label('Northwest'), False)
-          open('out/ours_850_700_blanked.png', 'wb').write(png[0] if isinstance(png, tuple) else png)
-          fig, ax = plt.subplots(figsize=(9, 6.5), subplot_kw={'projection': proj})
-          ax.set_extent([-124, -104, 39.5, 49.5], ccrs.PlateCarree())
-          lo2 = np.where(lo2 > 180, lo2 - 360, lo2)
-          ax.contourf(lo2[sl], la2[sl], e_fill[sl], levels=mc.EPVG_LEVELS, colors=mc.EPVG_COLORS, alpha=0.85, transform=ccrs.PlateCarree())
-          ax.contourf(lo2[sl], la2[sl], (psfc < 850)[sl].astype(float), levels=[0.5, 1.5], colors='none', hatches=['xx'], transform=ccrs.PlateCarree())
-          ax.add_feature(cfeature.STATES, linewidth=0.6); ax.coastlines(linewidth=0.6)
-          ax.set_title('Our 850-700mb EPVg with below-ground levels FILLED from above (x-hatch: 850mb below ground)', fontsize=9)
-          fig.savefig('out/ours_850_700_filled.png', dpi=90)
+          for area, n in ((mc.region_label('Northwest'), '850-700mb EPVg'), (mc.region_label('Northeast'), '700-500mb EPVg')):
+              png = mc._draw_map_png(src, n, area, False)
+              open(f"out/{n[:9]}_{area[8:12]}.png", 'wb').write(png[0] if isinstance(png, tuple) else png)
+              print('drew', area, n)
           PY
       - run: |
-          cd out && git init -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm cmp
+          cd out && git init -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm epvg
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" beta-test
