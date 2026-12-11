@@ -1,4 +1,4 @@
-# Temporary (5): is the cold 17Z surface already in the HRRR (16Z+1h forecast and 17Z analysis)?
+# Temporary: calibrate the hour-to-hour data check on today's files (17Z was bad).
 name: inspect-sfcoa
 on:
   push:
@@ -7,28 +7,50 @@ on:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: '3.11'}
-      - run: pip install -q numpy pygrib
+        with: {python-version: '3.11', cache: pip}
+      - run: pip install -q -r requirements.txt
       - name: look
         run: |
           python - <<'PY'
-          import urllib.request, numpy as np, pygrib
-          def t2m(run, fh):
-              url = f'https://noaa-hrrr-bdp-pds.s3.amazonaws.com/hrrr.20261211/conus/hrrr.t{run}z.wrfsfcf{fh:02d}.grib2'
-              idx = urllib.request.urlopen(url + '.idx').read().decode().splitlines()
-              i = next(k for k, l in enumerate(idx) if ':TMP:2 m above ground:' in l)
-              a, b = idx[i].split(':')[1], int(idx[i + 1].split(':')[1]) - 1
-              data = urllib.request.urlopen(urllib.request.Request(url, headers={'Range': f'bytes={a}-{b}'})).read()
-              open('t.grib2', 'wb').write(data)
-              return pygrib.open('t.grib2')[1].values.astype(float)
-          for run, fh, label in (('15', 1, '16Z (15Z+1h)'), ('16', 0, '16Z analysis'), ('16', 1, '17Z (16Z+1h)'), ('17', 0, '17Z analysis'),
-                                 ('17', 1, '18Z (17Z+1h)'), ('18', 0, '18Z analysis')):
+          import json, meso_core as core, render_hourly as rh
+          fps = {}
+          for hh in range(6, 20):
+              f = f'spc_post.t{hh:02d}z.sfcoa_hrrr.final.nc'
               try:
-                  a = t2m(run, fh)
-                  print(f'HRRR {label:14s}: 2-m T mean {a.mean():7.2f} K  p5 {np.percentile(a, 5):7.2f}  p95 {np.percentile(a, 95):7.2f}  <=0C {np.mean(a <= 273.15):5.1%}')
-              except Exception as e:
-                  print(f'HRRR {label}: unavailable ({e})')
+                  path = core.fetch_run_file('20261211', f)
+              except Exception:
+                  try:
+                      f = f.replace('final', 'firstguess'); path = core.fetch_run_file('20261211', f)
+                  except Exception:
+                      print('missing', hh); continue
+              fps[f'20261211{hh:02d}'] = rh.surface_fingerprint(core, path)
+              core.get_cached_dataset_and_grid.clear() if hasattr(core.get_cached_dataset_and_grid, 'clear') else None
+          print('size of one sfc.json:', len(json.dumps(fps[next(iter(fps))], separators=(',', ':'))), 'bytes')
+          ids = sorted(fps)
+          for a, b in zip(ids[1:], ids[:-1]):
+              dt, dtd, sh = rh.dq_stats(fps[a], fps[b])
+              print(f'PAIR {b[-2:]}->{a[-2:]}: open-water dT {dt:+5.2f}  dTd {dtd:+5.2f}  share>5K {sh:6.1%}  {"JUMP" if rh.dq_jump(fps[a], fps[b]) else ""}')
+          upto17 = {i: fps[i] for i in ids if i <= '2026121117'}
+          print('FLAGS when 17Z was newest:', {k: (v[0], [round(x, 2) for x in v[1]]) for k, v in rh.dq_flags(upto17).items()})
+          print('FLAGS with every hour    :', {k: (v[0], [round(x, 2) for x in v[1]]) for k, v in rh.dq_flags(fps).items()})
+          for k, (o, st) in rh.dq_flags(fps).items():
+              print('NOTE', k, rh.dq_note(o, st))
+          # oldest hour bad: drop the hours before 17Z
+          late = {i: fps[i] for i in ids if i >= '2026121117'}
+          print('FLAGS if 17Z were the oldest hour:', {k: v[0] for k, v in rh.dq_flags(late).items()})
+          # the finish step's path, with a small in-memory store
+          class Store:
+              def __init__(s): s.d = {}
+              def get_json(s, k): return json.loads(s.d[k]) if k in s.d else None
+          st = Store(); hours = {}
+          for i in ids:
+              hours[i] = {'id': i, 'path': f'maps/{i}/v/'}
+              st.d[f'maps/{i}/v/sfc.json'] = json.dumps(fps[i])
+          hours['2026121105'] = {'id': '2026121105', 'path': 'maps/2026121105/v/'}   # an hour drawn before the check existed
+          rh.run_data_check(st, hours)
+          print('MANIFEST dq:', {i: h.get('dq', {}).get('vs') for i, h in hours.items() if h.get('dq')})
           PY
