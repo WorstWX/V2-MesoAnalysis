@@ -31,6 +31,13 @@
   .dot { display: inline-block; width: 10px; height: 10px; background: #4ade80; border-radius: 50%; margin-right: 7px;
          box-shadow: 0 0 6px #4ade80; vertical-align: -1px; }
   .banner.err .dot { background: #fca5a5; box-shadow: 0 0 6px #fca5a5; }
+  /* data warning: SPC's analysis for the hour on screen looks off (set by the renderer's hour-to-hour check) */
+  .dqwarn { background: #fff4d6; color: #5c3b00; border: 1px solid #e0a106; border-radius: 8px; padding: 8px 14px;
+            font-size: 13px; line-height: 1.45; margin: 0 0 8px; }
+  html.dark .dqwarn { background: #3a2a05; color: #fde7a8; border-color: #b7791f; }
+  .dqwarn[hidden] { display: none; }
+  .dqmark { color: #b45309; font-weight: 600; }
+  html.dark .dqmark { color: #fbbf24; }
   .banner code { background: rgba(0,0,0,.3); padding: 1px 6px; border-radius: 4px; color: #bbf7d0; }
   .row { display: grid; gap: 10px 14px; align-items: end; margin-bottom: 10px; }
   .row2 { grid-template-columns: 2.5fr auto auto auto auto; }
@@ -197,6 +204,7 @@
 
   <div id="drawbar" hidden></div>
 
+  <div class="dqwarn" id="dqwarn" role="status" hidden></div>
   <div class="crumb" id="crumb"></div>
   <div class="mapbox" id="mapbox">
     <div class="map" id="map" hidden>
@@ -575,10 +583,16 @@ function buildSlider() {
   sl.disabled = n < 2;
   $("ticks").innerHTML = "";
   for (let o = -(n - 1); o <= 0; o++) {
-    const s = document.createElement("span"); s.textContent = hourLabel(hourAt(o), o); $("ticks").appendChild(s);
+    const s = document.createElement("span"), ho = hourAt(o);
+    s.textContent = hourLabel(ho, o) + (ho.dq ? " ⚠" : "");
+    if (ho.dq) { s.className = "dqmark"; s.title = "Data warning for this hour"; }
+    $("ticks").appendChild(s);
   }
   const h = hourAt(S.off);
-  $("hourlbl").innerHTML = `<b>${S.off === 0 ? "Latest" : S.off + "h"}</b> · ${hourLong(h)}${h.type === "final" ? "" : " · " + h.type}`;
+  $("hourlbl").innerHTML = `<b>${S.off === 0 ? "Latest" : S.off + "h"}</b> · ${hourLong(h)}${h.type === "final" ? "" : " · " + h.type}` +
+    (h.dq ? ' · <span class="dqmark">⚠ data warning</span>' : "");
+  $("dqwarn").hidden = !h.dq;
+  $("dqwarn").textContent = h.dq ? `⚠ Data warning for ${hourLong(h)}: ${h.dq.note}` : "";
 }
 function updateBanner(error) {
   const b = $("banner");

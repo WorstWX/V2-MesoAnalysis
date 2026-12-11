@@ -55,6 +55,18 @@ PNG_COLORS = 256          # palette size for PNG compression (maps use few color
 ANA_RANK = {'firstguess': 0, 'prel': 1, 'final': 2}
 SKIP = {('Hodographs', 'Full CONUS')}   # viewer shows a note instead
 NOMADS_BASE = "https://nomads.ncep.noaa.gov/pub/data/nccf/com/spc_post/prod"
+# Data check: SPC's surface analysis has come out several degrees off for a whole hour (17Z Dec 11 2026: 2-m
+# temperature ~7.5 C too cold everywhere, oceans included, while the HRRR it starts from was fine). Each hour
+# keeps a coarse copy of its 2-m temperature and dewpoint (sfc.json); an hour that jumps away from the hours
+# around it gets a warning on the viewer.
+DQ_STEP = 25                                      # every 25th grid point (~75 km)
+DQ_WATER_BOXES = ((24.0, 28.5, -95.0, -84.0),     # open Gulf of Mexico
+                  (28.0, 38.0, -74.0, -66.0),     # open Atlantic
+                  (30.0, 40.0, -129.0, -125.0))   # open Pacific
+DQ_WATER_K = 3.0          # mean 2-m T or dewpoint change over open water that flags an hour (normal: < 2)
+DQ_BIG_K = 5.0            # ...or a change this big ...
+DQ_BIG_SHARE = 0.25       # ...over this share of the whole grid
+DQ_MAX_GAP_H = 3          # only hours this close together are compared
 
 
 def log(msg):
@@ -418,6 +430,100 @@ def make_overlays(store, areas, results):
 
 
 # ------------------------------------------------------------------------------------------
+# DATA CHECK: flag an hour whose surface analysis jumps away from the hours around it
+# ------------------------------------------------------------------------------------------
+def surface_fingerprint(core, path):
+    """Coarse copy of one hour's 2-m temperature and dewpoint (K), plus which points are open water."""
+    import numpy as np
+    ds, lons, lats, _, _ = core.get_cached_dataset_and_grid(path)
+    s = (slice(None, None, DQ_STEP), slice(None, None, DQ_STEP))
+    lat, lon = np.asarray(lats)[s], np.asarray(lons)[s]
+    water = np.zeros(lat.shape, bool)
+    for a, b, c, d in DQ_WATER_BOXES:
+        water |= (lat >= a) & (lat <= b) & (lon >= c) & (lon <= d)
+
+    def grid(name):
+        a = np.asarray(ds[name].values, dtype=np.float64)[s]
+        return [[round(float(v), 1) if np.isfinite(v) else None for v in row] for row in a]
+    return {'step': DQ_STEP, 'shape': list(lat.shape), 't': grid('tmpk_2m'), 'td': grid('dwpk_2m'),
+            'water': water.astype(int).tolist()}
+
+
+def dq_stats(a, b):
+    """(open-water mean 2-m T change, same for dewpoint, share of the grid whose 2-m T changed > DQ_BIG_K), a - b."""
+    import numpy as np
+    ta, tb = np.array(a['t'], dtype=np.float64), np.array(b['t'], dtype=np.float64)
+    da, db = np.array(a['td'], dtype=np.float64), np.array(b['td'], dtype=np.float64)
+    w = np.array(a['water'], dtype=bool)
+    both = np.isfinite(ta) & np.isfinite(tb)
+    return (float(np.nanmean((ta - tb)[w])), float(np.nanmean((da - db)[w])),
+            float(np.mean(np.abs(ta - tb)[both] > DQ_BIG_K)))
+
+
+def dq_jump(a, b):
+    """dq_stats(a, b) if hour a looks off against hour b, else None."""
+    if a.get('shape') != b.get('shape'):
+        return None
+    st = dq_stats(a, b)
+    return st if (abs(st[0]) > DQ_WATER_K or abs(st[1]) > DQ_WATER_K or st[2] > DQ_BIG_SHARE) else None
+
+
+def dq_flags(fps):
+    """{hour id: (other hour id, stats)} for the hours that look off. Each hour is compared with the latest earlier
+    hour that isn't flagged; if the next hour agrees with this one but not with that earlier hour, the earlier
+    hour is the odd one out (so the hour that comes back to normal is never the one flagged)."""
+    ids = sorted(fps)
+    when = lambda i: datetime.strptime(i, '%Y%m%d%H')
+    near = lambda x, y: abs((when(x) - when(y)).total_seconds()) <= DQ_MAX_GAP_H * 3600
+    flags = {}
+    for k, h in enumerate(ids):
+        ref = next((r for r in reversed(ids[:k]) if r not in flags and near(r, h)), None)
+        if ref is None:
+            continue
+        jump = dq_jump(fps[h], fps[ref])
+        if not jump:
+            continue
+        nxt = ids[k + 1] if k + 1 < len(ids) and near(h, ids[k + 1]) else None
+        if nxt and not dq_jump(fps[nxt], fps[h]) and dq_jump(fps[nxt], fps[ref]):
+            flags[ref] = (h, dq_stats(fps[ref], fps[h]))
+        else:
+            flags[h] = (ref, jump)
+    return flags
+
+
+def dq_note(other, st):
+    dt, dtd, share = st
+    when = f"{other[-2:]}Z"
+    bits = []
+    if max(abs(dt), abs(dtd)) > DQ_WATER_K:
+        name, d = ('temperatures', dt) if abs(dt) >= abs(dtd) else ('dewpoints', dtd)
+        bits.append(f"2-m {name} over the open ocean are {abs(d):.1f}°C {'lower' if d < 0 else 'higher'} than at {when} "
+                    f"(over open water they normally change by less than 2°C in an hour)")
+    if share > DQ_BIG_SHARE:
+        bits.append(f"{share:.0%} of the map's 2-m temperatures differ by more than {DQ_BIG_K:.0f}°C from {when}")
+    return ("SPC's surface analysis for this hour looks off: " + "; ".join(bits) +
+            ". Maps built from surface temperature, dewpoint or wind may be wrong for this hour.")
+
+
+def run_data_check(store, hours):
+    """Sets or clears each hour's 'dq' warning in place."""
+    fps = {}
+    for i, h in hours.items():
+        fp = store.get_json(h['path'] + 'sfc.json')
+        if fp:
+            fps[i] = fp
+    flags = dq_flags(fps)
+    for i, h in hours.items():
+        h.pop('dq', None)
+        if i in flags:
+            other, st = flags[i]
+            h['dq'] = {'note': dq_note(other, st), 'vs': other, 'dt_water': round(st[0], 1),
+                       'dtd_water': round(st[1], 1), 'share': round(st[2], 3)}
+            log(f"{i}: DATA WARNING vs {other}: open-water 2-m T {st[0]:+.1f} K, dewpoint {st[1]:+.1f} K, "
+                f"{st[2]:.0%} of the grid changed > {DQ_BIG_K:.0f} K")
+
+
+# ------------------------------------------------------------------------------------------
 # SHARD: draw this machine's share of the areas for every hour in the plan
 # ------------------------------------------------------------------------------------------
 def run_shard(store, plan, shard, of, workers, only_areas=None, only_params=None):
@@ -447,8 +553,14 @@ def run_shard(store, plan, shard, of, workers, only_areas=None, only_params=None
             path = core.fetch_run_file(w['date_str'], w['fname'])
             core.file_hours_before(path, 2)          # download it here, not in every worker
             core.get_cached_dataset_and_grid(path)    # load once; workers inherit it
-            results, errors = render_hour(core, path, mine, tree, workers)
             base = f"maps/{w['id']}/{w['version']}/"
+            if shard == 0:
+                try:
+                    store.put(base + 'sfc.json', json.dumps(surface_fingerprint(core, path), separators=(',', ':')),
+                              'application/json', CACHE_IMMUTABLE)
+                except Exception as e:
+                    log(f"  data-check copy failed (maps still drawn): {e}")
+            results, errors = render_hour(core, path, mine, tree, workers)
             index = upload_bundles(store, base, results, errors, mine)
             if overlays is None:
                 overlays = make_overlays(store, mine, results)
@@ -508,6 +620,10 @@ def run_finish(store, plan, of):
     if not categories:
         log('nothing published yet')
         return
+    try:
+        run_data_check(store, hours)
+    except Exception:
+        log(f"data check failed (publishing anyway):\n{traceback.format_exc()}")
     manifest = {
         'version': 2,
         'updated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),

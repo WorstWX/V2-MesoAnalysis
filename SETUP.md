@@ -19,6 +19,7 @@ cron-job.org ──every 10 min──▶ GitHub Actions: plan → 12 machines dr
 **When it's ready:**
 - A new hour shows up roughly 20–30 minutes after SPC posts it.
 - Each hour is drawn as soon as SPC posts it (the first guess, about 15–20 minutes after the hour), then drawn again when SPC posts the final version (about 50–60 minutes after the hour). Set `REDRAW_FINAL = False` to draw each hour only once.
+- Each hour is also checked against the hours around it. If SPC's surface analysis jumps away from them (2-m temperature or dewpoint over the open ocean shifting more than 3°C, or a quarter of the map changing more than 5°C in an hour), the viewer shows a yellow data warning on that hour and marks it on the slider. The thresholds are the `DQ_` settings in `render_hourly.py`; the run log says `DATA WARNING` when one is set.
 
 **To change what's drawn:** edit the settings at the top of `render_hourly.py`:
 - `WFOS`: `'ALL'`, or a list of offices such as `['SLC', 'GJT']`
