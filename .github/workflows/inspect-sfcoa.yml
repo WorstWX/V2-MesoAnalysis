@@ -1,4 +1,4 @@
-# Temporary: draw the new layer frontogenesis maps (Northwest, SLC, CONUS) from the latest SFCOA file.
+# Temporary: EPVg maps (values + previews) from the latest SFCOA file.
 name: inspect-sfcoa
 on:
   push:
@@ -22,28 +22,27 @@ jobs:
           import time, numpy as np, meso_core as mc
           src = mc.download_sfcoa(0)[0]
           print('FILE', src)
-          names = ['Sfc-925mb Frontogenesis', '925-850mb Frontogenesis', '850-700mb Frontogenesis', '700-500mb Frontogenesis', '700mb Frontogenesis']
-          slc = next(k for k in mc.WFO_DOMAINS if k.split(' ')[0] == 'SLC')
-          for area in (mc.region_label('Northwest'), slc, 'Full CONUS'):
-              ds0, lons0, lats0, _, _ = mc.get_cached_dataset_and_grid(src)
+          names = ['850-700mb EPVg', '700-500mb EPVg']
+          ds0, lons0, lats0, _, _ = mc.get_cached_dataset_and_grid(src)
+          ydim, xdim = ds0['tmpk_2m'].dims[-2:]
+          for area in (mc.region_label('Northwest'), mc.region_label('Northeast')):
+              r0, r1, c0, c1 = mc._domain_slices(lons0, lats0, area)
+              ds = ds0.isel({ydim: slice(r0, r1), xdim: slice(c0, c1)}).load()
               for n in names:
-                  if area == 'Full CONUS' and n == '700mb Frontogenesis':
-                      continue
+                  (e, f, r), _, _ = mc.get_parameter_data(ds, n)
+                  es = mc._smooth(e, 4)
+                  print(f'VALS {area[8:20]:12s} {n:16s} blank {np.isnan(e).mean():5.1%}  EPVg p1/5/25/50/75/95 '
+                        f'{np.nanpercentile(es, [1, 5, 25, 50, 75, 95]).round(2)}  <0 {np.nanmean(es < 0):5.1%}  '
+                        f'fgen p99 {np.nanpercentile(f, 99):.1f}  RH>=80 {np.nanmean(r >= 80):5.1%}')
+          slc = next(k for k in mc.WFO_DOMAINS if k.split(' ')[0] == 'SLC')
+          for area in (mc.region_label('Northwest'), slc, mc.region_label('Northeast'), 'Full CONUS'):
+              for n in names:
                   t = time.perf_counter()
                   png = mc._draw_map_png(src, n, area, False)
-                  dt = time.perf_counter() - t
-                  slug = ''.join(c if c.isalnum() else '_' for c in f'{area[:12]}_{n}')
+                  slug = ''.join(c if c.isalnum() else '_' for c in f'{area[:16]}_{n}')
                   open(f'out/{slug}.png', 'wb').write(png[0] if isinstance(png, tuple) else png)
-                  print(f'drew {area[:30]:30s} {n:26s} {dt:5.1f}s')
-          # blank values in the layer fields over the Northwest
-          r0, r1, c0, c1 = mc._domain_slices(lons0, lats0, mc.region_label('Northwest'))
-          ydim, xdim = ds0['tmpk_2m'].dims[-2:]
-          ds = ds0.isel({ydim: slice(r0, r1), xdim: slice(c0, c1)}).load()
-          for n in names[:4]:
-              f, (u, v), ex = mc.get_parameter_data(ds, n)
-              print(f'NW {n:26s} fgen NaN {np.isnan(f).mean():.2%} theta NaN {np.isnan(ex["theta_k"]).mean():.2%} '
-                    f'fgen p50/p99 {np.nanpercentile(f, [50, 99]).round(2)} theta {np.nanpercentile(ex["theta_k"], [1, 99]).round(0)}')
+                  print(f'drew {area[:30]:30s} {n:16s} {time.perf_counter() - t:5.1f}s')
           PY
       - run: |
-          cd out && git init -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm fgen
+          cd out && git init -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm epvg
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" beta-test
