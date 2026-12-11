@@ -2443,10 +2443,11 @@ for _bot, _top in (('sfc', 925), (925, 850), (850, 700), (700, 500)):
     }
 # EPVg (geostrophic equivalent potential vorticity) of a layer, over the frontogenesis at the layer's base, like
 # SPC's 800-750mb / 650-500mb EPVg maps (the SFCOA file has 925/850/700/500/250 mb only, so the layers here are
-# 850-700 and 700-500 mb). EPVg < 0: unstable to slantwise (CSI) or upright motion; 0-0.25: weak symmetric
-# stability. Both favor banded snow where frontogenesis drives ascent and the layer is near saturation.
-EPVG_LEVELS = [-1000, -1.0, -0.5, -0.25, 0.0, 0.25]          # PVU
-EPVG_COLORS = ['#144e8c', '#d02ad0', '#2ca02c', '#f59a9a', '#bfe6ff']
+# 850-700 and 700-500 mb). EPVg < 0: unstable to slantwise (CSI) or upright motion. Favors banded snow where
+# frontogenesis drives ascent and the layer is near saturation. SPC's color steps and colors (PVU), so a color
+# means the same value on both sites; 'none' = no fill (0 to 1).
+EPVG_LEVELS = [-1000, -3.0, -2.0, -1.0, 0.0, 1.0, 1000]      # PVU
+EPVG_COLORS = ['#1f3c88', '#e020e0', '#20a020', '#f4a3a3', 'none', '#7fd3f7']
 EPVG_FGEN_LINES = [2, 4, 6, 8, 10, 15, 20, 30]                # K/100km/3hr, red
 for _bot, _top in ((850, 700), (700, 500)):
     PARAMETERS[f'{_bot}-{_top}mb EPVg'] = {
@@ -4651,17 +4652,32 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
         e_s = _smooth(_crop(epv), sig)[::skip_fill, ::skip_fill]
         f_s = _smooth(_crop(fgen), sig)[::skip_fill, ::skip_fill]
         r_s = _smooth(_crop(rh), sig)[::skip_fill, ::skip_fill]
-        ax.contourf(x_sub, y_sub, e_s, levels=EPVG_LEVELS, colors=EPVG_COLORS, alpha=0.8, zorder=1.5)
+        # each run of colored bands in its own contourf: a 'none' band inside one call turns black with alpha
+        run_lv, run_c = [EPVG_LEVELS[0]], []
+        for hi, col in zip(EPVG_LEVELS[1:], EPVG_COLORS):
+            if col == 'none':
+                if run_c:
+                    ax.contourf(x_sub, y_sub, e_s, levels=run_lv, colors=run_c, alpha=0.8, zorder=1.5)
+                run_lv, run_c = [hi], []
+            else:
+                run_c.append(col); run_lv.append(hi)
+        if run_c:
+            ax.contourf(x_sub, y_sub, e_s, levels=run_lv, colors=run_c, alpha=0.8, zorder=1.5)
+        # no data where the layer's base is below the ground: light gray, so it isn't read as 0 to 1 (white)
+        ax.contourf(x_sub, y_sub, np.isnan(e_s).astype(np.float32), levels=[0.5, 1.5], colors=['#d4d4d4'],
+                    alpha=0.7, zorder=1.45)
         with matplotlib.rc_context({'hatch.color': '#6b6b6b', 'hatch.linewidth': 0.6}):
             cs_h = ax.contourf(x_sub, y_sub, r_s, levels=[80, 101], colors='none', hatches=['////'], zorder=1.6)
         if hasattr(cs_h, 'set_hatchcolor'):
             cs_h.set_hatchcolor('#6b6b6b')
         cs_f = ax.contour(x_sub, y_sub, f_s, levels=EPVG_FGEN_LINES, colors='#e00000', linewidths=1.3, zorder=2.4)
         ax.clabel(cs_f, inline=True, fmt='%g', fontsize=CONTOUR_LABEL_SIZE, colors='#e00000')
-        edges = [EPVG_LEVELS[1] - 0.5] + EPVG_LEVELS[1:] + [EPVG_LEVELS[-1] + 0.25]
-        cb = _band_legend(fig, ax, edges, EPVG_COLORS, f"EPVg (PVU)   ·   blank where {cfg['layer'][0]}mb is below ground")
-        cb.set_ticks(EPVG_LEVELS[1:])
-        cb.ax.set_xticklabels([f'{v:g}' for v in EPVG_LEVELS[1:]])
+        inner = EPVG_LEVELS[1:-1]                                   # -3 -2 -1 0 1: labels between the boxes, like SPC's
+        edges = [inner[0] - 1] + inner + [inner[-1] + 1]
+        leg_c = [c if c != 'none' else 'white' for c in EPVG_COLORS]
+        cb = _band_legend(fig, ax, edges, leg_c, f"EPVg (PVU)   ·   gray: no data ({cfg['layer'][0]}mb below ground)")
+        cb.set_ticks(inner)
+        cb.ax.set_xticklabels([f'{v:g}' for v in inner])
 
     elif cfg['plot_type'] == 'contour':
         start, stop, step = cfg['contour_range']
