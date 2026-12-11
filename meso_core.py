@@ -2429,6 +2429,18 @@ for _lev, _hrange in ((925, None), (850, None), (700, None)):
         'plot_type': 'level_diag', 'diag': 'tadv', 'level': _lev,
         'smooth_sigma_km': 9.0, 'smooth_sigma_km_conus': 24.0,
     }
+# Layer frontogenesis: Petterssen frontogenesis of the layer-mean potential temperature and wind. The SFCOA file
+# has 925/850/700/500/250 mb only, so each layer is the mean of its top and bottom levels; it has no 1000 mb, so
+# SPC's 1000-925mb layer becomes surface (2-m theta, 10-m wind) to 925 mb.
+for _bot, _top in (('sfc', 925), (925, 850), (850, 700), (700, 500)):
+    _name = f"{'Sfc' if _bot == 'sfc' else _bot}-{_top}mb Frontogenesis"
+    PARAMETERS[_name] = {
+        'title': f"{'Sfc' if _bot == 'sfc' else _bot}-{_top}mb Petterssen Frontogenesis (K/100km/3hr), "
+                 f"Layer-Mean Theta (K) & Wind (kt)",
+        'plot_type': 'level_diag', 'diag': 'fgen', 'level': (_bot, _top),
+        'smooth_sigma_km': 9.0, 'smooth_sigma_km_conus': 24.0,
+        'theta_color': '#b40404',
+    }
 PARAMETERS['Surface Frontogenesis'] = {
     'title': 'Surface Petterssen Frontogenesis (K/100km/3hr), Theta (K) & 10m Wind (kt)',
     'plot_type': 'level_diag', 'diag': 'fgen', 'level': 'sfc',
@@ -2547,6 +2559,10 @@ SPC_CATEGORIES = {
         '925mb Frontogenesis',
         '850mb Frontogenesis',
         '700mb Frontogenesis',
+        'Sfc-925mb Frontogenesis',
+        '925-850mb Frontogenesis',
+        '850-700mb Frontogenesis',
+        '700-500mb Frontogenesis',
         '925mb Temperature Advection',
         '850mb Temperature Advection',
         '700mb Temperature Advection',
@@ -3196,6 +3212,33 @@ def _level_fields_filled(ds_main, z_dim, ds_level, level_hpa):
     return out
 
 
+def _layer_mean_theta_wind(ds_main, z_dim, layer):
+    """Layer-mean potential temperature (K) and wind (m/s): the mean of the layer's bottom and top levels.
+    Levels below the ground are filled from above, as on the single-level maps. A 'sfc' bottom uses the 2-m theta
+    and 10-m wind, and the surface alone where the top level is below the ground. Returns (theta, u, v, note)."""
+    p_vals = ds_main[z_dim].values.astype(np.float64)
+    p_hpa = p_vals / 100.0 if np.nanmax(p_vals) > 2000 else p_vals
+    parts, note = [], ''
+    for lev in layer:
+        if lev == 'sfc':
+            t2m = ds_main['tmpk_2m'].values.astype(np.float64)
+            psfc = ds_main['pres_sfc'].values.astype(np.float64)
+            parts.append((t2m * (100000.0 / psfc) ** 0.2857, ds_main['uwin_10m'].values.astype(np.float64),
+                          ds_main['vwin_10m'].values.astype(np.float64)))
+            continue
+        k = int(np.argmin(np.abs(p_hpa - lev)))
+        actual = float(p_hpa[k])
+        if abs(actual - lev) > 1:
+            note = f" (file has no {lev}mb; using {actual:.0f}mb)"
+        lv = _level_fields_filled(ds_main, z_dim, ds_main.isel({z_dim: k}), actual)
+        parts.append((lv['tmpk'] * (1000.0 / actual) ** 0.2857, lv['uwin'], lv['vwin']))
+    theta, u, v = (0.5 * (parts[0][i] + parts[1][i]) for i in range(3))
+    if layer[0] == 'sfc':
+        under = ds_main['pres_sfc'].values.astype(np.float64) / 100.0 < layer[1]
+        theta, u, v = (np.where(under, parts[0][i], x) for i, x in enumerate((theta, u, v)))
+    return theta, u, v, note
+
+
 _EARTH_R = 6371000.0
 
 
@@ -3262,6 +3305,11 @@ def get_parameter_data(ds_main, param_key):
             u = ds_main['uwin_10m'].values.astype(np.float64)
             v = ds_main['vwin_10m'].values.astype(np.float64)
             extra_fields['theta_k'] = temp
+        elif isinstance(cfg['level'], tuple):
+            temp, u, v, note = _layer_mean_theta_wind(ds_main, z_dim, cfg['level'])
+            extra_fields['theta_k'] = temp
+            if note:
+                extra_fields['level_note'] = note
         else:
             p_vals = ds_main[z_dim].values.astype(np.float64)
             p_hpa = p_vals / 100.0 if np.nanmax(p_vals) > 2000 else p_vals
