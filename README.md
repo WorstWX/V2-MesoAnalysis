@@ -15,6 +15,7 @@ Data is pulled live from NOMADS (`spc_post/prod/.../sfcoa-hrrr/`) and refreshed 
 | `requirements.txt` | Python packages the host installs |
 | `SETUP.md` | How to set up the static version (S3, GitHub Pages, cron-job.org) |
 | `HOSTING_NOTES.md` | Streamlit Community Cloud workarounds and what to undo on a real host |
+| `CHANGELOG.md` | What changed and when (newest first) |
 
 ## Deploy on Streamlit Community Cloud (free)
 

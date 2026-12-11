@@ -1,0 +1,64 @@
+# Changelog
+
+Notable changes to the SPC Mesoanalysis viewer (the page in `docs/`) and the maps it shows (`meso_core.py`, `render_hourly.py`), newest first. Dates are Mountain Time. The short codes in parentheses are the commits; `git show <code>` gives the details.
+
+When you change something, add a line under today's date: **Added** for new maps or features, **Changed** for things that work differently, **Fixed** for bugs.
+
+## 2026-12-11
+
+### Added
+- **Data warning on bad analysis hours.** Each hour's surface analysis is compared with the hours around it. If the 2-m temperature or dewpoint over the open ocean shifts more than 3°C, or a quarter of the map changes more than 5°C, the viewer shows a yellow warning above the map and marks the hour ⚠ on the slider. Prompted by SPC's 17Z analysis today, which came out about 7.5°C too cold everywhere and emptied the Snow Squall Parameter map. The thresholds are the `DQ_` settings in `render_hourly.py`. (362e442)
+- **850–700mb and 700–500mb EPVg** (Winter Weather): geostrophic equivalent potential vorticity of the layer (color fill), frontogenesis at the layer's base (red), and layer RH ≥ 80% (hatched). SPC's versions use 800–750 and 650–500 mb; our data has 925/850/700/500/250 mb only. Gray where the layer's base is below the ground. (6bfb617)
+- **Layer frontogenesis** (Upper Air): Sfc–925, 925–850, 850–700 and 700–500 mb. Sfc–925 stands in for SPC's 1000–925 mb, since our data has no 1000 mb level. (6cee9d2)
+
+### Changed
+- The EPVg maps use SPC's color steps and colors (−3/−2/−1/0/+1 PVU), so a color means the same value on both sites. Checked against SPC's own layers computed from the same HRRR analysis: correlation 0.93–0.97, values within about 10%. (bed9e16)
+
+## 2026-12-10
+
+### Added
+- **Click-to-open parameter tabs** in SPC's order, replacing the SPC Menu and Parameter dropdowns. Long lists open in columns, the tab holding the map on screen is underlined, and that map is highlighted in its list. The Beta menu moved to the end, as on SPC's page. (20b9f67)
+- **Change Sector panel**: Full CONUS, the 7 regional views, and a map of the 116 forecast offices colored by NWS region. Hover over an office to see its name, click to open it. The header shows the sector with the office's city. (20b9f67)
+- Footer credit and contact lines. (2f4436f)
+
+### Changed
+- Removed the Check Now button; the page checks for new hours on its own. (a1425e8)
+- Removed the footer link to the old Streamlit page. (2f4436f)
+
+### Fixed
+- **Dendritic Growth Layer Depth & RH**: the lines no longer break into pieces over the West. Each profile now starts at the ground, the mean RH is averaged through the whole layer, and ground colder than −17°C gives a depth of 0. (13fa3d2)
+- The storm-relative wind layer fallback no longer picks a below-ground (blank) level. (13fa3d2)
+- LWX now lights up with the Northeast regional view on the sector map. Reported by Scott Thomas. (b152706)
+
+## 2026-12-09
+
+### Added
+- **Beta menu**: SHERBE, Tornadic 0–1km EHI, Tornadic Tilting & Stretching, and Prob EF0+/EF2+/EF4+ (given a right-moving supercell), from SPC's published formulas. (3b74b22)
+- The hour slider keeps 7 hours (−6h to Latest). (a9734d9)
+
+### Changed
+- The winter maps (Lake Effect Snow 1 and 2, Dendritic Growth Layer) use the same distance-based smoothing as the other maps. (67b885f)
+- The page preloads only the hours next to the one shown, and checks for new hours only while its tab is visible. (a9734d9)
+
+### Fixed
+- SHERBE contours close: blank effective shear and CIN count as 0, as on SPC's maps. (dc9cfaa)
+
+## 2026-11-30
+
+### Added
+- **Drawing and annotation tools** (Draw button or D): pen, fronts and boundaries, H/L, area outlines and text boxes. Drawings are saved in the browser and included in downloads and GIFs. (2cb409a)
+- "Copy map" link and Ctrl+C: copies the map with its drawings. (1fb79bb)
+- Dark mode toggle; the maps stay as drawn. (f8d0a47)
+- 850mb Moisture Transport map (Heavy Rainfall), SPC style. (f23f6cf)
+- Each hour is drawn again when SPC posts its final analysis (`REDRAW_FINAL` in `render_hourly.py`). (e9e1a44)
+- Option B preview page at `/b/`, with maps drawn in the browser (experimental). (fff0bdd)
+
+### Changed
+- Smoother Precipitable Water map. (f23f6cf)
+- Removed the combined "Precipitable Water & 850mb Moisture Transport" map; the separate maps replace it. (acc6b68)
+
+### Fixed
+- Office and region maps were being computed on the whole CONUS grid (the data's 0–360° longitudes never matched the areas' −180–180°), so barb spacing, "H" labels and hodograph points were wrong on sector maps. (4669660)
+
+### Start
+- Repository created from the existing app. (edfbdb3)
