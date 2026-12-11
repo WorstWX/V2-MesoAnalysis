@@ -2441,6 +2441,20 @@ for _bot, _top in (('sfc', 925), (925, 850), (850, 700), (700, 500)):
         'smooth_sigma_km': 9.0, 'smooth_sigma_km_conus': 24.0,
         'theta_color': '#b40404',
     }
+# EPVg (geostrophic equivalent potential vorticity) of a layer, over the frontogenesis at the layer's base, like
+# SPC's 800-750mb / 650-500mb EPVg maps (the SFCOA file has 925/850/700/500/250 mb only, so the layers here are
+# 850-700 and 700-500 mb). EPVg < 0: unstable to slantwise (CSI) or upright motion; 0-0.25: weak symmetric
+# stability. Both favor banded snow where frontogenesis drives ascent and the layer is near saturation.
+EPVG_LEVELS = [-1000, -1.0, -0.5, -0.25, 0.0, 0.25]          # PVU
+EPVG_COLORS = ['#144e8c', '#d02ad0', '#2ca02c', '#f59a9a', '#bfe6ff']
+EPVG_FGEN_LINES = [2, 4, 6, 8, 10, 15, 20, 30]                # K/100km/3hr, red
+for _bot, _top in ((850, 700), (700, 500)):
+    PARAMETERS[f'{_bot}-{_top}mb EPVg'] = {
+        'title': f'{_bot}-{_top}mb EPVg (PVU), {_bot}mb Frontogenesis (red, K/100km/3hr) & Layer RH ≥ 80% (hatched)',
+        'plot_type': 'epvg', 'layer': (_bot, _top),
+        'smooth_sigma_km': 12.0, 'smooth_sigma_km_conus': 30.0,
+        'height_smooth_km': 45.0,      # heights are smoothed this much before the geostrophic wind is taken
+    }
 PARAMETERS['Surface Frontogenesis'] = {
     'title': 'Surface Petterssen Frontogenesis (K/100km/3hr), Theta (K) & 10m Wind (kt)',
     'plot_type': 'level_diag', 'diag': 'fgen', 'level': 'sfc',
@@ -2628,6 +2642,8 @@ SPC_CATEGORIES = {
         'Lake Effect Snow 2',
         'Snow Squall Parameter',
         'Dendritic Growth Layer Depth & RH',
+        '850-700mb EPVg',
+        '700-500mb EPVg',
     ],
     'Beta': [
         'SHERBE',
@@ -3239,6 +3255,48 @@ def _layer_mean_theta_wind(ds_main, z_dim, layer):
     return theta, u, v, note
 
 
+def _epvg_fields(ds_main, z_dim, cfg):
+    """(EPVg in PVU, frontogenesis at the layer's base in K/100km/3hr, layer-mean RH in %) for cfg['layer'].
+
+    EPVg = -g [ (f + zeta_g) d(theta_e)/dp - d(v_g)/dp d(theta_e)/dx + d(u_g)/dp d(theta_e)/dy ], from the layer's
+    two levels: vertical derivatives as differences across the layer, horizontal ones from the layer means.
+    Geostrophic wind from heights smoothed by cfg['height_smooth_km'] (raw 3-km heights make it noisy). All three
+    fields are blank where the layer's base is below the ground (those levels are only filled in from above)."""
+    grad = _earth_gradient_fn(ds_main.longitude.values, ds_main.latitude.values)
+    lat = np.asarray(ds_main.latitude.values, dtype=np.float64)
+    f_cor = 2.0 * 7.2921e-5 * np.sin(np.deg2rad(lat))
+    p_vals = ds_main[z_dim].values.astype(np.float64)
+    p_hpa = p_vals / 100.0 if np.nanmax(p_vals) > 2000 else p_vals
+    g_per_kg = _mixr_is_g_per_kg(ds_main, z_dim)
+    sh = cfg.get('height_smooth_km', 45.0) / 3.0          # grid points (3 km)
+    s_in = DIAG_INPUT_SMOOTH_PTS
+    lv = []
+    for lev in cfg['layer']:
+        k = int(np.argmin(np.abs(p_hpa - lev)))
+        pa = float(p_hpa[k])
+        fl = _level_fields_filled(ds_main, z_dim, ds_main.isel({z_dim: k}), pa)
+        t = fl['tmpk']
+        q = np.maximum(fl['mixr'] * (0.001 if g_per_kg else 1.0), 1e-7)
+        td = np.minimum(_td_from_q(pa, q), t)
+        th_e = t * (1000.0 / pa) ** (0.2854 * (1 - 0.28 * q)) * np.exp(q * (1 + 0.81 * q) * (3376.0 / _lcl_t(t, td) - 2.54))
+        rh = np.clip(_es_hpa(td) / _es_hpa(t) * 100.0, 0.0, 100.0)
+        zx, zy = grad(_smooth(fl['hght'], sh))
+        ug, vg = -9.80665 / f_cor * zy, 9.80665 / f_cor * zx
+        lv.append(dict(p=pa, t=t, u=fl['uwin'], v=fl['vwin'], th_e=_smooth(th_e, s_in), rh=rh, ug=ug, vg=vg))
+    b, t_ = lv
+    dp = (t_['p'] - b['p']) * 100.0                          # Pa (negative: the top has the lower pressure)
+    dth_dp = (t_['th_e'] - b['th_e']) / dp
+    dug_dp, dvg_dp = (t_['ug'] - b['ug']) / dp, (t_['vg'] - b['vg']) / dp
+    tx, ty = grad(0.5 * (b['th_e'] + t_['th_e']))
+    vgx, _ = grad(0.5 * (b['vg'] + t_['vg']))
+    _, ugy = grad(0.5 * (b['ug'] + t_['ug']))
+    epv = -9.80665 * ((f_cor + vgx - ugy) * dth_dp - dvg_dp * tx + dug_dp * ty) * 1e6
+    fgen = _fgen_and_tadv(grad, b['t'] * (1000.0 / b['p']) ** 0.2857, b['u'], b['v'], 'fgen')
+    rh = 0.5 * (b['rh'] + t_['rh'])
+    under = ds_main['pres_sfc'].values.astype(np.float64) / 100.0 < cfg['layer'][0]
+    return tuple(np.where(under, np.nan, x) for x in (epv, fgen, rh))
+
+
 _EARTH_R = 6371000.0
 
 
@@ -3751,6 +3809,9 @@ def get_parameter_data(ds_main, param_key):
 
     elif cfg.get('plot_type') == 'dgz_composite':
         return _in_strips(compute_dgz_depth_and_rh, ds_main, z_dim), None, None
+
+    elif cfg.get('plot_type') == 'epvg':
+        return _epvg_fields(ds_main, z_dim, cfg), None, None
 
     else:
         return ds_main[cfg['var_name']].values * cfg['scale'], None, None
@@ -4583,6 +4644,24 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
         cs_depth = ax.contour(x_sub, y_sub, depth_s, levels=cfg['depth_levels'],
                               colors=cfg['depth_colors'], linewidths=cfg['depth_linewidths'], zorder=2.3)
         ax.clabel(cs_depth, inline=True, fmt='%d', fontsize=CONTOUR_LABEL_SIZE)
+
+    elif cfg['plot_type'] == 'epvg':
+        epv, fgen, rh = data
+        sig = _sigma_pts(cfg, wfo)
+        e_s = _smooth(_crop(epv), sig)[::skip_fill, ::skip_fill]
+        f_s = _smooth(_crop(fgen), sig)[::skip_fill, ::skip_fill]
+        r_s = _smooth(_crop(rh), sig)[::skip_fill, ::skip_fill]
+        ax.contourf(x_sub, y_sub, e_s, levels=EPVG_LEVELS, colors=EPVG_COLORS, alpha=0.8, zorder=1.5)
+        with matplotlib.rc_context({'hatch.color': '#6b6b6b', 'hatch.linewidth': 0.6}):
+            cs_h = ax.contourf(x_sub, y_sub, r_s, levels=[80, 101], colors='none', hatches=['////'], zorder=1.6)
+        if hasattr(cs_h, 'set_hatchcolor'):
+            cs_h.set_hatchcolor('#6b6b6b')
+        cs_f = ax.contour(x_sub, y_sub, f_s, levels=EPVG_FGEN_LINES, colors='#e00000', linewidths=1.3, zorder=2.4)
+        ax.clabel(cs_f, inline=True, fmt='%g', fontsize=CONTOUR_LABEL_SIZE, colors='#e00000')
+        edges = [EPVG_LEVELS[1] - 0.5] + EPVG_LEVELS[1:] + [EPVG_LEVELS[-1] + 0.25]
+        cb = _band_legend(fig, ax, edges, EPVG_COLORS, f"EPVg (PVU)   ·   blank where {cfg['layer'][0]}mb is below ground")
+        cb.set_ticks(EPVG_LEVELS[1:])
+        cb.ax.set_xticklabels([f'{v:g}' for v in EPVG_LEVELS[1:]])
 
     elif cfg['plot_type'] == 'contour':
         start, stop, step = cfg['contour_range']
