@@ -137,7 +137,17 @@
   .mapbox { display: flex; justify-content: center; margin-top: 4px; min-height: 200px; }
   .map { position: relative; display: inline-block; line-height: 0; }
   .map img.main { display: block; max-width: 100%; height: auto; }
-  .map img.ovl { position: absolute; pointer-events: none; }
+  .map img.ovl, .map img.lay { position: absolute; pointer-events: none; }
+  .map img.lay.full { left: 0; top: 0; width: 100%; height: 100%; }
+  .toggles { display: flex; flex-direction: column; gap: 4px; justify-content: center; }
+  /* radar color key: MRMS composite reflectivity, shown while "Show radar" is on */
+  .radleg { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px;
+            font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+  .radleg[hidden] { display: none; }
+  .radleg .bar { display: flex; align-items: flex-end; }
+  .radleg .bar span { position: relative; width: 22px; height: 10px; }
+  .radleg .bar span i { position: absolute; left: -6px; top: 11px; font-style: normal; font-size: 10px; line-height: 1; }
+  .radleg .bar { padding-bottom: 11px; }
   .msg { padding: 60px 20px; color: var(--muted); font-size: 15px; text-align: center; line-height: 1.5; }
   .msg.err { color: var(--err); }
   .loading { position: absolute; right: 8px; top: 8px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px;
@@ -199,16 +209,22 @@
     <button id="loop" title="Play the hours as a loop">▶ Loop</button>
     <button id="gifbtn" class="primary">🎞️ Create GIF</button>
     <button id="drawbtn" title="Draw fronts, notes and outlines on the map (D)">✏️ Draw<span class="badge" id="drawcount" hidden></span></button>
-    <label class="toggle"><input type="checkbox" id="cwa"><span class="sw"></span>Show CWA boundaries</label>
+    <div class="toggles">
+      <label class="toggle"><input type="checkbox" id="cwa"><span class="sw"></span>Show CWA boundaries</label>
+      <label class="toggle" title="MRMS composite reflectivity at the analysis hour, under the map's lines"><input type="checkbox" id="radar"><span class="sw"></span>Show radar</label>
+    </div>
   </div>
 
   <div id="drawbar" hidden></div>
 
   <div class="dqwarn" id="dqwarn" role="status" hidden></div>
   <div class="crumb" id="crumb"></div>
+  <div class="radleg" id="radleg" hidden></div>
   <div class="mapbox" id="mapbox">
     <div class="map" id="map" hidden>
       <img class="main" id="img" alt="">
+      <img class="lay" id="radimg" alt="" hidden>
+      <img class="lay full" id="linesimg" alt="" hidden>
       <img class="ovl" id="ovl" alt="" crossorigin="anonymous" hidden>
       <div class="loading" id="loading">Loading…</div>
     </div>
@@ -259,7 +275,7 @@ const DATA = (qs.get("data") || CFG.DATA_URL).replace(/\/?$/, "/");
 const $ = id => document.getElementById(id);
 
 let manifest = null, lastCheck = 0, loopTimer = null, drawSeq = 0, lastHash = "";
-const S = {cat: null, param: null, area: null, off: 0, cwa: false};
+const S = {cat: null, param: null, area: null, off: 0, cwa: false, radar: false};
 const indexCache = new Map();          // hour path -> index.json
 const blobCache = new Map();           // key -> object URL (LRU)
 const BLOB_MAX = 120;
@@ -295,7 +311,8 @@ function lruGet(k) { const v = blobCache.get(k); if (v) { blobCache.delete(k); b
 function lruSet(k, v) {
   blobCache.set(k, v);
   while (blobCache.size > BLOB_MAX) { const [ok, ov] = blobCache.entries().next().value; blobCache.delete(ok);
-    Promise.resolve(ov).then(x => x && x.url && URL.revokeObjectURL(x.url)).catch(() => {}); }
+    Promise.resolve(ov).then(x => { if (x && x.url) URL.revokeObjectURL(x.url); if (x && x.lines) URL.revokeObjectURL(x.lines); })
+      .catch(() => {}); }
 }
 // One map: {url, box:[l,t,w,h], w, h} or {note} / {error}
 async function getMap(hour, slug, param) {
@@ -311,16 +328,39 @@ async function getMap(hour, slug, param) {
     const e = a.maps[param];
     if (!e) return a.errors && a.errors[param] ? {error: "This map failed to draw for this hour: " + a.errors[param]}
                                                : {note: "This map is not available for this hour."};
-    const [off, len, l, t, w, h, pw, ph] = e;
-    const r = await fetch(DATA + hour.path + a.file, {headers: {Range: `bytes=${off}-${off + len - 1}`}});
-    let buf;
-    if (r.status === 206) buf = await r.arrayBuffer();
-    else if (r.ok) buf = (await r.arrayBuffer()).slice(off, off + len);   // server ignored Range
-    else throw new Error(`HTTP ${r.status}`);
-    return {url: URL.createObjectURL(new Blob([buf], {type: "image/png"})), box: [l, t, w, h], w: pw, h: ph};
+    const [off, len, l, t, w, h, pw, ph, loff, llen] = e;
+    return {url: await fetchRange(DATA + hour.path + a.file, off, len), box: [l, t, w, h], w: pw, h: ph,
+            file: DATA + hour.path + a.file, lines: llen ? [loff, llen] : null,
+            radar: a.radar || null, radarTime: a.radar_time || null};
   })();
   lruSet(key, p);
   try { return await p; } catch (err) { blobCache.delete(key); throw err; }
+}
+// One piece of a bundle file as an object URL
+async function fetchRange(url, off, len) {
+  const r = await fetch(url, {headers: {Range: `bytes=${off}-${off + len - 1}`}});
+  let buf;
+  if (r.status === 206) buf = await r.arrayBuffer();
+  else if (r.ok) buf = (await r.arrayBuffer()).slice(off, off + len);   // server ignored Range
+  else throw new Error(`HTTP ${r.status}`);
+  return URL.createObjectURL(new Blob([buf], {type: "image/png"}));
+}
+// Radar for a map (only fetched while "Show radar" is on): {radar: url, lines: url, time} or null if the hour has none
+async function getRadar(m) {
+  if (!m || !m.url || !m.radar || !m.lines) return null;
+  const key = m.file + "|radar|" + m.radar[0] + "|" + m.lines[0];
+  const hit = lruGet(key);
+  if (hit) return hit;
+  const p = Promise.all([fetchRange(m.file, m.radar[0], m.radar[1]), fetchRange(m.file, m.lines[0], m.lines[1])])
+    .then(([radar, lines]) => ({url: radar, radar, lines, time: m.radarTime}));
+  lruSet(key, p);
+  try { return await p; } catch (err) { blobCache.delete(key); throw err; }
+}
+function radarKey(time) {
+  const steps = [["#0300f4", 15], ["#02fd02", 20], ["#01c501", 25], ["#008e00", 30], ["#fdf802", 35], ["#e5bc00", 40],
+                 ["#fd9500", 45], ["#fd0000", 50], ["#d40000", 55], ["#bc0000", 60], ["#f800fd", 65], ["#9854c6", 70]];
+  const bar = steps.map(([c, v]) => `<span style="background:${c};opacity:.75">${v % 15 === 0 ? `<i>${v}</i>` : ""}</span>`).join("");
+  return `<span>Radar: MRMS composite reflectivity (dBZ)${time ? `, ${esc(time)}` : ""}</span><span class="bar">${bar}</span>`;
 }
 const hourAt = off => manifest.hours[Math.min(-off, manifest.hours.length - 1)];
 const areaBySlug = s => manifest.areas.find(a => a.slug === s);
@@ -639,6 +679,21 @@ async function draw() {
       if (seq !== drawSeq) return;
     }
     img.alt = `${S.param} — ${areaName(S.area)} — ${hourLong(hour)}`;
+    let rad = null;
+    if (S.radar) {
+      try { rad = await getRadar(m); } catch (_) { rad = null; }
+      if (seq !== drawSeq) return;
+    }
+    const ri = $("radimg"), li = $("linesimg"), leg = $("radleg");
+    if (rad) {
+      const [l, t2, w, h] = m.box;
+      Object.assign(ri.style, {left: l * 100 + "%", top: t2 * 100 + "%", width: w * 100 + "%", height: h * 100 + "%"});
+      if (ri.getAttribute("src") !== rad.radar) ri.src = rad.radar;
+      if (li.getAttribute("src") !== rad.lines) li.src = rad.lines;
+      ri.hidden = li.hidden = false;
+    } else ri.hidden = li.hidden = true;
+    leg.hidden = !S.radar;
+    if (S.radar) leg.innerHTML = rad ? radarKey(rad.time) : "<span>No radar was drawn for this hour.</span>";
     const ov = $("ovl"), ou = overlayUrl(S.area);
     if (S.cwa && ou) {
       const [l, t2, w, h] = m.box;
@@ -664,7 +719,7 @@ function prefetchNeighbors() {
   // the hour on each side of this one, so stepping the slider is instant (the loop and GIF load the rest as needed)
   for (const o of [S.off - 1, S.off + 1]) {
     if (o > 0 || -o > manifest.hours.length - 1) continue;
-    getMap(hourAt(o), S.area, S.param).catch(() => {});
+    getMap(hourAt(o), S.area, S.param).then(m => S.radar ? getRadar(m) : null).catch(() => {});
   }
 }
 
@@ -672,6 +727,7 @@ function prefetchNeighbors() {
 function writeHash() {
   const p = new URLSearchParams({p: S.param, a: S.area, t: S.off});
   if (S.cwa) p.set("cwa", "1");
+  if (S.radar) p.set("radar", "1");
   lastHash = p.toString();
   if (location.hash.slice(1) !== lastHash) history.replaceState(null, "", "#" + lastHash);
 }
@@ -681,6 +737,7 @@ function readHash() {
   if (p.get("a")) S.area = p.get("a");
   if (p.get("t")) S.off = Math.min(0, parseInt(p.get("t"), 10) || 0);
   S.cwa = p.get("cwa") === "1";
+  S.radar = p.get("radar") === "1";
 }
 function catOf(param) { const c = manifest.categories.find(c => c.params.includes(param)); return c ? c.name : null; }
 
@@ -688,6 +745,7 @@ function catOf(param) { const c = manifest.categories.find(c => c.params.include
 $("zoomout").onclick = () => { const a = areaBySlug(S.area); if (a && a.zoom) { S.area = a.zoom; buildMenus(); draw(); } };
 $("hour").oninput = e => { S.off = parseInt(e.target.value, 10); buildSlider(); draw(); };
 $("cwa").onchange = e => { S.cwa = e.target.checked; draw(); };
+$("radar").onchange = e => { S.radar = e.target.checked; draw(); };
 $("loop").onclick = () => {
   if (loopTimer) { stopLoop(); return; }
   $("loop").textContent = "⏸ Stop";
@@ -732,7 +790,7 @@ document.addEventListener("keydown", e => {
 window.addEventListener("resize", () => { fitHeight(); if (openCat) showMenu(); });
 window.addEventListener("hashchange", () => {     // a pasted link in an open tab
   if (!manifest || location.hash.slice(1) === lastHash) return;
-  stopLoop(); readHash(); $("cwa").checked = S.cwa; S.cat = catOf(S.param) || S.cat; setMenu(null); closeSectors();
+  stopLoop(); readHash(); $("cwa").checked = S.cwa; $("radar").checked = S.radar; S.cat = catOf(S.param) || S.cat; setMenu(null); closeSectors();
   buildMenus(); buildSlider(); draw();
 });
 $("copylink").onclick = e => {
@@ -748,7 +806,7 @@ $("dlpng").onclick = async e => {
   if (!c) return;
   c.toBlob(b => saveBlob(b, `${safe(S.param)}_${S.area}_${hour.id}.png`), "image/png");
 };
-// Copy map: the same picture as Download (map, CWA lines, drawings) onto the clipboard
+// Copy map: the same picture as Download (map, radar, CWA lines, drawings) onto the clipboard
 async function copyMap() {
   const a = $("copyimg"), say = (t, ms) => { a.textContent = t; setTimeout(() => a.textContent = "Copy map", ms || 1500); };
   if (!manifest || !navigator.clipboard || !window.ClipboardItem) { say("This browser can't copy pictures; use Download", 3500); return; }
@@ -778,7 +836,8 @@ function loadImg(url) {
   return new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous";
     i.onload = () => res(i); i.onerror = () => rej(new Error("image failed to load")); i.src = url; });
 }
-// Map (+ CWA overlay when on) on a canvas; size = scale x the map's own size, or forced w/h
+// Map (+ radar under the map's lines, + CWA overlay, when on) and the drawings on a canvas;
+// size = scale x the map's own size, or forced w/h
 async function composeFrame(hour, scale, w, h) {
   const m = await getMap(hour, S.area, S.param);
   if (!m.url) return null;
@@ -789,6 +848,12 @@ async function composeFrame(hour, scale, w, h) {
   g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
   g.imageSmoothingQuality = "high";
   g.drawImage(img, 0, 0, c.width, c.height);
+  const rad = S.radar ? await getRadar(m).catch(() => null) : null;
+  if (rad) {
+    const [l, t, bw, bh] = m.box;
+    g.drawImage(await loadImg(rad.radar), l * c.width, t * c.height, bw * c.width, bh * c.height);
+    g.drawImage(await loadImg(rad.lines), 0, 0, c.width, c.height);
+  }
   const ou = overlayUrl(S.area);
   if (S.cwa && ou) {
     const o = await loadImg(ou);
@@ -807,7 +872,7 @@ function openGif() {
   for (let o = -(n - 1); o <= 0; o++) opts.push({label: hourLabel(hourAt(o), o), value: o});
   fillSelect($("gifstart"), opts, -(n - 1));
   fillSelect($("gifend"), opts, 0);
-  $("gifsub").innerHTML = `<b>${esc(S.param)}</b><br>${esc(areaName(S.area))}${S.cwa ? " · with CWA boundaries" : ""}`;
+  $("gifsub").innerHTML = `<b>${esc(S.param)}</b><br>${esc(areaName(S.area))}${S.cwa ? " · with CWA boundaries" : ""}${S.radar ? " · with radar" : ""}`;
   $("gifstatus").textContent = ""; $("gifprev").style.display = "none"; $("gifdl").hidden = true;
   $("gifmake").disabled = false;
   $("gifdlg").showModal();
@@ -926,7 +991,7 @@ async function refresh() {
 async function start() {
   S.area = CFG.DEFAULT_AREA; S.param = CFG.DEFAULT_PARAM || null;
   readHash();
-  $("cwa").checked = S.cwa;
+  $("cwa").checked = S.cwa; $("radar").checked = S.radar;
   try {
     await loadManifest();
   } catch (e) {

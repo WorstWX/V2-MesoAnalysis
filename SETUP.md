@@ -26,6 +26,7 @@ cron-job.org ──every 10 min──▶ GitHub Actions: plan → 12 machines dr
 - `SHARDS`: how many machines draw at once (up to 19)
 - `KEEP_HOURS`: how many hours are kept
 - `REDRAW_FINAL`: set to `False` to skip the second drawing of each hour (the final version), which halves the GitHub machine time
+- `RADAR`: set to `False` to stop drawing the radar layer (MRMS composite reflectivity, for the viewer's "Show radar" switch) and the line-work layer each map gets so its lines can sit on top of the radar. Together they add roughly a third to drawing time and about double the stored map data (still cents a month).
 
 **Expected cost:**
 - AWS: about $1–2 a month. CloudFront's free 1 TB a month covers the downloads, and a $5 budget alert is the safety net.

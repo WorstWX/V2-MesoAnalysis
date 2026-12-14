@@ -4148,9 +4148,52 @@ def _axes_box_in_saved_png(fig, ax, pad_inches):
         return None
 
 
-def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_box=False):
+def _lines_layer_png(fig, ax, pad_inches):
+    """The map's line work alone -- contours and their labels, barbs, arrows, text, state/county/CWA lines -- on a
+    transparent PNG with the same size and frame as the map saved with bbox_inches='tight'. The static viewer stacks
+    it over the radar layer so the lines stay on top of the radar, as on SPC's page. Left out: the color fills
+    (filled contours and hatching, meshes, images, the ocean) and everything outside the frame (title, legends).
+    Call right after savefig, before fig.clear()."""
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.collections import QuadMesh
+    from matplotlib.contour import ContourSet
+    from matplotlib.image import AxesImage
+    renderer = FigureCanvasAgg(fig).get_renderer()
+    bbox = fig.get_tightbbox(renderer).padded(pad_inches)      # the same box the map was saved with
+    hidden = []
+
+    def hide(a):
+        if a is not None and a.get_visible():
+            a.set_visible(False)
+            hidden.append(a)
+    keep_axes = {ax, *getattr(ax, 'child_axes', [])}
+    for other in fig.axes:
+        if other not in keep_axes:
+            hide(other)
+    for t in fig.texts:
+        hide(t)
+    for t in (ax.title, getattr(ax, '_left_title', None), getattr(ax, '_right_title', None)):
+        hide(t)
+    for a in ax.get_children():
+        if isinstance(a, ContourSet) and a.filled:
+            hide(a)
+        elif isinstance(a, (QuadMesh, AxesImage)):
+            hide(a)
+        elif type(a).__name__ == 'FeatureArtist' and str(getattr(a, '_kwargs', {}).get('facecolor', 'none')).lower() != 'none':
+            hide(a)                                                 # the ocean fill
+    try:
+        buf = io.BytesIO()
+        fig.savefig(buf, format='png', dpi=RENDER_DPI, bbox_inches=bbox, pad_inches=0, transparent=True)
+        return buf.getvalue()
+    finally:
+        for a in hidden:
+            a.set_visible(True)
+
+
+def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_box=False, lines_layer=False):
     """PNG bytes of one map. return_box=True (static renderer): returns (png, box), box = the map frame's
-    [left, top, width, height] as fractions of the image, used to line up the CWA outline overlay."""
+    [left, top, width, height] as fractions of the image, used to line up the CWA outline overlay.
+    lines_layer=True (with return_box): returns (png, box, lines_png), see _lines_layer_png."""
     from matplotlib.colors import LinearSegmentedColormap
 
     t_start = time.perf_counter()
@@ -4904,6 +4947,12 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
     buf = io.BytesIO()
     fig.savefig(buf, format='png', bbox_inches='tight', pad_inches=0.18, dpi=RENDER_DPI)
     box = _axes_box_in_saved_png(fig, ax, 0.18) if return_box else None
+    lines_png = None
+    if lines_layer:
+        try:
+            lines_png = _lines_layer_png(fig, ax, 0.18)
+        except Exception as e:
+            print(f"[lines layer] {parameter} | {wfo}: {type(e).__name__}: {e}", flush=True)
     fig.clear()
     t_end = time.perf_counter()
     if LOG_TIMINGS:
@@ -4912,6 +4961,8 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
         print(f"[timing] {parameter} | {wfo} | {src_kind} | data {t_data - t_start:.1f}s | base map {t_base - t_data:.1f}s"
               f" | fields {t_plot - t_base:.1f}s | save {t_end - t_plot:.1f}s | total {t_end - t_start:.1f}s | {who}",
               flush=True)
+    if return_box and lines_layer:
+        return buf.getvalue(), box, lines_png
     return (buf.getvalue(), box) if return_box else buf.getvalue()
 
 

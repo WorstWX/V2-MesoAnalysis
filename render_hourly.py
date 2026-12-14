@@ -67,6 +67,18 @@ DQ_WATER_K = 3.0          # mean 2-m T or dewpoint change over open water that f
 DQ_BIG_K = 5.0            # ...or a change this big ...
 DQ_BIG_SHARE = 0.25       # ...over this share of the whole grid
 DQ_MAX_GAP_H = 3          # only hours this close together are compared
+# Radar: MRMS composite reflectivity (strongest echo in each column, 0.01 deg, every 2 min) from NOAA's open
+# data on AWS, the file closest to each analysis hour. Drawn per area as a transparent layer that the viewer stacks
+# between the map and the map's line work (its "lines layer") when "Show radar" is on.
+RADAR = True
+MRMS_URL = 'https://noaa-mrms-pds.s3.amazonaws.com/'
+MRMS_PRODUCT = 'CONUS/MergedReflectivityQCComposite_00.50'
+RADAR_MAX_OFFSET_MIN = 6                  # use no file further than this from the analysis hour
+RADAR_MIN_DBZ = 15                        # weaker echoes left out
+RADAR_ALPHA = 0.6                         # see-through, so the fields underneath still show
+RADAR_LEVELS = list(range(15, 75, 5)) + [100]   # NWS reflectivity colors: 15-20 ... 65-70, 70+ dBZ
+RADAR_COLORS = ['#0300f4', '#02fd02', '#01c501', '#008e00', '#fdf802', '#e5bc00', '#fd9500',
+                '#fd0000', '#d40000', '#bc0000', '#f800fd', '#9854c6']
 
 
 def log(msg):
@@ -287,17 +299,29 @@ def shrink_png(png):
     return out.getvalue() if out.tell() < len(png) else png
 
 
+def shrink_rgba(png):
+    """Palette PNG that keeps transparency (for the lines layer)."""
+    from PIL import Image
+    im = Image.open(io.BytesIO(png)).convert('RGBA')
+    q = im.quantize(colors=PNG_COLORS, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
+    out = io.BytesIO()
+    q.save(out, format='PNG', optimize=True)
+    return out.getvalue() if out.tell() < len(png) else png
+
+
 def render_one(job):
-    """job = (path, slug, label, param) -> (slug, param, png|None, box|None, size|None, error|None, seconds)"""
+    """job = (path, slug, label, param) -> (slug, param, (png, lines png)|None, box|None, size|None, error|None, s)"""
     path, slug, label, param = job
     core = _core()
     t0 = time.perf_counter()
     try:
-        png, box = core._draw_map_png(path, param, label, show_cwa=False, return_box=True)
+        png, box, lines = core._draw_map_png(path, param, label, show_cwa=False, return_box=True, lines_layer=RADAR)
         png = shrink_png(png)
+        lines = shrink_rgba(lines) if lines else None
         from PIL import Image
         size = Image.open(io.BytesIO(png)).size
-        return slug, param, png, [float(v) for v in box] if box else None, size, None, time.perf_counter() - t0
+        return (slug, param, (png, lines), [float(v) for v in box] if box else None, size, None,
+                time.perf_counter() - t0)
     except Exception as e:
         return slug, param, None, None, None, f"{type(e).__name__}: {e}"[:300], time.perf_counter() - t0
     finally:
@@ -345,7 +369,7 @@ def shrink_overlay(png):
 
 
 def render_hour(core, path, areas, tree, workers):
-    """Draw every map for one SFCOA file. Returns ({slug: {param: (png, box, size)}}, {slug: {param: err}})."""
+    """Draw every map for one SFCOA file. Returns ({slug: {param: ((png, lines), box, size)}}, {slug: {param: err}})."""
     params = [p for c in tree for p in c['params']]
     jobs = [(path, slug, label, p) for slug, label, _, _ in areas for p in params
             if (p, label) not in SKIP]
@@ -387,24 +411,141 @@ def render_hour(core, path, areas, tree, workers):
     return results, errors
 
 
-def upload_bundles(store, base, results, errors, areas):
-    """One bundle per area; returns this machine's piece of index.json."""
+def upload_bundles(store, base, results, errors, areas, radar=None):
+    """One bundle per area; returns this machine's piece of index.json. A map's entry is
+    [offset, length, frame left, top, width, height, image width, height] plus [lines offset, lines length] when it
+    has a lines layer; radar = {slug: (png, 'HH:MM:SSZ')} adds the area's radar layer as 'radar': [offset, length]."""
     index, total = {}, 0
     for slug, _, _, _ in areas:
         maps = results.get(slug, {})
         if not maps and not errors.get(slug):
             continue
         blob, entry, off = io.BytesIO(), {}, 0
-        for param, (png, box, size) in maps.items():
+        for param, ((png, lines), box, size) in maps.items():
             blob.write(png)
             entry[param] = [off, len(png)] + (box or [0, 0, 1, 1]) + list(size)
             off += len(png)
+            if lines:
+                blob.write(lines)
+                entry[param] += [off, len(lines)]
+                off += len(lines)
+        rad = (radar or {}).get(slug)
+        if maps and rad:
+            blob.write(rad[0])
+            rad_entry = {'radar': [off, len(rad[0])], 'radar_time': rad[1]}
+            off += len(rad[0])
+        else:
+            rad_entry = {}
         if maps:
             store.put(base + f"{slug}.bin", blob.getvalue(), 'application/octet-stream', CACHE_IMMUTABLE)
         total += off
-        index[slug] = {'file': f"{slug}.bin", 'maps': entry, 'errors': errors.get(slug, {})}
+        index[slug] = {'file': f"{slug}.bin", 'maps': entry, 'errors': errors.get(slug, {}), **rad_entry}
     log(f"  uploaded {total / 1e6:.1f} MB in {sum(1 for a in index.values() if a['maps'])} bundles")
     return index
+
+
+def frame_px(maps):
+    """(width, height) in pixels of the map frame of an area, from one of its drawn maps."""
+    _, box, size = next(iter(maps.values()))
+    return max(50, round(box[2] * size[0])), max(50, round(box[3] * size[1]))
+
+
+def fetch_mrms(hour_id):
+    """MRMS composite reflectivity closest to the analysis hour: (dBZ grid north->south, lats, lons, 'HH:MM:SSZ'),
+    or None if there is no file within RADAR_MAX_OFFSET_MIN. lats/lons are 1-D (regular 0.01 deg grid)."""
+    import gzip
+    import urllib.request
+    import numpy as np
+    when = datetime.strptime(hour_id, '%Y%m%d%H').replace(tzinfo=timezone.utc)
+    keys = []
+    for t in (when - timedelta(hours=1), when):
+        prefix = f"{MRMS_PRODUCT}/{t:%Y%m%d}/MRMS_MergedReflectivityQCComposite_00.50_{t:%Y%m%d-%H}"
+        xml = urllib.request.urlopen(f"{MRMS_URL}?list-type=2&prefix={prefix}", timeout=30).read().decode()
+        keys += re.findall(r'<Key>([^<]+)</Key>', xml)
+
+    def stamp(k):
+        return datetime.strptime(re.search(r'_(\d{8}-\d{6})\.grib2', k).group(1), '%Y%m%d-%H%M%S').replace(tzinfo=timezone.utc)
+    keys = [k for k in keys if abs((stamp(k) - when).total_seconds()) <= RADAR_MAX_OFFSET_MIN * 60]
+    if not keys:
+        return None
+    key = min(keys, key=lambda k: abs((stamp(k) - when).total_seconds()))
+    raw = gzip.decompress(urllib.request.urlopen(MRMS_URL + key, timeout=60).read())
+    import eccodes
+    gid = eccodes.codes_new_from_message(raw)
+    try:
+        ni, nj = eccodes.codes_get(gid, 'Ni'), eccodes.codes_get(gid, 'Nj')
+        la0, la1 = eccodes.codes_get(gid, 'latitudeOfFirstGridPointInDegrees'), eccodes.codes_get(gid, 'latitudeOfLastGridPointInDegrees')
+        lo0, lo1 = eccodes.codes_get(gid, 'longitudeOfFirstGridPointInDegrees'), eccodes.codes_get(gid, 'longitudeOfLastGridPointInDegrees')
+        vals = eccodes.codes_get_values(gid).astype(np.float32).reshape(nj, ni)
+    finally:
+        eccodes.codes_release(gid)
+    vals[vals < RADAR_MIN_DBZ] = np.nan                     # also MRMS's -999 / -99 'no coverage' values
+    lons = np.linspace(lo0, lo1, ni)
+    lons = np.where(lons > 180, lons - 360, lons)
+    return vals, np.linspace(la0, la1, nj), lons, stamp(key).strftime('%H:%M:%SZ')
+
+
+def render_radar(label, width_px, height_px, mrms):
+    """Transparent PNG of the radar for one area, sized to that area's map frame (like the CWA overlay)."""
+    core = _core()
+    import numpy as np
+    import cartopy.crs as ccrs
+    from matplotlib.colors import BoundaryNorm, ListedColormap
+    from matplotlib.figure import Figure
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    vals, lats, lons, _ = mrms
+    dpi = core.RENDER_DPI
+    fig = Figure(figsize=(width_px / dpi, height_px / dpi), dpi=dpi)
+    FigureCanvasAgg(fig)
+    ax = fig.add_axes([0, 0, 1, 1], projection=core.PROJECTION)
+    ext = core.WFO_DOMAINS.get(label, [-126.0, -66.0, 23.0, 50.0])
+    ax.set_extent(ext, crs=ccrs.PlateCarree())
+    fig.patch.set_alpha(0)
+    ax.patch.set_alpha(0)
+    ax.spines['geo'].set_visible(False)
+    rows = np.nonzero((lats >= ext[2] - 2) & (lats <= ext[3] + 2))[0]
+    cols = np.nonzero((lons >= ext[0] - 3) & (lons <= ext[1] + 3))[0]
+    if len(rows) > 1 and len(cols) > 1:
+        # about one radar cell per map pixel: every cell for an office, every 2nd-3rd for regions and CONUS
+        step = max(1, int(min(len(cols) / width_px, len(rows) / height_px)))
+        sub = vals[rows[0]:rows[-1] + 1:step, cols[0]:cols[-1] + 1:step]
+        if np.isfinite(sub).any():
+            ax.pcolormesh(lons[cols[0]:cols[-1] + 1:step], lats[rows[0]:rows[-1] + 1:step], sub,
+                          cmap=ListedColormap(RADAR_COLORS), norm=BoundaryNorm(RADAR_LEVELS, len(RADAR_COLORS)),
+                          alpha=RADAR_ALPHA, shading='nearest', transform=ccrs.PlateCarree(), rasterized=True)
+    fig.canvas.draw()
+    bbox = ax.get_window_extent().transformed(fig.dpi_scale_trans.inverted())
+    buf = io.BytesIO()
+    fig.savefig(buf, format='png', dpi=dpi, transparent=True, bbox_inches=bbox, pad_inches=0)
+    fig.clear()
+    return shrink_rgba(buf.getvalue())
+
+
+def make_radar(w, areas, results):
+    """{slug: (radar png, 'HH:MM:SSZ')} for this machine's areas, or {} when there is no radar for the hour."""
+    if not RADAR:
+        return {}
+    t0 = time.perf_counter()
+    try:
+        mrms = fetch_mrms(w['id'])
+    except Exception as e:
+        log(f"  radar: couldn't get MRMS ({type(e).__name__}: {e}); maps without radar")
+        return {}
+    if mrms is None:
+        log(f"  radar: no MRMS file within {RADAR_MAX_OFFSET_MIN} min of {w['id'][-2:]}Z; maps without radar")
+        return {}
+    out = {}
+    for slug, label, _, _ in areas:
+        maps = results.get(slug)
+        if not maps:
+            continue
+        try:
+            out[slug] = (render_radar(label, *frame_px(maps), mrms), mrms[3])
+        except Exception as e:
+            log(f"  radar {slug} failed: {type(e).__name__}: {e}")
+    log(f"  radar {mrms[3]}: {len(out)} areas, {sum(len(v[0]) for v in out.values()) / 1e6:.1f} MB, "
+        f"{time.perf_counter() - t0:.0f}s")
+    return out
 
 
 def make_overlays(store, areas, results):
@@ -415,8 +556,7 @@ def make_overlays(store, areas, results):
         maps = results.get(slug)
         if not maps:
             continue
-        _, box, size = next(iter(maps.values()))
-        w, h = max(50, round(box[2] * size[0])), max(50, round(box[3] * size[1]))
+        w, h = frame_px(maps)
         try:
             png = shrink_overlay(render_overlay(label, w, h))
         except Exception as e:
@@ -561,7 +701,8 @@ def run_shard(store, plan, shard, of, workers, only_areas=None, only_params=None
                 except Exception as e:
                     log(f"  data-check copy failed (maps still drawn): {e}")
             results, errors = render_hour(core, path, mine, tree, workers)
-            index = upload_bundles(store, base, results, errors, mine)
+            radar = make_radar(w, mine, results)
+            index = upload_bundles(store, base, results, errors, mine, radar)
             if overlays is None:
                 overlays = make_overlays(store, mine, results)
             part = {'shard': shard, 'of': of, 'categories': tree, 'overlays': overlays, 'index': index,
