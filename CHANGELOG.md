@@ -10,6 +10,7 @@ When you change something, add a line under today's date: **Added** for new maps
 - **Show radar** switch: MRMS composite reflectivity at each map's analysis hour (the file closest to the top of the hour), under the map's contours, barbs and state/county lines, as on SPC's page. Off by default; the link remembers it; Copy map, Download and GIFs include it; a color key shows the radar time. Hours drawn before today have no radar and say so.
 
 ### Changed
+- The radar color key sits under the map, so switching radar on or off no longer changes the map's size.
 - Each map now also gets a transparent "lines layer" (its line work alone), which the page stacks over the radar. It's only downloaded while radar is on. Drawing takes roughly a third longer and stored map data about doubles; set `RADAR = False` in `render_hourly.py` to turn both off.
 
 ## 2026-12-11

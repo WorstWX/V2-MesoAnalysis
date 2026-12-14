@@ -142,7 +142,7 @@
   .toggles { display: flex; flex-direction: column; gap: 4px; justify-content: center; }
   /* radar color key: MRMS composite reflectivity, shown while "Show radar" is on */
   .radleg { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px;
-            font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+            font-size: 12px; color: var(--muted); margin: 6px 0 0; }   /* under the map, so the map keeps its size */
   .radleg[hidden] { display: none; }
   .radleg .bar { display: flex; align-items: flex-end; }
   .radleg .bar span { position: relative; width: 22px; height: 10px; }
@@ -219,7 +219,6 @@
 
   <div class="dqwarn" id="dqwarn" role="status" hidden></div>
   <div class="crumb" id="crumb"></div>
-  <div class="radleg" id="radleg" hidden></div>
   <div class="mapbox" id="mapbox">
     <div class="map" id="map" hidden>
       <img class="main" id="img" alt="">
@@ -230,6 +229,7 @@
     </div>
     <div class="msg" id="msg">Loading maps…</div>
   </div>
+  <div class="radleg" id="radleg" hidden></div>
 
   <div class="foot">
     <span><kbd>←</kbd> <kbd>→</kbd> change hour · <kbd>↑</kbd> <kbd>↓</kbd> change parameter · <kbd>D</kbd> draw ·
