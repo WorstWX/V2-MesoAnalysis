@@ -20,6 +20,7 @@ import pandas as pd
 import matplotlib
 import matplotlib.cm
 from matplotlib.figure import Figure
+from matplotlib.backends.backend_agg import FigureCanvasAgg
 import matplotlib.colors as mcolors
 from matplotlib import patheffects
 import cartopy.crs as ccrs
@@ -3910,15 +3911,299 @@ def _hatched_bands(ax, x, y, z, levels, colors, hatch='////', zorder=1.5, tint_a
             cs.set_hatchcolor(col)
 
 
+# --- Fixed map layout (Dec 14) ---------------------------------------------------------------------------------
+# Every map of an area is the same size, with the map frame in the same place, so switching parameters doesn't
+# move or resize the map. Above the map: a title band (the map's menu name; the area and hour). Under it: a legend
+# band (color keys, one key line saying what the lines/shading/barbs are, a small credit). Text that doesn't fit
+# gets smaller, then wraps; the image never gets wider.
+TITLE_BAND_IN = 0.85        # inches above the map
+LEGEND_BAND_IN = 1.4        # inches under the map
+SIDE_MARGIN_IN = 0.25       # at least this much on each side of the map
+MAP_MAX_W_IN, MAP_MAX_H_IN = 9.4, 6.8
+MIN_FIG_W_IN = 7.2          # tall areas: wide enough for the title and legends
+LEGEND_BAR_Y_IN, LEGEND_BAR_H_IN = 1.0, 0.15
+KEY_Y_IN, CREDIT_Y_IN = 0.17, 0.04
+TITLE_SIZE, TITLE_MIN_SIZE = 13.5, 10.0
+SUBTITLE_SIZE = 10.5
+KEY_SIZE, KEY_MIN_SIZE = 8.8, 7.6
+LEGEND_LABEL_SIZE, LEGEND_LABEL_MIN_SIZE = 9.5, 8.0
+CREDIT_TEXT = 'SPC SFCOA-HRRR  ·  V2 MesoAnalysis'
+CREDIT_TEXT_FORECAST = 'HRRR forecast  ·  V2 MesoAnalysis'
+_LAYOUTS = {}
+
+
+def map_layout(wfo):
+    """((figure width, figure height) in inches, map frame [left, bottom, width, height] as figure fractions)
+    for an area. The same for every map of the area."""
+    lay = _LAYOUTS.get(wfo)
+    if lay is None:
+        probe = matplotlib.figure.Figure(figsize=(10, 8))     # plain Figure: never a recording stand-in
+        a = probe.add_subplot(1, 1, 1, projection=PROJECTION)
+        a.set_extent(WFO_DOMAINS.get(wfo, [-126.0, -66.0, 23.0, 50.0]), crs=ccrs.PlateCarree())
+        x0, x1, y0, y1 = a.get_extent()
+        asp = abs(y1 - y0) / abs(x1 - x0)
+        fw = min(MAP_MAX_W_IN, MAP_MAX_H_IN / asp)
+        fh = fw * asp
+        w = max(fw + 2 * SIDE_MARGIN_IN, MIN_FIG_W_IN)
+        h = TITLE_BAND_IN + fh + LEGEND_BAND_IN
+        lay = _LAYOUTS[wfo] = ((round(w, 3), round(h, 3)),
+                               [(w - fw) / 2 / w, LEGEND_BAND_IN / h, fw / w, fh / h])
+    return lay
+
+
+_OFFICE_NAMES = None
+
+
+def area_display_name(wfo):
+    """The area as the web page names it: 'Full CONUS', 'Northwest region', 'SLC · Salt Lake City, UT'."""
+    global _OFFICE_NAMES
+    if wfo == 'Full CONUS':
+        return wfo
+    if is_region(wfo):
+        return wfo[len('Region: '):].split(' (')[0] + ' region'
+    m = re.fullmatch(r'([A-Z]{3}) \((.*)\)', str(wfo))
+    if not m:
+        return str(wfo)
+    if _OFFICE_NAMES is None:
+        try:
+            import json
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'docs', 'offices.json')) as f:
+                _OFFICE_NAMES = {o['c']: (o['n'], o['s']) for o in json.load(f)['offices']}
+        except Exception:
+            _OFFICE_NAMES = {}
+    name, st_ = _OFFICE_NAMES.get(m.group(1), (m.group(2), _WFO_STATE.get(wfo) or ''))
+    if st_ and not re.search(r',\s*[A-Z]{2}$', name):
+        name = f"{name}, {st_}"
+    return f"{m.group(1)}  ·  {name}"
+
+
+def _legend_axes(fig):
+    """An axes for one color key; _place_legends moves it into the legend band before the map is saved."""
+    cax = fig.add_axes([0.0, 0.0, 0.01, 0.01])
+    cax._meso_legend = True
+    return cax
+
+
+def _colorbar(fig, mappable, **kw):
+    """Horizontal color key in the legend band (never takes space from the map)."""
+    return fig.colorbar(mappable, cax=_legend_axes(fig), orientation='horizontal', **kw)
+
+
 def _band_legend(fig, ax, levels, colors, label):
     """Solid color-box legend under the map, like SPC's (boxes labeled by their lower bound)."""
     cmap = mcolors.ListedColormap(colors)
     norm = mcolors.BoundaryNorm(levels[:len(colors) + 1], cmap.N)
     sm = matplotlib.cm.ScalarMappable(norm=norm, cmap=cmap)
-    cb = fig.colorbar(sm, ax=ax, orientation='horizontal', pad=0.04, shrink=0.45, aspect=30,
-                      ticks=levels[:len(colors)], spacing='uniform', label=label)
+    cb = _colorbar(fig, sm, ticks=levels[:len(colors)], spacing='uniform', label=label)
     cb.ax.set_xticklabels([str(v) for v in levels[:len(colors)]])
     return cb
+
+
+def _fit_text(t, renderer, max_w_in, min_size, max_lines=2, seps=('  ·  ', ' ')):
+    """Fit rule for one text: smaller (down to min_size), then wrapped (at the separators first, then at spaces)
+    onto up to max_lines lines. Never wider than max_w_in."""
+    max_px = max_w_in * t.figure.dpi
+
+    def width():
+        return t.get_window_extent(renderer).width
+    size = t.get_fontsize()
+    while width() > max_px and size > min_size:
+        size = max(min_size, size - 0.25)
+        t.set_fontsize(size)
+    if width() <= max_px or max_lines < 2:
+        return
+
+    def fits(s):
+        t.set_text(s)
+        return width() <= max_px
+
+    def wrap(s, sep):                 # greedy: as much as fits on each line, breaking only at sep
+        lines, cur = [], ''
+        for p in s.split(sep):
+            trial = cur + sep + p if cur else p
+            if cur and not fits(trial):
+                lines.append(cur)
+                cur = p
+            else:
+                cur = trial
+        return lines + [cur]
+    text = t.get_text().replace('\n', ' ')
+    for i in range(len(seps)):        # break at seps[i] (lines still too wide at the later ones); the first
+        lines = [text]                # way that fits in max_lines lines wins, else plain word wrap
+        for sep in seps[i:]:
+            lines = [piece for ln in lines for piece in (wrap(ln, sep) if not fits(ln) else [ln])]
+        lines = [ln.strip(' ·') for ln in lines]
+        if len(lines) <= max_lines and all(fits(ln) for ln in lines):
+            break
+    if len(lines) > max_lines:        # still too long: the last line ends in '…'
+        last = ' '.join(lines[max_lines - 1:])
+        while not fits(last + '…') and len(last) > 4:
+            last = last[:-1].rstrip()
+        lines = lines[:max_lines - 1] + [last + '…']
+    t.set_text('\n'.join(lines))
+
+
+def _place_legends(fig, renderer):
+    """Puts the color keys made with _colorbar into the legend band: one key centered (60% of the width),
+    two or more side by side. Long labels get smaller, then wrap."""
+    legs = [a for a in fig.axes if getattr(a, '_meso_legend', False)]
+    if not legs:
+        return
+    w_in, h_in = fig.get_size_inches()
+    n = len(legs)
+    total = (0.6 if n == 1 else 0.92) * w_in
+    gap = 0.5
+    each = (total - gap * (n - 1)) / n
+    x = (w_in - total) / 2
+    for cax in legs:
+        cax.set_position([x / w_in, LEGEND_BAR_Y_IN / h_in, each / w_in, LEGEND_BAR_H_IN / h_in])
+        cax.tick_params(labelsize=8.5, length=2.5, pad=1.5)
+        lab = cax.xaxis.label
+        if lab.get_text():
+            lab.set_fontsize(LEGEND_LABEL_SIZE)
+            cax.xaxis.labelpad = 2.0
+            _fit_text(lab, renderer, each + 0.6, LEGEND_LABEL_MIN_SIZE, max_lines=2, seps=('   ·   ', ': ', ' '))
+        x += each + gap
+
+
+def _title_and_key(fig, renderer, parameter, wfo, when, note='', fc_label=None):
+    """Title band (menu name; area and hour) and the key line + credit in the legend band."""
+    w_in, h_in = fig.get_size_inches()
+    t1 = fig.text(0.5, 1 - 0.33 / h_in, parameter, ha='center', va='center',
+                  fontsize=TITLE_SIZE, fontweight='bold', color='#111111')
+    _fit_text(t1, renderer, w_in - 0.4, TITLE_MIN_SIZE, max_lines=1)
+    line2 = f"{area_display_name(wfo)}  ·  " + (f"{fc_label}  ·  valid {when}" if fc_label else when)
+    t2 = fig.text(0.5, 1 - 0.645 / h_in, line2, ha='center', va='center', fontsize=SUBTITLE_SIZE, color='#333333')
+    _fit_text(t2, renderer, w_in - 0.4, 8.5, max_lines=1)
+    key = MAP_KEYS.get(parameter) or PARAMETERS[parameter].get('title', '')
+    if note:
+        key = f"{key}  ·  Note: {note}"
+    tk = fig.text(0.5, KEY_Y_IN / h_in, key, ha='center', va='bottom', fontsize=KEY_SIZE, color='#3a3a3a',
+                  linespacing=1.25)
+    _fit_text(tk, renderer, w_in - 2 * 0.3, KEY_MIN_SIZE, max_lines=2)
+    fig.text(1 - 0.06 / w_in, CREDIT_Y_IN / h_in, CREDIT_TEXT_FORECAST if fc_label else CREDIT_TEXT,
+             ha='right', va='bottom', fontsize=6.5, color='#9a9a9a')
+
+
+# One short line under each map saying what its lines, shading, hatching and barbs are (the title is the menu name).
+# Color keys in the legend band already label their own fill, so these stay short. Keep in step with what is drawn.
+_FG = 'frontogenesis (K/100km/3hr)'
+_TA = 'temperature advection (10⁻⁵ °C/s)'
+_RM = 'Bunkers right-mover motion (kt)'
+MAP_KEYS = {
+    # Surface
+    'Surface Temp, Dewpoint, and PMSL':
+        'Lines: temperature (°F, bold purple 32°F), dewpoint (°F, blue dashed), MSLP (hPa, black)'
+        '  ·  Hatching: dewpoint  ·  Barbs: 10m wind (kt)',
+    'Mean Sea Level Pressure (hPa)': 'Lines: MSLP (hPa)  ·  Barbs: 10m wind (kt)',
+    'MSLP, Theta-E, & Wind': 'Lines: theta-e (K, colored dashed), MSLP (hPa, black)  ·  Barbs: 10m wind (kt)',
+    'Moisture Convergence & Mixing Ratio':
+        'Lines: moisture convergence (10⁻⁴ g/kg/s, blue), mixing ratio (g/kg, green)  ·  Barbs: 10m wind (kt)',
+    'Mixing Ratio / Theta':
+        'Lines: theta (K, red), mixing ratio (g/kg, blue dashed)  ·  Hatching: mixing ratio  ·  Barbs: 10m wind (kt)',
+    '2-hr Surface Pressure Change (mb)':
+        'Lines: 2-hr pressure change (mb; red rises, blue dashed falls), MSLP (hPa, black)  ·  Barbs: 10m wind (kt)',
+    # Upper Air
+    '850mb Wind Speed (kt)':
+        'Lines: 850mb heights (dam, black), temperature (°C, dashed)  ·  Hatching: wind speed  ·  Barbs: 850mb wind (kt)',
+    '700mb Wind Speed (kt)':
+        'Lines: 700mb heights (dam, black), temperature (°C, dashed), 700-500mb mean RH (%, green)'
+        '  ·  Hatching: RH ≥ 70%  ·  Barbs: 700mb wind (kt)',
+    '500mb Wind Speed (kt)':
+        'Lines: 500mb heights (dam, black), temperature (°C, red dashed)  ·  Hatching: isotachs  ·  Barbs: 500mb wind (kt)',
+    '300mb Wind Speed (kt)':
+        'Lines: 300mb heights (dam, black), divergence (10⁻⁵/s, magenta)  ·  Hatching: isotachs  ·  Barbs: 300mb wind (kt)',
+    'Surface Frontogenesis': f'Shading: surface {_FG}  ·  Lines: theta (K)  ·  Barbs: 10m wind (kt)',
+    **{f'{lv}mb Frontogenesis': f'Shading: {lv}mb {_FG}  ·  Lines: heights (m, black), temperature (°C, dashed)'
+                                f'  ·  Barbs: {lv}mb wind (kt)' for lv in (925, 850, 700)},
+    **{f'{a}-{b}mb Frontogenesis': f'Shading: {a}-{b}mb {_FG}  ·  Lines: layer-mean theta (K)'
+                                   f'  ·  Barbs: layer-mean wind (kt)'
+       for a, b in (('Sfc', 925), (925, 850), (850, 700), (700, 500))},
+    **{f'{lv}mb Temperature Advection': f'Shading and orange lines: {lv}mb {_TA}  ·  Lines: heights (m, black),'
+                                       f' temperature (°C, dashed)  ·  Barbs: {lv}mb wind (kt)'
+       for lv in (925, 850, 700)},
+    # Thermodynamics
+    'Surface-Based CAPE & CIN': 'Lines: SBCAPE (J/kg)  ·  Hatching: SBCIN (J/kg)',
+    '100mb Mixed-Layer CAPE & CIN': 'Lines: 100mb mixed-layer CAPE (J/kg)  ·  Hatching: MLCIN (J/kg)',
+    'Downdraft CAPE & DCIN': 'Lines: downdraft CAPE (J/kg)  ·  Hatching: downdraft CIN (J/kg)',
+    'Mid-Level Lapse Rate (700-500mb)': 'Lines: 700-500mb lapse rate (°C/km)  ·  Hatching: 8 °C/km or more',
+    'Low-Level Lapse Rate (0-3km)': 'Lines: 0-3km lapse rate (°C/km)  ·  Hatching: 8 °C/km or more',
+    '100mb Mixed-Layer LCL Height (m)': 'Lines: 100mb mixed-layer LCL height (m AGL)  ·  Hatching: high LCLs',
+    '100mb Mean Mixing Ratio':
+        'Lines and hatching: 100mb mean mixing ratio (g/kg)  ·  Streamlines: 10m wind',
+    # Wind Shear
+    'Effective Bulk Shear (kt)': 'Lines: effective bulk shear (kt)  ·  Barbs: effective shear vector (kt)',
+    **{f'Surface - {k}km Shear (kt)': f'Lines: 0-{k}km bulk shear (kt)  ·  Barbs: 0-{k}km shear vector (kt)'
+       for k in (1, 3, 6, 8)},
+    'Effective SRH & Inflow Base':
+        f'Lines: effective SRH (m²/s²)  ·  Hatching: effective inflow base (m AGL)  ·  Barbs: {_RM}',
+    'Sfc-500m SRH & Inflow Base':
+        f'Lines: 0-500m SRH (m²/s²)  ·  Hatching: effective inflow base (m AGL)  ·  Barbs: {_RM}',
+    'Sfc-1km SRH & Inflow Base': f'Lines: 0-1km SRH (m²/s²)  ·  Barbs: {_RM}',
+    'Sfc-3km SRH': f'Lines: 0-3km SRH (m²/s²)  ·  Barbs: {_RM}',
+    **{f'{a} SR Winds': f'Lines: {b} storm-relative wind speed (kt)  ·  Barbs: {b} storm-relative wind'
+                        f' (kt, relative to the Bunkers right mover)'
+       for a, b in (('Surface - 2km', '0-2km'), ('4 - 6km', '4-6km'), ('9 - 11km', '9-11km'))},
+    'Hodographs': 'Hodographs: 0-9km wind profile (kt), colored by height layer  ·  Markers: Bunkers storm motions',
+    # Composite Indices
+    'Supercell Composite (Right-Moving)':
+        f'Lines: supercell composite (effective layer, with MUCIN)  ·  Hatching: MUCIN (J/kg)  ·  Barbs: {_RM}',
+    'Supercell Composite (Left-Moving)':
+        'Lines: left-moving supercell composite  ·  Hatching: MUCIN (J/kg)  ·  Barbs: Bunkers left-mover motion (kt)',
+    'Significant Tornado Parameter (Fixed Layer)': 'Lines: significant tornado parameter (fixed layer)  ·  Shading: SBCIN',
+    'Significant Tornado Parameter (Effective Layer)':
+        'Lines: significant tornado parameter (effective layer)  ·  Shading: MLCIN',
+    'Significant Tornado Parameter (0-500m SRH)':
+        'Lines: significant tornado parameter (effective layer, using 0-500m SRH)  ·  Shading: MLCIN',
+    'Conditional SigTor Prob. (Eqn. 1)':
+        'Lines: chance (%) of a significant tornado with a supercell, equation 1 (MLCAPE, 0-6km shear, 0-1km SRH, MLCIN)',
+    'Conditional SigTor Prob. (Eqn. 2)':
+        'Lines: chance (%) of a significant tornado with a supercell, equation 2 (MLCAPE, 0-6km shear, 0-1km SRH, MLCIN)',
+    'Non-Supercell Tornado Parameter': 'Lines: non-supercell tornado parameter',
+    'Violent Tornado Parameter': 'Lines: violent tornado parameter  ·  Hatching: MLCIN (J/kg)',
+    'Significant Hail Parameter': 'Lines: significant hail parameter (SHIP)',
+    'SARS Hail Size (in)': 'Shading: SARS most likely hail size (in)',
+    'SARS Sig. Hail Percentage': 'Lines: SARS base hail percentage (%)  ·  Shading: SARS significant hail percentage (%)',
+    'Large Hail Parameter': 'Lines: large hail parameter (LHP)',
+    'Derecho Composite': 'Lines: derecho composite parameter (DCP)',
+    'Craven Brooks Significant Severe': 'Lines: MLCAPE × 0-6km shear (x1000 m³/s³)',
+    'Bulk Richardson Number': 'Lines: bulk Richardson number (from MLCAPE)  ·  Shading: supercell range (10-50)',
+    'MCS Maintenance': 'Lines: MCS maintenance parameter',
+    'Microburst Composite': 'Lines: microburst composite parameter',
+    'Enhanced Stretching Potential': 'Lines: enhanced stretching potential (ESP)',
+    'Sfc - 1km EHI': 'Lines: 0-1km energy-helicity index (EHI)',
+    'Sfc - 3km EHI': 'Lines: 0-3km energy-helicity index (EHI)',
+    'Sfc - 3km VGP': 'Lines: 0-3km vorticity generation parameter (VGP)  ·  Barbs: 0-3km shear vector (kt)',
+    # Multi-Parameter Fields
+    'Sfc Vorticity / Sfc - 3km MLCAPE':
+        'Lines: 0-3km MLCAPE (J/kg, red), surface vorticity (10⁻⁵/s, blue; gray away from CAPE)  ·  Barbs: 10m wind (kt)',
+    # Heavy Rainfall
+    'Precipitable Water (in)': 'Lines and hatching: precipitable water (in)',
+    '850mb Moisture Transport':
+        'Hatching and arrows: 850mb moisture transport  ·  Lines: heights (m, black), theta-e (K, green dashed)',
+    # Winter Weather
+    'Precipitation Type': 'Numbers: 0 = RA, 1 = ZL-/ZR, 2 = ZR, 3 = ZR/IP, 4 = IP-, 5 = IP, 6 = IP/SN, 7 = SN-, 8 = SN,'
+                          ' 9 = SN+, 10 = unknown',
+    'Lake Effect Snow 1':
+        'Shading: boundary-layer RH (%)  ·  Lines: RH (dotted), sfc-850mb temperature difference (°C, orange),'
+        ' SBCAPE (J/kg, red)',
+    'Lake Effect Snow 2':
+        'Lines: boundary-layer convergence (10⁻⁵/s, red)  ·  Barbs and streamlines: boundary-layer wind (kt)',
+    'Snow Squall Parameter': 'Shading: snow squall parameter  ·  H: local highs, with the value',
+    'Dendritic Growth Layer Depth & RH':
+        'Lines: depth of the -12 to -17°C layer (m, purple), its mean RH (%, green/orange)  ·  Hatching: RH ≥ 90%',
+    '850-700mb EPVg':
+        'Shading: 850-700mb EPVg (PVU)  ·  Red lines: 850mb frontogenesis (K/100km/3hr)  ·  Hatching: layer RH ≥ 80%',
+    '700-500mb EPVg':
+        'Shading: 700-500mb EPVg (PVU)  ·  Red lines: 700mb frontogenesis (K/100km/3hr)  ·  Hatching: layer RH ≥ 80%',
+    # Beta
+    'SHERBE': 'Lines: SHERBE (effective bulk shear × 0-3km lapse rate × 700-500mb lapse rate)',
+    'Tornadic 0-1km EHI': 'Lines: tornadic 0-1km energy-helicity index (TEHI)',
+    'Tornadic Tilting & Stretching': 'Lines: tornadic tilting and stretching parameter (TTS)',
+    **{f'Prob {c} (conditional on RM supercell)':
+       f'Numbers: chance (%) of an {c} tornado if a right-moving supercell occurs, from effective-layer STP'
+       for c in ('EF0+', 'EF2+', 'EF4+')},
+}
 
 
 def _draw_sfc_barbs(ax, cfg, ds_active, _crop, lons_c, lats_c, skip_barb, barb_len=5.0):
@@ -4131,35 +4416,15 @@ def cwa_geometries_for(wfo):
     return [g for g in _CWA_GEOMETRY_CACHE if g.intersects(bbox_poly)]
 
 
-def _axes_box_in_saved_png(fig, ax, pad_inches):
-    """Where the map frame landed in a PNG saved with bbox_inches='tight': [left, top, width, height]
-    as fractions of the image. Call right after savefig, before fig.clear()."""
-    try:
-        from matplotlib.backends.backend_agg import FigureCanvasAgg
-        renderer = FigureCanvasAgg(fig).get_renderer()   # same dpi as the saved PNG
-        tb = fig.get_tightbbox(renderer)            # inches
-        x0, y1 = tb.x0 - pad_inches, tb.y1 + pad_inches
-        w_in, h_in = tb.width + 2 * pad_inches, tb.height + 2 * pad_inches
-        ae = ax.get_window_extent(renderer)         # display pixels
-        d = fig.dpi
-        return [round((ae.x0 / d - x0) / w_in, 5), round((y1 - ae.y1 / d) / h_in, 5),
-                round(ae.width / d / w_in, 5), round(ae.height / d / h_in, 5)]
-    except Exception:
-        return None
-
-
-def _lines_layer_png(fig, ax, pad_inches):
+def _lines_layer_png(fig, ax):
     """The map's line work alone -- contours and their labels, barbs, arrows, text, state/county/CWA lines -- on a
-    transparent PNG with the same size and frame as the map saved with bbox_inches='tight'. The static viewer stacks
+    transparent PNG with the same size and frame as the map (the whole fixed-layout figure). The static viewer stacks
     it over the radar layer so the lines stay on top of the radar, as on SPC's page. Left out: the color fills
-    (filled contours and hatching, meshes, images, the ocean) and everything outside the frame (title, legends).
+    (filled contours and hatching, meshes, images, the ocean) and everything outside the frame (titles, legends).
     Call right after savefig, before fig.clear()."""
-    from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.collections import QuadMesh
     from matplotlib.contour import ContourSet
     from matplotlib.image import AxesImage
-    renderer = FigureCanvasAgg(fig).get_renderer()
-    bbox = fig.get_tightbbox(renderer).padded(pad_inches)      # the same box the map was saved with
     hidden = []
 
     def hide(a):
@@ -4183,7 +4448,7 @@ def _lines_layer_png(fig, ax, pad_inches):
             hide(a)                                                 # the ocean fill
     try:
         buf = io.BytesIO()
-        fig.savefig(buf, format='png', dpi=RENDER_DPI, bbox_inches=bbox, pad_inches=0, transparent=True)
+        fig.savefig(buf, format='png', dpi=RENDER_DPI, transparent=True)
         return buf.getvalue()
     finally:
         for a in hidden:
@@ -4245,8 +4510,10 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
     lats_sub = lats_c[::skip_fill, ::skip_fill]
 
     # Object-oriented Figure (thread/session safe — zero global plt state!)
-    fig = Figure(figsize=(10.5, 8.2), dpi=RENDER_DPI)
-    ax = fig.add_subplot(1, 1, 1, projection=PROJECTION)
+    # Fixed layout: the same figure size and map frame for every map of this area (see map_layout)
+    (fig_w, fig_h), frame = map_layout(wfo)
+    fig = Figure(figsize=(fig_w, fig_h), dpi=RENDER_DPI)
+    ax = fig.add_axes(frame, projection=PROJECTION)
     ax.set_extent(extent, crs=ccrs.PlateCarree())
 
     # MEMORY: fixed 50m detail. Cartopy's default switches to the very large 10m files when zoomed in.
@@ -4293,7 +4560,7 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
             _band_legend(fig, ax, cfg['mr_levels'], cfg['mr_colors'], 'Mixing Ratio (g/kg)')
         else:
             cf_mr = ax.contourf(x_sub, y_sub, mr_sub, levels=cfg['mr_levels'], colors=cfg['mr_colors'], alpha=0.6, zorder=1.5)
-            fig.colorbar(cf_mr, ax=ax, orientation='horizontal', pad=0.04, shrink=0.72, label='Mixing Ratio (g/kg)')
+            _colorbar(fig, cf_mr, label='Mixing Ratio (g/kg)')
         if cfg.get('mr_contour_levels') is not None:
             cs_mrl = ax.contour(x_sub, y_sub, mr_sub, levels=cfg['mr_contour_levels'], colors=cfg.get('mr_contour_color', '#1c92fc'),
                                 linestyles='dashed', linewidths=0.9, zorder=1.8)
@@ -4375,7 +4642,7 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
         if cfg.get('mr_fill', True):
             cf_mr = ax.contourf(x_sub, y_sub, _crop(mr)[::skip_fill, ::skip_fill], levels=cfg['mr_levels'],
                                 colors=cfg['mr_colors'], alpha=0.6, zorder=1.5)
-            fig.colorbar(cf_mr, ax=ax, orientation='horizontal', pad=0.04, shrink=0.72, label='Mixing Ratio (g/kg)')
+            _colorbar(fig, cf_mr, label='Mixing Ratio (g/kg)')
         if cfg.get('mr_contour_levels') is not None:
             mr_c = cfg.get('mr_contour_color', 'black')
             cs_mrl = ax.contour(x_sub, y_sub, _smooth(_crop(mr), 1.5)[::skip_fill, ::skip_fill], levels=cfg['mr_contour_levels'],
@@ -4449,9 +4716,8 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
             else:
                 cf_eil = ax.contourf(x_sub, y_sub, eil_vals[::skip_fill, ::skip_fill],
                                      levels=cfg['eil_levels'], colors=cfg['eil_colors'], alpha=0.38, zorder=1.5)
-                cbar = fig.colorbar(cf_eil, ax=ax, orientation='horizontal', pad=0.04, shrink=0.55,
-                                    ticks=cfg.get('eil_ticks', [10, 250, 1000]),
-                                    label='Effective Inflow Base (m AGL)')
+                cbar = _colorbar(fig, cf_eil, ticks=cfg.get('eil_ticks', [10, 250, 1000]),
+                                 label='Effective Inflow Base (m AGL)')
                 cbar.ax.set_xticklabels(cfg.get('eil_ticklabels', ['10', '250', '1000+']))
 
         cs_srh = ax.contour(x_sub, y_sub, srh_vals[::skip_fill, ::skip_fill], levels=cfg['srh_levels'],
@@ -4479,8 +4745,7 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
                 cf_cin = ax.contourf(x_sub, y_sub, cin_vals[::skip_fill, ::skip_fill],
                                      levels=cfg['cin_levels'], colors=cfg['cin_colors'],
                                      alpha=cfg.get('cin_alpha', 0.42), zorder=1.5)
-                cbar = fig.colorbar(cf_cin, ax=ax, orientation='horizontal', pad=0.04, shrink=0.58,
-                                    ticks=cfg['cin_ticks'], label=cfg.get('cin_label', 'CIN (J/kg)'))
+                cbar = _colorbar(fig, cf_cin, ticks=cfg['cin_ticks'], label=cfg.get('cin_label', 'CIN (J/kg)'))
                 cbar.ax.set_xticklabels(cfg['cin_ticklabels'])
 
         if cfg.get('show_max_h', False):
@@ -4550,8 +4815,7 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
         else:
             cf_m = ax.contourf(x_sub, y_sub, field_sub, levels=cfg['fill_levels'],
                                colors=cfg['fill_colors'], alpha=cfg.get('fill_alpha', 0.55), zorder=1.5)
-            cbar = fig.colorbar(cf_m, ax=ax, orientation='horizontal', pad=0.04, shrink=0.58,
-                                ticks=cfg['fill_ticks'], label=cfg['fill_label'])
+            cbar = _colorbar(fig, cf_m, ticks=cfg['fill_ticks'], label=cfg['fill_label'])
             cbar.ax.set_xticklabels(cfg['fill_ticklabels'])
         cs_m = ax.contour(x_sub, y_sub, field_sub, levels=cfg['levels'],
                           colors=cfg.get('contour_color', 'black'), linewidths=cfg.get('contour_width', 1.0), zorder=2)
@@ -4639,8 +4903,7 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
         cape_s = _smooth(_crop(sbcape), sig_c)[::skip_fill, ::skip_fill]
         cf_rh = ax.contourf(x_sub, y_sub, rh_s, levels=cfg['rh_fill_levels'],
                             colors=cfg['rh_fill_colors'], alpha=0.55, zorder=1.5)
-        cbar = fig.colorbar(cf_rh, ax=ax, orientation='horizontal', pad=0.04, shrink=0.55,
-                            ticks=[70, 80, 90], label='Boundary-Layer RH (%)')
+        cbar = _colorbar(fig, cf_rh, ticks=[70, 80, 90], label='Boundary-Layer RH (%)')
         cbar.ax.set_xticklabels(['70', '80', '90'])
         cs_rh = ax.contour(x_sub, y_sub, rh_s, levels=cfg['rh_levels'],
                            colors='black', linestyles='dotted', linewidths=0.8, zorder=2)
@@ -4735,7 +4998,7 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
         clevs = np.arange(start, stop, step)
         data_sub = _crop(data)[::skip_fill, ::skip_fill]
         cf = ax.contourf(x_sub, y_sub, data_sub, levels=clevs, cmap=cfg['cmap'], alpha=0.7, zorder=2)
-        fig.colorbar(cf, ax=ax, orientation='horizontal', pad=0.04, shrink=0.72, label=cfg['title'])
+        _colorbar(fig, cf, label=cfg['title'])
         cs = ax.contour(x_sub, y_sub, data_sub, levels=clevs, colors='black', linewidths=0.3, alpha=0.5, zorder=2)
         ax.clabel(cs, inline=True, fmt='%d', fontsize=CONTOUR_LABEL_SIZE, colors='black')
         if wind_data:
@@ -4775,7 +5038,7 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
             start, stop, step = cfg['contour_range']
             clevs = np.arange(start, stop, step)
             cf = ax.contourf(x_sub, y_sub, speed_sub, levels=clevs, cmap=cfg['cmap'], alpha=0.7, zorder=2)
-            fig.colorbar(cf, ax=ax, orientation='horizontal', pad=0.04, shrink=0.72, label=cfg['title'])
+            _colorbar(fig, cf, label=cfg['title'])
             cs = ax.contour(x_sub, y_sub, speed_sub, levels=clevs, colors='black', linewidths=0.3, alpha=0.5, zorder=2)
             ax.clabel(cs, inline=True, fmt='%d', fontsize=CONTOUR_LABEL_SIZE, colors='black')
 
@@ -4815,7 +5078,7 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
         if cfg['diag'] == 'fgen':
             f_levels, f_colors, f_label = FGEN_LEVELS, FGEN_COLORS, 'Frontogenesis (K/100km/3hr)'
         else:
-            f_levels, f_colors, f_label = TADV_LEVELS, TADV_COLORS, 'Temperature Advection (10^-5 °C/s)'
+            f_levels, f_colors, f_label = TADV_LEVELS, TADV_COLORS, 'Temperature Advection (10⁻⁵ °C/s)'
         # Fill each run of colored bands separately and skip the 'none' (neutral) band: a 'none' color inside
         # one contourf call turns black once alpha is applied.
         run_lv, run_c = [f_levels[0]], []
@@ -4917,8 +5180,7 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
         else:
             cf_cin = ax.contourf(x_sub, y_sub, cin_plot, levels=cfg['cin_levels'],
                                  colors=cfg['cin_colors'], alpha=0.5, zorder=1.5)
-            cbar = fig.colorbar(cf_cin, ax=ax, orientation='horizontal', pad=0.04, shrink=0.55,
-                                ticks=[25, 100], label='CIN (J/kg)')
+            cbar = _colorbar(fig, cf_cin, ticks=[25, 100], label='CIN (J/kg)')
             cbar.ax.set_xticklabels(['25', '100'])
         c_levels = cfg['cape_levels']
         c_colors = ['saddlebrown' if val < 800 else 'red' for val in c_levels] if cfg.get('cape_dynamic_colors') else cfg['cape_colors']
@@ -4926,31 +5188,32 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
                              linewidths=cfg.get('cape_linewidths', 1.2), zorder=2)
         ax.clabel(cs_cape, inline=True, fmt='%d', fontsize=CONTOUR_LABEL_SIZE)
 
-    if 'time' in ds_active.coords:
-        run_time = pd.to_datetime(ds_active.coords['time'].values).strftime('%Y-%m-%d %H:%M UTC')
-    elif 'valid_time' in ds_active.coords:
-        run_time = pd.to_datetime(ds_active.coords['valid_time'].values).strftime('%Y-%m-%d %H:%M UTC')
-    else:
-        run_time = 'N/A'
+    when = 'time N/A'
+    for _tc in ('time', 'valid_time'):
+        if _tc in ds_active.coords:
+            _t = pd.to_datetime(ds_active.coords[_tc].values)
+            when = f"{_t:%H}Z {_t:%a %b} {_t.day} {_t:%Y}"         # 20Z Mon Dec 14 2026
+            break
 
     fc_label = ds_active.attrs.get('hrrr_label') if hasattr(ds_active, 'attrs') else None
     if fc_label:
         title_note += FORECAST_NOTES.get(parameter, '')
-    ax.set_title(
-        (f"HRRR Forecast: {cfg['title']}{title_note}\nDomain: {wfo}  |  {fc_label}  |  Valid: {run_time}"
-         if fc_label else
-         f"SPC Mesoanalysis: {cfg['title']}{title_note}\nDomain: {wfo}  |  Run Time: {run_time}"),
-        fontsize=11.5, fontweight='bold', pad=10
-    )
+    renderer = FigureCanvasAgg(fig).get_renderer()
+    _title_and_key(fig, renderer, parameter, wfo, when, note=title_note.strip().strip('()[]').strip(),
+                   fc_label=fc_label)
+    _place_legends(fig, renderer)
 
     t_plot = time.perf_counter()
     buf = io.BytesIO()
-    fig.savefig(buf, format='png', bbox_inches='tight', pad_inches=0.18, dpi=RENDER_DPI)
-    box = _axes_box_in_saved_png(fig, ax, 0.18) if return_box else None
+    fig.savefig(buf, format='png', dpi=RENDER_DPI)          # whole figure: same size for every map of the area
+    box = None
+    if return_box:                                          # map frame [left, top, width, height], image fractions
+        p = ax.get_position()                               # after the draw, so the equal-aspect fit is applied
+        box = [round(p.x0, 5), round(1 - p.y1, 5), round(p.width, 5), round(p.height, 5)]
     lines_png = None
     if lines_layer:
         try:
-            lines_png = _lines_layer_png(fig, ax, 0.18)
+            lines_png = _lines_layer_png(fig, ax)
         except Exception as e:
             print(f"[lines layer] {parameter} | {wfo}: {type(e).__name__}: {e}", flush=True)
     fig.clear()
