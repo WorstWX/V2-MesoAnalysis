@@ -83,7 +83,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install boto3
+      - run: pip install boto3 numpy     # numpy: the data check (render_hourly.run_data_check)
       - name: Publish
         env:
           PLAN: ${{ needs.plan.outputs.plan }}
