@@ -2153,16 +2153,18 @@ _shear('9 - 11km SR Winds', [15] + list(range(20, 160, 10)), [(15, '#04b2ec'), (
 
 # --- SRH ---
 _esrh_lv = [50, 100] + list(range(200, 1100, 100))
+# Effective inflow base, hatched in reds (m AGL): on all four SRH maps (0-1 and 0-3 km added Dec 14)
+_eil_hatched = dict(plot_eil=True, var_eil_base='eil_bottom_hght_agl',
+                    eil_levels=[10, 250, 1000, 6000], eil_colors=['#fcaebc', '#fc6a6c', '#ec2e2c'],
+                    eil_ticks=[10, 250, 1000], eil_ticklabels=['10', '250', '1000'], eil_hatch=True)
 for _n in ('Effective SRH & Inflow Base', 'Sfc-500m SRH & Inflow Base'):
     _spc_set(_n,
              srh_levels=_esrh_lv, srh_colors=['#144e8c'] * len(_esrh_lv), srh_linestyles='solid',
              srh_linewidths=[1.0] + [1.7] * (len(_esrh_lv) - 1),
-             eil_levels=[10, 250, 1000, 6000], eil_colors=['#fcaebc', '#fc6a6c', '#ec2e2c'],
-             eil_ticks=[10, 250, 1000], eil_ticklabels=['10', '250', '1000'],
-             eil_hatch=True, barb_color='black')
+             barb_color='black', **_eil_hatched)
 _srh1_lv = [50, 100, 150, 200] + list(range(300, 1100, 100))
 _spc_set('Sfc-1km SRH & Inflow Base',
-         plot_eil=False,
+         **_eil_hatched,
          srh_levels=_srh1_lv,
          srh_colors=_by_level(_srh1_lv, [(100, '#04b2ec'), (200, '#1c92fc'), (1e9, '#144e8c')]),
          srh_linestyles='solid',
@@ -2170,6 +2172,8 @@ _spc_set('Sfc-1km SRH & Inflow Base',
          barb_color=SPC_BARB)
 _srh3_lv = list(range(100, 1300, 100))
 _spc_set('Sfc-3km SRH',
+         **_eil_hatched,
+         title='Eff. Inflow Base (fill, m AGL), 0-3km SRH (m²/s²) & Bunkers Storm Motion (kt)',
          srh_levels=_srh3_lv,
          srh_colors=_by_level(_srh3_lv, [(100, '#04b2ec'), (200, '#1c92fc'), (1e9, '#144e8c')]),
          srh_linestyles='solid',
@@ -4139,8 +4143,10 @@ MAP_KEYS = {
         f'Lines: effective SRH (m²/s²)  ·  Hatching: effective inflow base (m AGL)  ·  Barbs: {_RM}',
     'Sfc-500m SRH & Inflow Base':
         f'Lines: 0-500m SRH (m²/s²)  ·  Hatching: effective inflow base (m AGL)  ·  Barbs: {_RM}',
-    'Sfc-1km SRH & Inflow Base': f'Lines: 0-1km SRH (m²/s²)  ·  Barbs: {_RM}',
-    'Sfc-3km SRH': f'Lines: 0-3km SRH (m²/s²)  ·  Barbs: {_RM}',
+    'Sfc-1km SRH & Inflow Base':
+        f'Lines: 0-1km SRH (m²/s²)  ·  Hatching: effective inflow base (m AGL)  ·  Barbs: {_RM}',
+    'Sfc-3km SRH':
+        f'Lines: 0-3km SRH (m²/s²)  ·  Hatching: effective inflow base (m AGL)  ·  Barbs: {_RM}',
     **{f'{a} SR Winds': f'Lines: {b} storm-relative wind speed (kt)  ·  Barbs: {b} storm-relative wind'
                         f' (kt, relative to the Bunkers right mover)'
        for a, b in (('Surface - 2km', '0-2km'), ('4 - 6km', '4-6km'), ('9 - 11km', '9-11km'))},
