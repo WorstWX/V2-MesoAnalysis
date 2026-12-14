@@ -17,7 +17,7 @@ When you change something, add a line under today's date: **Added** for new maps
 - Each map now also gets a transparent "lines layer" (its line work alone), which the page stacks over the radar. It's only downloaded while radar is on. Drawing takes roughly a third longer and stored map data about doubles; set `RADAR = False` in `render_hourly.py` to turn both off.
 
 ### Fixed
-- **The data warning never ran on the live site.** The publish step didn't install numpy, which the check needs, so since it was added on Dec 11 every hour was published unchecked (the error was logged and skipped). Found while confirming today's map changes.
+- **The data warning never ran on the live site.** The publish step didn't install numpy, which the check needs, so since it was added on Dec 11 every hour was published unchecked (the error was logged and skipped). Found while confirming today's map changes. (2736863)
 
 ## 2026-12-11
 
