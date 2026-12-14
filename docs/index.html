@@ -314,6 +314,8 @@ function lruSet(k, v) {
     Promise.resolve(ov).then(x => { if (x && x.url) URL.revokeObjectURL(x.url); if (x && x.lines) URL.revokeObjectURL(x.lines); })
       .catch(() => {}); }
 }
+// Maps renamed since some kept hours were drawn: new name -> old name (an entry can go once those hours age out)
+const PARAM_RENAMES = {"Sfc-3km SRH & Inflow Base": "Sfc-3km SRH"};
 // One map: {url, box:[l,t,w,h], w, h} or {note} / {error}
 async function getMap(hour, slug, param) {
   const key = hour.path + "|" + slug + "|" + param;
@@ -325,7 +327,7 @@ async function getMap(hour, slug, param) {
     const skip = (manifest.skip_notes || {})[param + "|" + slug];
     if (skip) return {note: skip};
     if (!a) return {note: "This area has not been drawn for this hour yet."};
-    const e = a.maps[param];
+    const e = a.maps[param] || a.maps[PARAM_RENAMES[param]];   // hours drawn before a map was renamed
     if (!e) return a.errors && a.errors[param] ? {error: "This map failed to draw for this hour: " + a.errors[param]}
                                                : {note: "This map is not available for this hour."};
     const [off, len, l, t, w, h, pw, ph, loff, llen] = e;
