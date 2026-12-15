@@ -595,6 +595,19 @@ def _analysis_time():
     return datetime.strptime(date_str + cyc, "%Y%m%d%H")
 
 
+def hrrr_files_for(run, fhr):
+    """(valid, run, fhr, sfc_url, prs_url, sfc_idx, prs_idx) for one HRRR run (naive UTC datetime) and forecast
+    hour, from AWS or NOMADS, or None if that forecast hour isn't posted yet."""
+    for tmpl in HRRR_URLS:
+        kw = dict(d=run.strftime('%Y%m%d'), h=run.hour, f=fhr)
+        sfc_url, prs_url = tmpl.format(kind='sfc', **kw), tmpl.format(kind='prs', **kw)
+        sfc_idx = _hrrr_idx(sfc_url)
+        prs_idx = _hrrr_idx(prs_url) if sfc_idx else None
+        if sfc_idx and prs_idx:
+            return run + timedelta(hours=fhr), run, fhr, sfc_url, prs_url, sfc_idx, prs_idx
+    return None
+
+
 def find_hrrr_run(hour_offset):
     """Newest HRRR run with a forecast valid at (latest analysis + hour_offset).
     Returns (valid, run, fhr, sfc_url, prs_url, sfc_idx, prs_idx) or None."""
@@ -604,14 +617,19 @@ def find_hrrr_run(hour_offset):
         fhr = int((valid - run).total_seconds() // 3600)
         if fhr < 1 or fhr > 18:
             continue
-        for tmpl in HRRR_URLS:
-            kw = dict(d=run.strftime('%Y%m%d'), h=run.hour, f=fhr)
-            sfc_url, prs_url = tmpl.format(kind='sfc', **kw), tmpl.format(kind='prs', **kw)
-            sfc_idx = _hrrr_idx(sfc_url)
-            prs_idx = _hrrr_idx(prs_url) if sfc_idx else None
-            if sfc_idx and prs_idx:
-                return valid, run, fhr, sfc_url, prs_url, sfc_idx, prs_idx
+        found = hrrr_files_for(run, fhr)
+        if found:
+            return found
     return None
+
+
+def hrrr_forecast_file(run, fhr):
+    """(local path, label) of one HRRR run's forecast hour, built here if needed. The static renderer's forecast
+    hours use this: it names the run and hour itself instead of counting from the latest analysis."""
+    found = hrrr_files_for(run, fhr)
+    if found is None:
+        raise RuntimeError(f"HRRR {run:%Y%m%d %H}Z F{fhr:02d} is not posted (checked AWS and NOMADS).")
+    return _build_hrrr_forecast(found=found)
 
 
 def _rotate_to_earth(u, v, lons, lov, latin1):
@@ -797,14 +815,14 @@ def request_forecast_build(hour_offset):
     return key
 
 
-def _build_hrrr_forecast(hour_offset):
+def _build_hrrr_forecast(hour_offset=None, found=None):
     """(local_path, label). Builds the forecast NetCDF once per valid time / run / forecast hour:
     only the needed GRIB fields, merged into as few requests as possible and decoded in parallel,
     written one at a time (low memory), plus the inexpensive derived fields. The effective-layer
     fields go in a separate companion file (see build_fc_eff_file / _fc_with_eff)."""
     from concurrent.futures import ThreadPoolExecutor, as_completed
     import h5netcdf
-    found = find_hrrr_run(hour_offset)
+    found = found or find_hrrr_run(hour_offset)
     if found is None:
         raise RuntimeError(f"No HRRR forecast found yet for {hour_offset:+d}h (checked the last 4 runs on AWS and NOMADS).")
     valid, run, fhr, sfc_url, prs_url, sfc_idx, prs_idx = found
@@ -1011,7 +1029,7 @@ def _fc_with_eff(file_path, wfo):
 
 def _fc_needs_eff(parameter):
     cfg = PARAMETERS.get(parameter, {})
-    return (cfg.get('plot_type') == 'composite_index' or parameter == 'Effective Bulk Shear (kt)'
+    return (cfg.get('plot_type') in ('composite_index', 'prob_ef') or parameter == 'Effective Bulk Shear (kt)'
             or (cfg.get('plot_type') == 'esrh_composite'
                 and (cfg.get('var_srh') == 'srh_eff' or cfg.get('plot_eil', True))))
 
@@ -3681,7 +3699,10 @@ def get_parameter_data(ds_main, param_key):
             elif fb_type in ('tehi', 'tts'):
                 # Jon Davies' parameters, as SPC's help pages give them
                 srh1 = np.maximum(ds_main['srh_0_1km'].values, 0.0)
-                cape3 = np.maximum(ds_main['ml_cape_0_3km'].values, 0.0)
+                cape3_var = next((v for v in ['ml_cape_0_3km', 'cape_0_3km', 'ml3cape', 'mlcape_0_3km']
+                                  if v in ds_main.data_vars), None)
+                cape3 = np.maximum(ds_main[cape3_var].values if cape3_var is not None   # HRRR forecast hours:
+                                   else _in_strips(compute_mlcape_0_3km, ds_main, z_dim), 0.0)   # from the profile
                 shr6_term = np.where(shr6 < 12.5, 0.0, np.minimum(shr6 / 20.0, 1.5))
                 if fb_type == 'tehi':
                     # TEHI = (SRH1 * MLCAPE / 160000) * (MLCAPE3 / 200) * (6BWD / 20); the MLCAPE3 term is 1.0 when
@@ -3734,9 +3755,12 @@ def get_parameter_data(ds_main, param_key):
 
     elif cfg.get('plot_type') == 'prob_ef':
         stp_var = next((v for v in ['stp_eff', 'sig_tor_eff', 'stp_effective'] if v in ds_main.data_vars), None)
-        if stp_var is None:
-            raise ValueError('effective-layer STP is not in this analysis file')
-        return np.maximum(ds_main[stp_var].values.astype(np.float64), 0.0), None, None
+        if stp_var is not None:
+            stp = ds_main[stp_var].values.astype(np.float64)
+        else:   # HRRR forecast hours: the same effective-layer STP the STP map draws (0 where there's no inflow layer)
+            (stp, _), _, _ = get_parameter_data(ds_main, 'Significant Tornado Parameter (Effective Layer)')
+            stp = np.nan_to_num(np.asarray(stp, dtype=np.float64), nan=0.0)
+        return np.maximum(stp, 0.0), None, None
 
     elif cfg.get('plot_type') == 'vort_mlcape3':
         u_ms = ds_main['uwin_10m'].values * units('m/s')
