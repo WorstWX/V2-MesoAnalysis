@@ -34,7 +34,7 @@ cron-job.org ──every 10 min──▶ GitHub Actions: plan → 12 machines dr
 - `RADAR`: set to `False` to stop drawing the radar layer (MRMS composite reflectivity, for the viewer's "Show radar" switch) and the line-work layer each map gets so its lines can sit on top of the radar. Together they add roughly a third to drawing time and about double the stored map data (still cents a month).
 
 **Expected cost:**
-- AWS: about $3–4 a month: about $1–2 for the analysis maps and about $1.50 for the forecast hours (mostly upload requests). CloudFront's free 1 TB a month covers the downloads, and a $5 budget alert is the safety net.
+- AWS: about $3 a month that doesn't depend on use: about $2.50 of upload requests (analysis and forecast maps) and about 30 cents of storage (about 13 GB). Downloads depend on use: while the viewer reads straight from the S3 bucket (`DATA_URL` in `docs/config.js`), the first 100 GB a month are free and then it's $0.09 per GB, about $3 per 100,000 map views. Step 10 (CloudFront) raises the free amount to 1 TB, or with a flat-rate plan removes download charges altogether. A $5 budget alert is the safety net, but it only emails you; it doesn't stop charges.
 - GitHub Actions: free, because the repository is public.
 
 Steps 1–10 take about an hour. Placeholders used below:
