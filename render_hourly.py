@@ -9,6 +9,10 @@ The work is split across several GitHub machines running at once:
     shard   draw every map for its share of the areas, upload them           -> SHARDS machines
     finish  merge the shards' pieces into each hour's index + manifest.json  -> 1 machine
 
+HRRR forecast hours (--forecast) go through the same three steps in their own workflow (render-forecast.yml) on
+FC_SHARDS machines, so they never hold up an analysis hour; the analysis plan starts that workflow when a new HRRR
+run is posted. They are published in forecasts.json, which only the forecast steps write.
+
 Storage layout (one bundle file per area per hour; the viewer reads single maps out of a bundle with HTTP
 range requests, so uploads stay ~1,000x fewer than one file per map):
 
@@ -17,6 +21,8 @@ range requests, so uploads stay ~1,000x fewer than one file per map):
     maps/<YYYYMMDDHH>/<ver>/<area>.bin          PNG maps of one area, back to back
     maps/<YYYYMMDDHH>/<ver>/parts/<n>.json      one shard's piece of index.json
     overlays/<area>-<hash>.png                  transparent CWA outlines for the "Show CWA boundaries" toggle
+    forecasts.json                              HRRR forecast hours drawn (sets), newest runs   (no-cache)
+    fc/<run YYYYMMDDHH>/f<HH>-<ver>/...         one forecast hour: index.json, <area>.bin, parts/ as above
 
 Usage:
     python render_hourly.py plan [--force]           # GitHub: writes plan/shards/of to $GITHUB_OUTPUT
@@ -24,6 +30,8 @@ Usage:
     python render_hourly.py finish --of 12           # GitHub: plan JSON in $PLAN
     python render_hourly.py --out ./site_data        # everything on this machine, written to a folder
     python render_hourly.py --out ./t --hours 1 --areas SLC --params "Surface-based CAPE & CIN"
+    python render_hourly.py plan --forecast          # the same steps for the HRRR forecast hours
+    python render_hourly.py --forecast --out ./t --areas SLC,CONUS    # forecast hours, on this machine
 """
 import argparse
 import hashlib
@@ -79,6 +87,15 @@ RADAR_ALPHA = 0.6                         # see-through, so the fields underneat
 RADAR_LEVELS = list(range(15, 75, 5)) + [100]   # NWS reflectivity colors: 15-20 ... 65-70, 70+ dBZ
 RADAR_COLORS = ['#0300f4', '#02fd02', '#01c501', '#008e00', '#fdf802', '#e5bc00', '#fd9500',
                 '#fd0000', '#d40000', '#bc0000', '#f800fd', '#9854c6']
+# HRRR forecast hours: the viewer shows the 3 hours after the latest analysis. An HRRR run is posted ~50 min after
+# it starts and its maps take ~30 min to draw, so by the time they're up the next analysis is about out too: each
+# run's 2-4 h forecasts are then that analysis's +1 to +3 h. Until then the previous run's maps cover those hours,
+# so 2 runs are kept. No radar or lines layer for forecast hours.
+FORECAST = True
+FC_HOURS = (2, 3, 4)       # forecast hours drawn from each new HRRR run
+FC_SHARDS = 8              # + SHARDS (12) = the 20 jobs a free account runs at once, so analyses never wait
+FC_KEEP_RUNS = 2
+HRRR_AWS = 'https://noaa-hrrr-bdp-pds.s3.amazonaws.com/'
 
 
 def log(msg):
@@ -228,6 +245,54 @@ def make_plan(store, hours=KEEP_HOURS, force=False, max_hours=MAX_HOURS_PER_RUN)
     return {'wanted': wanted, 'todo': todo}
 
 
+def newest_hrrr_run(now=None):
+    """Newest HRRR run (UTC datetime, on the hour) with all of FC_HOURS posted on AWS, or None. ~6 small requests."""
+    import requests
+    now = now or datetime.now(timezone.utc)
+    s = requests.Session()
+    for back in range(0, 5):
+        run = (now - timedelta(hours=back)).replace(minute=0, second=0, microsecond=0)
+        ok = True
+        for f in sorted(FC_HOURS, reverse=True):       # the last hour posted is the one most often missing
+            for kind in ('sfc', 'prs'):
+                url = f"{HRRR_AWS}hrrr.{run:%Y%m%d}/conus/hrrr.t{run:%H}z.wrf{kind}f{f:02d}.grib2.idx"
+                try:
+                    ok = s.head(url, timeout=15).status_code == 200
+                except Exception:
+                    ok = False
+                if not ok:
+                    break
+            if not ok:
+                break
+        if ok:
+            return run
+    return None
+
+
+def make_fc_plan(store, force=False):
+    """HRRR forecast hours to draw: FC_HOURS of the newest run, unless already drawn."""
+    run_id = datetime.now(timezone.utc).strftime('%H%M%S')
+    try:
+        run = newest_hrrr_run()
+    except Exception as e:
+        log(f"HRRR check failed: {e}")
+        run = None
+    if run is None:
+        log('no complete HRRR run found on AWS')
+        return {'run': None, 'todo': []}
+    done = {(s['run'], s['fhr']) for s in (store.get_json('forecasts.json') or {}).get('sets', [])
+            if not s.get('partial')}
+    todo = []
+    for f in FC_HOURS:
+        valid = run + timedelta(hours=f)
+        if force or (run.strftime('%Y%m%d%H'), f) not in done:
+            todo.append({'id': valid.strftime('%Y%m%d%H'), 'run': run.strftime('%Y%m%d%H'), 'fhr': f,
+                         'valid': valid.strftime('%Y-%m-%d %H:00 UTC'), 'version': f"f{f:02d}-{run_id}"})
+    log(f"HRRR {run:%Y%m%d %H}Z run: " + (', '.join(f"F{w['fhr']:02d} (valid {w['id'][-2:]}Z)" for w in todo)
+                                         + ' to draw' if todo else 'already drawn'))
+    return {'run': run.strftime('%Y%m%d%H'), 'todo': todo}
+
+
 # ------------------------------------------------------------------------------------------
 # AREAS AND MENUS
 # ------------------------------------------------------------------------------------------
@@ -310,12 +375,14 @@ def shrink_rgba(png):
 
 
 def render_one(job):
-    """job = (path, slug, label, param) -> (slug, param, (png, lines png)|None, box|None, size|None, error|None, s)"""
-    path, slug, label, param = job
+    """job = (path, slug, label, param, lines layer?) -> (slug, param, (png, lines png|None)|None, box|None,
+    size|None, error|None, s)"""
+    path, slug, label, param, want_lines = job
     core = _core()
     t0 = time.perf_counter()
     try:
-        png, box, lines = core._draw_map_png(path, param, label, show_cwa=False, return_box=True, lines_layer=RADAR)
+        out = core._draw_map_png(path, param, label, show_cwa=False, return_box=True, lines_layer=want_lines)
+        png, box, lines = out if len(out) == 3 else (out[0], out[1], None)
         png = shrink_png(png)
         lines = shrink_rgba(lines) if lines else None
         from PIL import Image
@@ -368,10 +435,11 @@ def shrink_overlay(png):
     return out.getvalue()
 
 
-def render_hour(core, path, areas, tree, workers):
-    """Draw every map for one SFCOA file. Returns ({slug: {param: ((png, lines), box, size)}}, {slug: {param: err}})."""
+def render_hour(core, path, areas, tree, workers, lines=RADAR):
+    """Draw every map for one SFCOA (or HRRR forecast) file. Returns ({slug: {param: ((png, lines), box, size)}},
+    {slug: {param: err}}). lines: also draw each map's lines layer (for the radar)."""
     params = [p for c in tree for p in c['params']]
-    jobs = [(path, slug, label, p) for slug, label, _, _ in areas for p in params
+    jobs = [(path, slug, label, p, lines) for slug, label, _, _ in areas for p in params
             if (p, label) not in SKIP]
     results, errors = {}, {}
 
@@ -716,6 +784,89 @@ def run_shard(store, plan, shard, of, workers, only_areas=None, only_params=None
     log(f"done in {time.perf_counter() - started:.0f}s")
 
 
+def run_fc_shard(store, plan, shard, of, workers, only_areas=None, only_params=None):
+    """Like run_shard, for HRRR forecast hours: build each forecast file here, draw this machine's areas, no radar."""
+    started = time.perf_counter()
+    if not plan['todo']:
+        log('nothing to draw')
+        return
+    log('loading map code')
+    core = _core()
+    if getattr(core, '_CWA_GEOMETRY_CACHE', None) is None:
+        sys.exit('CWA shapefile could not be loaded (weather.gov download failed); not drawing.')
+    all_areas = build_areas(core, only_areas)
+    order = {a[0]: i for i, a in enumerate(all_areas)}
+    mine = all_areas[shard::of]
+    tree = menu_tree(core, only_params)
+    log(f"forecast shard {shard + 1} of {of}: {len(mine)} of {len(all_areas)} areas "
+        f"({', '.join(a[0] for a in mine[:8])}{'…' if len(mine) > 8 else ''})")
+    for w in plan['todo']:
+        if time.perf_counter() - started > TIME_BUDGET_MIN * 60:
+            log(f"time budget reached; F{w['fhr']:02d} left for the next run")
+            break
+        run = datetime.strptime(w['run'], '%Y%m%d%H')
+        log(f"HRRR {run:%H}Z F{w['fhr']:02d} (valid {w['id'][-2:]}Z)")
+        try:
+            t0 = time.perf_counter()
+            path, label = core.hrrr_forecast_file(run, w['fhr'])
+            if any(core._fc_needs_eff(p) for c in tree for p in c['params']):
+                core.build_fc_eff_file(path)            # effective-layer fields for the whole grid, once
+            core.get_cached_dataset_and_grid(path)
+            log(f"  {label}: file ready in {time.perf_counter() - t0:.0f}s")
+            base = f"fc/{w['run']}/{w['version']}/"
+            results, errors = render_hour(core, path, mine, tree, workers, lines=False)
+            index = upload_bundles(store, base, results, errors, mine)
+            part = {'shard': shard, 'of': of, 'index': index,
+                    'areas': [{'slug': s, 'label': l, 'kind': k, 'zoom': z, 'order': order[s]} for s, l, k, z in mine]}
+            store.put(base + f"parts/{shard}.json", json.dumps(part, separators=(',', ':')),
+                      'application/json', CACHE_IMMUTABLE)
+            log(f"  saved piece {shard + 1}/{of} of F{w['fhr']:02d}")
+        except Exception:
+            log(f"  F{w['fhr']:02d} failed:\n{traceback.format_exc()}")
+    log(f"done in {time.perf_counter() - started:.0f}s")
+
+
+def run_fc_finish(store, plan, of):
+    """Merge each forecast hour's pieces, publish forecasts.json, remove forecast hours no longer needed."""
+    old = store.get_json('forecasts.json') or {}
+    sets = {(s['run'], s['fhr']): s for s in old.get('sets', [])}
+    for w in plan['todo']:
+        base = f"fc/{w['run']}/{w['version']}/"
+        parts = [p for p in (store.get_json(k) for k in sorted(store.list(base + 'parts/'))) if p]
+        if not parts:
+            log(f"F{w['fhr']:02d}: no pieces were drawn; not published")
+            continue
+        if len(parts) < of and (w['run'], w['fhr']) in sets:
+            log(f"F{w['fhr']:02d}: pieces missing; keeping the version already online")
+            continue
+        index = {'areas': {}}
+        for p in parts:
+            index['areas'].update(p['index'])
+        store.put(base + 'index.json', json.dumps(index, separators=(',', ':')), 'application/json', CACHE_IMMUTABLE)
+        sets[(w['run'], w['fhr'])] = {'id': w['id'], 'valid': w['valid'], 'run': w['run'], 'fhr': w['fhr'],
+                                      'type': 'forecast', 'path': base,
+                                      'rendered': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
+        if len(parts) < of:
+            sets[(w['run'], w['fhr'])]['partial'] = True     # the next forecast run draws it again
+        n = sum(len(a['maps']) for a in index['areas'].values())
+        log(f"HRRR {w['run'][-2:]}Z F{w['fhr']:02d} (valid {w['id'][-2:]}Z): published {n} maps for "
+            f"{len(index['areas'])} areas")
+    # keep the newest FC_KEEP_RUNS runs, and only hours after the latest analysis
+    latest = (((store.get_json('manifest.json') or {}).get('hours') or [{}])[0]).get('id', '')
+    runs = sorted({s['run'] for s in sets.values()}, reverse=True)[:FC_KEEP_RUNS]
+    kept = sorted((s for s in sets.values() if s['run'] in runs and s['id'] > latest),
+                  key=lambda s: (s['id'], s['run']))
+    store.put('forecasts.json', json.dumps({'version': 1, 'updated': datetime.now(timezone.utc).strftime(
+        '%Y-%m-%dT%H:%M:%SZ'), 'sets': kept}, indent=1), 'application/json', CACHE_NONE)
+    log('forecast hours online: ' + (', '.join(f"{s['id'][-2:]}Z (HRRR {s['run'][-2:]}Z F{s['fhr']:02d})"
+                                               for s in kept) or 'none'))
+    keep = [s['path'] for s in kept]
+    stale = [k for k in store.list('fc/') if not any(k.startswith(p) for p in keep)]
+    if stale:
+        store.delete(stale)
+        log(f"removed {len(stale)} old forecast files")
+
+
 # ------------------------------------------------------------------------------------------
 # FINISH: merge the pieces, publish, clean up
 # ------------------------------------------------------------------------------------------
@@ -802,17 +953,31 @@ def main():
     ap.add_argument('--shard', type=int, default=0)
     ap.add_argument('--of', type=int, default=SHARDS)
     ap.add_argument('--force', action='store_true', help='redraw every hour, even if up to date')
+    ap.add_argument('--forecast', action='store_true', help='HRRR forecast hours instead of analysis hours')
     args = ap.parse_args()
     store = open_store(args)
     only_areas = set(args.areas.split(',')) if args.areas else None
     only_params = set(p.strip() for p in args.params.split(',')) if args.params else None
 
     if args.step == 'plan':
-        plan = make_plan(store, args.hours, args.force)
+        if args.forecast:
+            plan = make_fc_plan(store, args.force)
+            lines = [f"plan={json.dumps(plan, separators=(',', ':'))}",
+                     f"has_work={'true' if plan['todo'] else 'false'}",
+                     f"shards={json.dumps(list(range(FC_SHARDS)))}", f"of={FC_SHARDS}"]
+        else:
+            plan = make_plan(store, args.hours, args.force)
+            fc_due = False
+            if FORECAST:       # a new HRRR run to draw? (render.yml then starts render-forecast.yml)
+                try:
+                    fc_due = bool(make_fc_plan(store)['todo'])
+                except Exception as e:
+                    log(f"forecast check failed: {e}")
+            lines = [f"plan={json.dumps(plan, separators=(',', ':'))}",
+                     f"has_work={'true' if plan['todo'] else 'false'}",
+                     f"shards={json.dumps(list(range(SHARDS)))}", f"of={SHARDS}",
+                     f"fc_due={'true' if fc_due else 'false'}"]
         out = os.environ.get('GITHUB_OUTPUT')
-        lines = [f"plan={json.dumps(plan, separators=(',', ':'))}",
-                 f"has_work={'true' if plan['todo'] else 'false'}",
-                 f"shards={json.dumps(list(range(SHARDS)))}", f"of={SHARDS}"]
         if out:
             with open(out, 'a') as f:
                 f.write('\n'.join(lines) + '\n')
@@ -822,11 +987,17 @@ def main():
     if args.step in ('shard', 'finish'):
         plan = json.loads(os.environ['PLAN'])
         if args.step == 'shard':
-            run_shard(store, plan, args.shard, args.of, args.workers, only_areas, only_params)
+            (run_fc_shard if args.forecast else run_shard)(store, plan, args.shard, args.of, args.workers,
+                                                           only_areas, only_params)
         else:
-            run_finish(store, plan, args.of)
+            (run_fc_finish if args.forecast else run_finish)(store, plan, args.of)
         return
     # 'all': every step on this machine (local testing)
+    if args.forecast:
+        plan = make_fc_plan(store, args.force)
+        run_fc_shard(store, plan, 0, 1, args.workers, only_areas, only_params)
+        run_fc_finish(store, plan, 1)
+        return
     plan = make_plan(store, args.hours, args.force, max_hours=args.hours)
     run_shard(store, plan, 0, 1, args.workers, only_areas, only_params)
     run_finish(store, plan, 1)

@@ -58,8 +58,11 @@ shows them. None of the `[STREAMLIT-LIMIT]` settings above affect it: it calls t
 - **CWA toggle = overlay.** Maps are drawn without CWA outlines; one transparent outline image per area is
   laid over the map frame (its position is recorded per map). Outlines therefore sit on top of the colors,
   where the Streamlit app draws them underneath.
-- **Not in the static version yet:** HRRR +1 to +3 h forecasts and value sampling (the Streamlit app still has the
-  forecasts). Forecast hours could be added by having `render_hourly.py` call `download_hrrr_forecast()`.
+- **HRRR forecast hours** (+1 to +3 h): `render_hourly.py --forecast`, in its own workflow (`render-forecast.yml`) on
+  8 machines beside the analysis maps' 12 (20 jobs at once is the free limit), so analyses never wait. Each machine
+  builds the forecast files with `meso_core.hrrr_forecast_file(run, fhr)`. Published in `forecasts.json`, which only
+  the forecast steps write, so the two workflows never overwrite each other's lists.
+- **Not in the static version yet:** value sampling.
 - **GIFs** are built in the browser from the maps already downloaded (one shared palette, no dithering, same
   settings as the Streamlit dialog).
 

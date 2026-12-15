@@ -12,6 +12,7 @@ Data is pulled live from NOMADS (`spc_post/prod/.../sfcoa-hrrr/`) and refreshed 
 | `render_hourly.py` | Static version: draws every map each hour on GitHub Actions and uploads to S3 |
 | `docs/` | Static version: the viewer page served by GitHub Pages (`config.js` holds its settings) |
 | `.github/workflows/render.yml` | Static version: the GitHub Actions job |
+| `.github/workflows/render-forecast.yml` | Static version: the HRRR forecast hours (started by `render.yml`) |
 | `requirements.txt` | Python packages the host installs |
 | `SETUP.md` | How to set up the static version (S3, GitHub Pages, cron-job.org) |
 | `HOSTING_NOTES.md` | Streamlit Community Cloud workarounds and what to undo on a real host |

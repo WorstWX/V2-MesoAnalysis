@@ -36,6 +36,10 @@
             font-size: 13px; line-height: 1.45; margin: 0 0 8px; }
   html.dark .dqwarn { background: #3a2a05; color: #fde7a8; border-color: #b7791f; }
   .dqwarn[hidden] { display: none; }
+  .fcnote { background: #e8f0fe; color: #143a7a; border: 1px solid #8fb0ef; border-radius: 8px; padding: 8px 14px;
+            margin: 8px 0 0; font-size: 13.5px; }
+  html.dark .fcnote { background: #10223f; color: #c9dcff; border-color: #3b5f9e; }
+  .fcnote[hidden] { display: none; }
   .dqmark { color: #b45309; font-weight: 600; }
   html.dark .dqmark { color: #fbbf24; }
   .banner code { background: rgba(0,0,0,.3); padding: 1px 6px; border-radius: 4px; color: #bbf7d0; }
@@ -125,6 +129,23 @@
   .slider .top b { color: var(--red); }
   input[type=range] { width: 100%; accent-color: var(--red); height: 24px; margin: 0; }
   .ticks { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); padding: 0 2px; }
+  .rangewrap { position: relative; }
+  .fczone { position: absolute; top: 1px; bottom: 1px; right: 0; border-radius: 6px; pointer-events: none;
+            background: repeating-linear-gradient(135deg, rgba(37,99,235,.16) 0 5px, rgba(37,99,235,.06) 5px 10px);
+            border-left: 2px dashed #2563eb; }
+  html.dark .fczone { background: repeating-linear-gradient(135deg, rgba(96,150,255,.22) 0 5px, rgba(96,150,255,.08) 5px 10px);
+                      border-left-color: #6b9bff; }
+  .fczone[hidden] { display: none; }
+  .ticks .fctick { color: #2563eb; font-style: italic; }
+  html.dark .ticks .fctick { color: #8fb3ff; }
+  .slider .top .fclbl, .slider .top b.fc { color: #2563eb; }
+  html.dark .slider .top .fclbl, html.dark .slider .top b.fc { color: #8fb3ff; }
+  .slider.onfc input[type=range] { accent-color: #2563eb; }
+  .toggle.off { opacity: .45; cursor: default; }
+  @media (max-width: 700px) {      /* phones: just the hour under each tick */
+    .ticks .rel { display: none; }
+    .ticks .now { font-weight: 700; }
+  }
   .toggle { display: flex; align-items: center; gap: 8px; height: 38px; cursor: pointer; user-select: none; white-space: nowrap; }
   .toggle { position: relative; }
   .toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -202,8 +223,9 @@
 
   <div class="row row2">
     <div class="slider">
-      <div class="top"><span>Analysis hour</span><span id="hourlbl"></span></div>
-      <input type="range" id="hour" min="-3" max="0" step="1" value="0" aria-label="Analysis hour">
+      <div class="top"><span id="slidertitle">Analysis hour</span><span id="hourlbl"></span></div>
+      <div class="rangewrap"><div class="fczone" id="fczone" hidden></div>
+      <input type="range" id="hour" min="-3" max="0" step="1" value="0" aria-label="Analysis hour"></div>
       <div class="ticks" id="ticks"></div>
     </div>
     <button id="loop" title="Play the hours as a loop">▶ Loop</button>
@@ -211,13 +233,14 @@
     <button id="drawbtn" title="Draw fronts, notes and outlines on the map (D)">✏️ Draw<span class="badge" id="drawcount" hidden></span></button>
     <div class="toggles">
       <label class="toggle"><input type="checkbox" id="cwa"><span class="sw"></span>Show CWA boundaries</label>
-      <label class="toggle" title="MRMS composite reflectivity at the analysis hour, under the map's lines"><input type="checkbox" id="radar"><span class="sw"></span>Show radar</label>
+      <label class="toggle" id="radartoggle" title="MRMS composite reflectivity at the analysis hour, under the map's lines"><input type="checkbox" id="radar"><span class="sw"></span>Show radar</label>
     </div>
   </div>
 
   <div id="drawbar" hidden></div>
 
   <div class="dqwarn" id="dqwarn" role="status" hidden></div>
+  <div class="fcnote" id="fcnote" role="status" hidden></div>
   <div class="crumb" id="crumb"></div>
   <div class="mapbox" id="mapbox">
     <div class="map" id="map" hidden>
@@ -275,6 +298,8 @@ const DATA = (qs.get("data") || CFG.DATA_URL).replace(/\/?$/, "/");
 const $ = id => document.getElementById(id);
 
 let manifest = null, lastCheck = 0, loopTimer = null, drawSeq = 0, lastHash = "";
+let fcData = null;          // forecasts.json: the HRRR forecast hours drawn
+const FC_SHOWN = 3;         // forecast hours on the slider
 const S = {cat: null, param: null, area: null, off: 0, cwa: false, radar: false};
 const indexCache = new Map();          // hour path -> index.json
 const blobCache = new Map();           // key -> object URL (LRU)
@@ -295,12 +320,24 @@ async function fetchJSON(url, noCache) {
   return r.json();
 }
 async function loadManifest() {
-  const m = await fetchJSON(DATA + "manifest.json", true);
+  const [m, f] = await Promise.all([fetchJSON(DATA + "manifest.json", true),
+                                    fetchJSON(DATA + "forecasts.json", true).catch(() => null)]);
   lastCheck = Date.now();
   if (!m.hours || !m.hours.length) throw new Error("No hours have been drawn yet.");
-  const changed = !manifest || manifest.hours.map(h => h.path).join() !== m.hours.map(h => h.path).join();
+  if (f) fcData = f;
+  m.forecasts = forecastHours(m.hours[0].id, fcData);
+  const paths = x => x.hours.concat(x.forecasts).map(h => h.path).join();
+  const changed = !manifest || paths(manifest) !== paths(m);
   manifest = m;
   return changed;
+}
+// HRRR forecast hours: the next FC_SHOWN hours after the latest analysis, each from the newest run that has it
+function forecastHours(latestId, fc) {
+  const best = {};
+  for (const s of (fc && fc.sets) || []) {
+    if (s.id > latestId && !s.partial && (!best[s.id] || s.run > best[s.id].run)) best[s.id] = s;
+  }
+  return Object.values(best).sort((a, b) => a.id < b.id ? -1 : 1).slice(0, FC_SHOWN).map(s => ({...s, type: "forecast"}));
 }
 async function getIndex(hour) {
   if (!indexCache.has(hour.path)) indexCache.set(hour.path, fetchJSON(DATA + hour.path + "index.json"));
@@ -364,14 +401,27 @@ function radarKey(time) {
   const bar = steps.map(([c, v]) => `<span style="background:${c};opacity:.75">${v % 15 === 0 ? `<i>${v}</i>` : ""}</span>`).join("");
   return `<span>Radar: MRMS composite reflectivity (dBZ)${time ? `, ${esc(time)}` : ""}</span><span class="bar">${bar}</span>`;
 }
-const hourAt = off => manifest.hours[Math.min(-off, manifest.hours.length - 1)];
+const nFc = () => ((manifest && manifest.forecasts) || []).length;
+const hourAt = off => off > 0 ? manifest.forecasts[Math.min(off, nFc()) - 1]
+                              : manifest.hours[Math.min(-off, manifest.hours.length - 1)];
+const isFc = h => h && h.type === "forecast";
+function offsetOf(id) {             // slider position of an hour, or null if it's no longer listed
+  const i = manifest.hours.findIndex(h => h.id === id);
+  if (i >= 0) return -i;
+  const j = manifest.forecasts.findIndex(h => h.id === id);
+  return j >= 0 ? j + 1 : null;
+}
+const idHours = (a, b) => Math.round((Date.UTC(+b.slice(0, 4), +b.slice(4, 6) - 1, +b.slice(6, 8), +b.slice(8, 10)) -
+                                      Date.UTC(+a.slice(0, 4), +a.slice(4, 6) - 1, +a.slice(6, 8), +a.slice(8, 10))) / 3.6e6);
+const fcRel = h => idHours(manifest.hours[0].id, h.id);      // hours after the latest analysis
+const fcRun = h => `HRRR ${h.run.slice(8, 10)}Z run, F${String(h.fhr).padStart(2, "0")}`;
 const areaBySlug = s => manifest.areas.find(a => a.slug === s);
 const overlayUrl = slug => (manifest.overlays || {})[slug] ? DATA + manifest.overlays[slug] : null;
 
 // ---------- labels ----------
 function hourLabel(h, off) {
   const z = h.id.slice(8, 10) + "Z";
-  const head = off === 0 ? "Latest" : `${off}h`;
+  const head = off === 0 ? "Latest" : isFc(h) ? `+${fcRel(h)}h` : `${off}h`;
   return `${head} · ${z}`;
 }
 function hourLong(h) {
@@ -619,20 +669,38 @@ document.addEventListener("pointerdown", e => {
 function buildSlider() {
   const n = manifest.hours.length;
   const sl = $("hour");
-  sl.min = -(n - 1); sl.max = 0;
-  S.off = Math.max(-(n - 1), Math.min(0, S.off));
+  const nf = nFc();
+  sl.min = -(n - 1); sl.max = nf;
+  S.off = Math.max(-(n - 1), Math.min(nf, S.off));
   sl.value = S.off;
   sl.disabled = n < 2;
   $("ticks").innerHTML = "";
-  for (let o = -(n - 1); o <= 0; o++) {
-    const s = document.createElement("span"), ho = hourAt(o);
-    s.textContent = hourLabel(ho, o) + (ho.dq ? " ⚠" : "");
+  for (let o = -(n - 1); o <= nf; o++) {
+    const s = document.createElement("span"), ho = hourAt(o), [rel, z] = hourLabel(ho, o).split(" · ");
+    s.innerHTML = `<span class="rel">${rel} · </span>${z}` + (ho.dq ? " ⚠" : "");
     if (ho.dq) { s.className = "dqmark"; s.title = "Data warning for this hour"; }
+    if (o === 0) s.classList.add("now");
+    if (isFc(ho)) { s.className = "fctick"; s.title = `Forecast: ${fcRun(ho)}`; }
     $("ticks").appendChild(s);
   }
-  const h = hourAt(S.off);
-  $("hourlbl").innerHTML = `<b>${S.off === 0 ? "Latest" : S.off + "h"}</b> · ${hourLong(h)}${h.type === "final" ? "" : " · " + h.type}` +
-    (h.dq ? ' · <span class="dqmark">⚠ data warning</span>' : "");
+  // the forecast part of the slider is shaded, from halfway between "Latest" and the first forecast hour
+  const zone = $("fczone"); zone.hidden = !nf;
+  if (nf) {
+    const span = n - 1 + nf, r = 8, w = sl.getBoundingClientRect().width || 1;   // r: half the slider knob
+    zone.style.width = `${Math.min(w, ((nf - 0.5) / span) * (w - 2 * r) + r)}px`;
+  }
+  const h = hourAt(S.off), fc = isFc(h);
+  sl.closest(".slider").classList.toggle("onfc", fc);
+  sl.setAttribute("aria-label", fc ? "Forecast hour" : "Analysis hour");
+  $("slidertitle").innerHTML = fc ? '<span class="fclbl">HRRR forecast</span>' : "Analysis hour";
+  $("hourlbl").innerHTML = fc
+    ? `<b class="fc">+${fcRel(h)}h</b> · ${hourLong(h)} · ${fcRun(h)}`
+    : `<b>${S.off === 0 ? "Latest" : S.off + "h"}</b> · ${hourLong(h)}${h.type === "final" ? "" : " · " + h.type}` +
+      (h.dq ? ' · <span class="dqmark">⚠ data warning</span>' : "");
+  $("fcnote").hidden = !fc;
+  $("fcnote").innerHTML = fc ? `<b>HRRR forecast, not an analysis.</b> ${h.fhr}-hour forecast from the ` +
+    `${h.run.slice(8, 10)}Z HRRR run, valid ${hourLong(h)}. Redrawn each hour as a new run comes in. No radar for forecast hours.` : "";
+  $("radar").disabled = fc; $("radartoggle").classList.toggle("off", fc);
   $("dqwarn").hidden = !h.dq;
   $("dqwarn").textContent = h.dq ? `⚠ Data warning for ${hourLong(h)}: ${h.dq.note}` : "";
 }
@@ -648,7 +716,8 @@ function updateBanner(error) {
   const h = manifest.hours[0];
   const next = Math.max(0, Math.round((lastCheck + CFG.REFRESH_S * 1000 - Date.now()) / 1000));
   b.innerHTML = `<div><span class="dot"></span><strong>AUTO-REFRESH ACTIVE</strong> | Latest analysis: ` +
-    `<code>${hourLong(h)} (${h.type})</code> | drawn ${ago(h.rendered)}</div>` +
+    `<code>${hourLong(h)} (${h.type})</code> | drawn ${ago(h.rendered)}` +
+    (nFc() ? ` | Forecasts: HRRR ${manifest.forecasts[nFc() - 1].run.slice(8, 10)}Z run` : "") + `</div>` +
     `<div>Last check: ${ago(new Date(lastCheck).toISOString())} | Next check in <strong>${Math.floor(next / 60)}:` +
     `${String(next % 60).padStart(2, "0")}</strong></div>`;
 }
@@ -680,9 +749,9 @@ async function draw() {
       await img.decode().catch(() => {});
       if (seq !== drawSeq) return;
     }
-    img.alt = `${S.param} — ${areaName(S.area)} — ${hourLong(hour)}`;
+    img.alt = `${S.param} — ${areaName(S.area)} — ${hourLong(hour)}${isFc(hour) ? " (HRRR forecast)" : ""}`;
     let rad = null;
-    if (S.radar) {
+    if (S.radar && !isFc(hour)) {
       try { rad = await getRadar(m); } catch (_) { rad = null; }
       if (seq !== drawSeq) return;
     }
@@ -694,8 +763,8 @@ async function draw() {
       if (li.getAttribute("src") !== rad.lines) li.src = rad.lines;
       ri.hidden = li.hidden = false;
     } else ri.hidden = li.hidden = true;
-    leg.hidden = !S.radar;
-    if (S.radar) leg.innerHTML = rad ? radarKey(rad.time) : "<span>No radar was drawn for this hour.</span>";
+    leg.hidden = !S.radar || isFc(hour);
+    if (S.radar && !isFc(hour)) leg.innerHTML = rad ? radarKey(rad.time) : "<span>No radar was drawn for this hour.</span>";
     const ov = $("ovl"), ou = overlayUrl(S.area);
     if (S.cwa && ou) {
       const [l, t2, w, h] = m.box;
@@ -720,8 +789,8 @@ async function draw() {
 function prefetchNeighbors() {
   // the hour on each side of this one, so stepping the slider is instant (the loop and GIF load the rest as needed)
   for (const o of [S.off - 1, S.off + 1]) {
-    if (o > 0 || -o > manifest.hours.length - 1) continue;
-    getMap(hourAt(o), S.area, S.param).then(m => S.radar ? getRadar(m) : null).catch(() => {});
+    if (o > nFc() || -o > manifest.hours.length - 1) continue;
+    getMap(hourAt(o), S.area, S.param).then(m => S.radar && o <= 0 ? getRadar(m) : null).catch(() => {});
   }
 }
 
@@ -737,7 +806,7 @@ function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   if (p.get("p")) S.param = p.get("p");
   if (p.get("a")) S.area = p.get("a");
-  if (p.get("t")) S.off = Math.min(0, parseInt(p.get("t"), 10) || 0);
+  if (p.get("t")) S.off = parseInt(p.get("t"), 10) || 0;     // buildSlider keeps it in range
   S.cwa = p.get("cwa") === "1";
   S.radar = p.get("radar") === "1";
 }
@@ -752,10 +821,10 @@ $("loop").onclick = () => {
   if (loopTimer) { stopLoop(); return; }
   $("loop").textContent = "⏸ Stop";
   const n = manifest.hours.length;
-  if (S.off === 0) S.off = -(n - 1);
+  if (S.off === 0 || S.off >= nFc()) S.off = -(n - 1);     // from the oldest hour through the forecast hours
   const step = () => {
     buildSlider(); draw();
-    const last = S.off === 0;
+    const last = S.off >= nFc();
     loopTimer = setTimeout(() => { S.off = last ? -(manifest.hours.length - 1) : S.off + 1; step(); }, last ? 1800 : 700);
   };
   step();
@@ -780,7 +849,7 @@ document.addEventListener("keydown", e => {
   const n = manifest.hours.length;
   if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
     stopLoop();
-    S.off = Math.max(-(n - 1), Math.min(0, S.off + (e.key === "ArrowLeft" ? -1 : 1)));
+    S.off = Math.max(-(n - 1), Math.min(nFc(), S.off + (e.key === "ArrowLeft" ? -1 : 1)));
     buildSlider(); draw(); e.preventDefault();
   } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
     const all = manifest.categories.flatMap(c => c.params);
@@ -850,7 +919,7 @@ async function composeFrame(hour, scale, w, h) {
   g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
   g.imageSmoothingQuality = "high";
   g.drawImage(img, 0, 0, c.width, c.height);
-  const rad = S.radar ? await getRadar(m).catch(() => null) : null;
+  const rad = S.radar && !isFc(hour) ? await getRadar(m).catch(() => null) : null;
   if (rad) {
     const [l, t, bw, bh] = m.box;
     g.drawImage(await loadImg(rad.radar), l * c.width, t * c.height, bw * c.width, bh * c.height);
@@ -871,9 +940,12 @@ function openGif() {
   stopLoop();
   const n = manifest.hours.length;
   const opts = [];
-  for (let o = -(n - 1); o <= 0; o++) opts.push({label: hourLabel(hourAt(o), o), value: o});
+  for (let o = -(n - 1); o <= nFc(); o++) {
+    const h = hourAt(o);
+    opts.push({label: hourLabel(h, o) + (isFc(h) ? " (forecast)" : ""), value: o});
+  }
   fillSelect($("gifstart"), opts, -(n - 1));
-  fillSelect($("gifend"), opts, 0);
+  fillSelect($("gifend"), opts, nFc());
   $("gifsub").innerHTML = `<b>${esc(S.param)}</b><br>${esc(areaName(S.area))}${S.cwa ? " · with CWA boundaries" : ""}${S.radar ? " · with radar" : ""}`;
   $("gifstatus").textContent = ""; $("gifprev").style.display = "none"; $("gifdl").hidden = true;
   $("gifmake").disabled = false;
@@ -978,11 +1050,16 @@ function lzw(ix, minCode) {
 // ---------- refresh loop ----------
 async function refresh() {
   try {
-    const wasLatest = S.off === 0;
+    const wasLatest = S.off === 0, before = manifest ? hourAt(S.off) : null;
     const changed = await loadManifest();
     if (changed) {
+      if (!wasLatest && before && !loopTimer) {     // stay on the same hour (it may be "Latest" now)
+        const o = offsetOf(before.id);
+        if (o !== null) S.off = o;
+      }
       buildMenus(); buildSlider();
-      if (wasLatest) draw();
+      const now = hourAt(S.off);
+      if (wasLatest || !before || now.path !== before.path) draw();
     }
     updateBanner();
   } catch (e) {

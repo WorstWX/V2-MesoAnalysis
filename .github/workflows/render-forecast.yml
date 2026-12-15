@@ -1,0 +1,90 @@
+# Draws the HRRR forecast hours (+1 to +3 h after the latest analysis) and uploads them to S3 for the viewer.
+# Started by render.yml's plan when a new HRRR run is posted; the schedule below is only a backup. Runs on its own
+# FC_SHARDS machines (render_hourly.py) beside the analysis maps' SHARDS, so an analysis hour never waits for it.
+#
+#   plan    newest HRRR run with its 2-4 h forecasts posted on AWS; already drawn? (~30 s)
+#   draw    each machine builds the forecast files and draws its share of the areas (~30 min)
+#   finish  merges the pieces, publishes forecasts.json, removes forecast hours no longer needed
+name: Render forecast maps
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Redraw the newest HRRR run's forecast hours now"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "7,37 * * * *"
+
+concurrency:              # one forecast render at a time; separate from the analysis maps' group
+  group: render-forecast
+  cancel-in-progress: false
+
+env:
+  S3_BUCKET: ${{ vars.S3_BUCKET }}
+  AWS_DEFAULT_REGION: ${{ vars.AWS_REGION }}
+  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+      has_work: ${{ steps.plan.outputs.has_work }}
+      shards: ${{ steps.plan.outputs.shards }}
+      of: ${{ steps.plan.outputs.of }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install requests boto3
+      - id: plan
+        run: python render_hourly.py plan --forecast ${{ inputs.force && '--force' || '' }}
+
+  draw:
+    needs: plan
+    if: needs.plan.outputs.has_work == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Cache map outlines (Natural Earth)
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/cartopy
+          key: cartopy-outlines-v1
+      - name: Install packages
+        run: pip install -r requirements.txt boto3
+      - name: Draw and upload forecast maps
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+        run: python render_hourly.py shard --forecast --shard ${{ matrix.shard }} --of ${{ needs.plan.outputs.of }}
+
+  finish:
+    needs: [plan, draw]
+    if: always() && needs.plan.outputs.has_work == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install boto3
+      - name: Publish
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+        run: python render_hourly.py finish --forecast --of ${{ needs.plan.outputs.of }}

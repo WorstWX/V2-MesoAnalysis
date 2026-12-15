@@ -4,6 +4,18 @@ Notable changes to the SPC Mesoanalysis viewer (the page in `docs/`) and the map
 
 When you change something, add a line under today's date: **Added** for new maps or features, **Changed** for things that work differently, **Fixed** for bugs.
 
+## 2026-12-15
+
+### Added
+- **HRRR forecast hours.** The time slider now runs three hours past the latest analysis into a shaded, blue forecast section (+1h, +2h, +3h), with HRRR forecast maps of every parameter for every area. On a forecast hour the slider turns blue, the readout names the HRRR run and forecast hour, a note says it's a forecast and not an analysis, and the radar switch is off. Loop and GIFs run from the analysis hours into the forecast hours. Each new HRRR run's 2–4 h forecasts are drawn by a second workflow (`render-forecast.yml`, started by the analysis plan) on 8 machines alongside the analysis maps, so analysis hours aren't delayed. About $1.50 a month more on AWS; GitHub stays free.
+
+### Changed
+- On phones, the slider's tick labels show just the hour ("20Z").
+- When a new hour arrives while you're looking at an older one, the page stays on the hour you were looking at.
+
+### Fixed
+- Tornadic 0–1km EHI, Tornadic Tilting & Stretching and Prob EF0+/EF2+/EF4+ now work on HRRR forecast data (they compute 0–3 km MLCAPE and effective-layer STP when the file doesn't include them).
+
 ## 2026-12-14
 
 ### Added

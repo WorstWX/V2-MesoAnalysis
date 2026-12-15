@@ -7,6 +7,8 @@ working alongside it.
 
 ```
 cron-job.org ──every 10 min──▶ GitHub Actions: plan → 12 machines drawing → finish ──upload──▶ S3 bucket
+                                      │ new HRRR run?                                              ▲
+                                      └──▶ forecast maps: plan → 8 machines drawing → finish ──────┤
                                                                                                    │
               GitHub Pages: docs/index.html ◀── maps and manifest ── CloudFront (free 1 TB/month) ◀─┘
 ```
@@ -14,11 +16,13 @@ cron-job.org ──every 10 min──▶ GitHub Actions: plan → 12 machines dr
 **What gets drawn:**
 - Every parameter for Full CONUS, the 7 regions, and every CONUS forecast office (about 116). Alaska, Hawaii and Puerto Rico are left out because the HRRR mesoanalysis doesn't cover them.
 - The Latest hour plus 6 past hours.
+- The next 3 hours as HRRR forecasts (+1 to +3 h after the latest analysis), shaded blue at the right end of the time slider.
 - The drawing is split across 12 GitHub machines working at the same time, each taking about 11 areas.
 
 **When it's ready:**
 - A new hour shows up roughly 20–30 minutes after SPC posts it.
 - Each hour is drawn as soon as SPC posts it (the first guess, about 15–20 minutes after the hour), then drawn again when SPC posts the final version (about 50–60 minutes after the hour). Set `REDRAW_FINAL = False` to draw each hour only once.
+- Forecast hours come from each new HRRR run (posted about 50 minutes after it starts). The plan step that runs every few minutes notices the new run and starts a second workflow, `render-forecast.yml`, which draws that run's 2-, 3- and 4-hour forecasts on 8 more machines in about 30 minutes, alongside the analysis maps, so an analysis hour never waits for them. By the time they're done, the next analysis is about out, and those three forecasts are its +1 to +3 h; until then the previous run's maps fill those hours. Forecast hours have no radar and no data check.
 - Each hour is also checked against the hours around it. If SPC's surface analysis jumps away from them (2-m temperature or dewpoint over the open ocean shifting more than 3°C, or a quarter of the map changing more than 5°C in an hour), the viewer shows a yellow data warning on that hour and marks it on the slider. The thresholds are the `DQ_` settings in `render_hourly.py`; the run log says `DATA WARNING` when one is set.
 
 **To change what's drawn:** edit the settings at the top of `render_hourly.py`:
@@ -26,10 +30,11 @@ cron-job.org ──every 10 min──▶ GitHub Actions: plan → 12 machines dr
 - `SHARDS`: how many machines draw at once (up to 19)
 - `KEEP_HOURS`: how many hours are kept
 - `REDRAW_FINAL`: set to `False` to skip the second drawing of each hour (the final version), which halves the GitHub machine time
+- `FORECAST`: set to `False` to stop drawing the HRRR forecast hours (`FC_HOURS`, `FC_SHARDS` and `FC_KEEP_RUNS` are next to it)
 - `RADAR`: set to `False` to stop drawing the radar layer (MRMS composite reflectivity, for the viewer's "Show radar" switch) and the line-work layer each map gets so its lines can sit on top of the radar. Together they add roughly a third to drawing time and about double the stored map data (still cents a month).
 
 **Expected cost:**
-- AWS: about $1–2 a month. CloudFront's free 1 TB a month covers the downloads, and a $5 budget alert is the safety net.
+- AWS: about $3–4 a month: about $1–2 for the analysis maps and about $1.50 for the forecast hours (mostly upload requests). CloudFront's free 1 TB a month covers the downloads, and a $5 budget alert is the safety net.
 - GitHub Actions: free, because the repository is public.
 
 Steps 1–10 take about an hour. Placeholders used below:

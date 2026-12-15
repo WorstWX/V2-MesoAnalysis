@@ -5,6 +5,7 @@
 #   plan    which hours need drawing (~30 s; most runs stop here)
 #   draw    SHARDS machines at once, each drawing its share of the areas (~15 min per hour)
 #   finish  merges their pieces, publishes manifest.json, removes old hours
+# The plan also starts render-forecast.yml (HRRR forecast hours, on its own machines) when a new HRRR run is out.
 name: Render maps
 
 on:
@@ -31,6 +32,9 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write         # to start render-forecast.yml
     outputs:
       plan: ${{ steps.plan.outputs.plan }}
       has_work: ${{ steps.plan.outputs.has_work }}
@@ -44,6 +48,18 @@ jobs:
       - run: pip install requests boto3
       - id: plan
         run: python render_hourly.py plan ${{ inputs.force && '--force' || '' }}
+      - name: Start the forecast maps (new HRRR run)
+        if: steps.plan.outputs.fc_due == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          busy=$(gh run list -R "$GITHUB_REPOSITORY" --workflow render-forecast.yml --limit 10 \
+                   --json status --jq '[.[] | select(.status != "completed")] | length')
+          if [ "$busy" = "0" ]; then
+            gh workflow run render-forecast.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" && echo "started"
+          else
+            echo "forecast maps already being drawn"
+          fi
 
   draw:
     needs: plan
