@@ -1,0 +1,9 @@
+new page live after 0 tries
+plain link opens: CONUS | Surface Temp, Dewpoint, and PMSL | Latest 02Z · drawn 19 min ago
+next check 0:58
+map box (x, y, w, h, page width): [0, 109.453125, 389.984375, 293.34375, 390]
+search stp: ['Significant Tornado Parameter (Fixed Layer)', 'Significant Tornado Parameter (Effective Layer)', 'Significant Tornado Parameter (0-500m SRH)', 'Conditional SigTor Prob. (Eqn. 1)', 'Conditional SigTor Prob. (Eqn. 2)', 'Non-Supercell Tornado Parameter']
+after next hour: +1h · Wed, Dec 16 03Z · HRRR 01Z run, F02 | HRRR forecast, not an analysis · valid 03Z
+phone errors: none
+desktop pickers hidden: True | tabs: 38
+desktop errors: none
