@@ -7,7 +7,7 @@ When you change something, add a line under today's date: **Added** for new maps
 ## 2026-12-15
 
 ### Added
-- **Phone layout.** On screens up to 640 px wide (phones held upright) the page puts the map first: a short header with a dark-mode button; a sector button and a map button; a one-line status; the map edge to edge right under them; the hour with back and forward buttons; Loop, GIF, Copy, Save and Draw as one row of big buttons; and the CWA and radar switches. The map button opens a list of every map by category, with a search box. Swiping the map left or right changes the hour (not while drawing or zoomed in). Tapping the status bar shows all of a long note. Wider screens, and phones turned sideways, keep the desktop layout. (80fcbcb)
+- **Phone layout.** On screens up to 640 px wide (phones held upright) the page puts the map first: a short header with a dark-mode button; a sector button and a map button; a one-line status; the map edge to edge right under them; the hour with back and forward buttons; Loop, GIF, Copy, Save and Draw as one row of big buttons; and the CWA and radar switches. The map button opens a list of every map by category, with a search box that also knows the usual short names (STP, SCP, SHIP, PWAT, MLCAPE, EBWD, DGZ, fgen and so on). Swiping the map left or right changes the hour (not while drawing or zoomed in). Tapping the status bar shows all of a long note. Wider screens, and phones turned sideways, keep the desktop layout. (80fcbcb, 5a582eb)
 
 ### Fixed
 - When an hour has no map for the chosen area or parameter, the page now shows only the note; before, the last map stayed on screen beside it. (80fcbcb)
