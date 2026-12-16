@@ -20,32 +20,35 @@
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
          color: var(--text); background: var(--bg); font-size: 14px; }
-  .wrap { position: relative; max-width: 1500px; margin: 0 auto; padding: 14px 22px 10px; }
-  h1 { font-size: 26px; margin: 0; font-weight: 700; }
+  .wrap { position: relative; max-width: 1500px; margin: 0 auto; padding: 8px 22px 10px; }
+  h1 { font-size: 20px; margin: 0; font-weight: 700; }
   .head { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: space-between; align-items: center;
-          margin: 0 0 10px; }
+          margin: 0 0 6px; }
+  .head button { height: 32px; font-size: 13px; }
+  /* status bar: one line, always the same height. On a forecast hour it turns blue and says so; on an hour with a
+     data warning it turns yellow and gives the warning (hover for the whole text). */
   .banner { background: linear-gradient(90deg,#14532d 0%,#166534 100%); border: 1px solid #22c55e; border-radius: 8px;
-            padding: 8px 14px; color: #f0fdf4; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 18px;
-            justify-content: space-between; align-items: center; margin-bottom: 12px; }
+            padding: 4px 12px; color: #f0fdf4; font-size: 12.5px; display: flex; flex-wrap: nowrap; gap: 4px 18px;
+            justify-content: space-between; align-items: center; margin-bottom: 6px; min-height: 30px; }
+  .banner > div:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .banner > div:last-child { white-space: nowrap; }
+  .banner.fc { background: linear-gradient(90deg,#123a7a 0%,#1d4ed8 100%); border-color: #60a5fa; color: #eef4ff; }
+  .banner.fc .dot { background: #93c5fd; box-shadow: 0 0 6px #93c5fd; }
+  .banner.dq { background: linear-gradient(90deg,#7a4d05 0%,#a16207 100%); border-color: #fbbf24; color: #fff8e6; }
+  .banner.dq .dot { background: #fde68a; box-shadow: 0 0 6px #fde68a; }
+  @media (max-width: 700px) { .banner > div:last-child { display: none; } }
   .banner.err { background: linear-gradient(90deg,#7f1d1d 0%,#991b1b 100%); border-color: #f87171; }
   .dot { display: inline-block; width: 10px; height: 10px; background: #4ade80; border-radius: 50%; margin-right: 7px;
          box-shadow: 0 0 6px #4ade80; vertical-align: -1px; }
   .banner.err .dot { background: #fca5a5; box-shadow: 0 0 6px #fca5a5; }
-  /* data warning: SPC's analysis for the hour on screen looks off (set by the renderer's hour-to-hour check) */
-  .dqwarn { background: #fff4d6; color: #5c3b00; border: 1px solid #e0a106; border-radius: 8px; padding: 8px 14px;
-            font-size: 13px; line-height: 1.45; margin: 0 0 8px; }
-  html.dark .dqwarn { background: #3a2a05; color: #fde7a8; border-color: #b7791f; }
-  .dqwarn[hidden] { display: none; }
-  .fcnote { background: #e8f0fe; color: #143a7a; border: 1px solid #8fb0ef; border-radius: 8px; padding: 8px 14px;
-            margin: 8px 0 0; font-size: 13.5px; }
-  html.dark .fcnote { background: #10223f; color: #c9dcff; border-color: #3b5f9e; }
-  .fcnote[hidden] { display: none; }
   .dqmark { color: #b45309; font-weight: 600; }
   html.dark .dqmark { color: #fbbf24; }
   .banner code { background: rgba(0,0,0,.3); padding: 1px 6px; border-radius: 4px; color: #bbf7d0; }
   .row { display: grid; gap: 10px 14px; align-items: end; margin-bottom: 10px; }
-  .row2 { grid-template-columns: 2.5fr auto auto auto auto; }
-  @media (max-width: 900px) { .row2 { grid-template-columns: 1fr; } }
+  .row2 { grid-template-columns: 2.5fr auto auto; margin-bottom: 4px; }
+  .row2 .btns { display: flex; gap: 8px; align-items: end; }
+  .row2 button { height: 32px; font-size: 13px; padding: 0 12px; }
+  @media (max-width: 900px) { .row2 { grid-template-columns: 1fr; } .row2 .btns { flex-wrap: wrap; } }
   label.f { display: block; font-size: 13px; color: var(--label); margin-bottom: 4px; }
   select, input[type=search], input[type=number] { width: 100%; height: 38px; border: 1px solid var(--border);
          border-radius: 8px; padding: 0 10px; font-size: 14px; background: var(--input); color: var(--text); }
@@ -55,12 +58,13 @@
   .sectlbl { font-size: 13px; color: var(--muted); }
   .sectlbl b { color: var(--text); }
   #sectbtn[aria-expanded=true] { border-color: var(--red); color: var(--text); background: rgba(255,75,75,.12); }
-  .crumb { font-size: 13px; color: var(--muted); margin: 2px 0 6px; text-align: center; }
-  .crumb b { color: var(--text); }
+  /* the map's title on screen (the title printed in the image is hidden here; downloads and copies keep it) */
+  .crumb { font-size: 14px; color: var(--muted); margin: 0 0 4px; text-align: center; }
+  .crumb b { color: var(--text); font-size: 15px; }
   /* parameter tabs: click a category to open its list of maps */
-  .tabs { position: relative; z-index: 30; display: flex; flex-wrap: wrap; gap: 2px; padding: 4px 6px; margin-bottom: 12px;
+  .tabs { position: relative; z-index: 30; display: flex; flex-wrap: wrap; gap: 2px; padding: 2px 6px; margin-bottom: 6px;
           background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
-  .tabs .tab { height: 38px; border: 0; border-radius: 7px; background: transparent; color: var(--label); font-weight: 500;
+  .tabs .tab { height: 32px; border: 0; border-radius: 7px; background: transparent; color: var(--label); font-weight: 500;
                padding: 0 11px; display: inline-flex; align-items: center; gap: 6px; }
   .tabs .tab:hover { background: var(--hover); color: var(--text); }
   .tabs .tab.cur { color: var(--text); box-shadow: inset 0 -3px 0 var(--red); }
@@ -125,7 +129,7 @@
   button.primary { background: var(--red); border-color: var(--red); color: #fff; }
   button.primary:hover { background: #ff3333; color: #fff; }
   button:disabled { opacity: .5; cursor: default; }
-  .slider .top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+  .slider .top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 2px; }
   .slider .top b { color: var(--red); }
   input[type=range] { width: 100%; accent-color: var(--red); height: 24px; margin: 0; }
   .ticks { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); padding: 0 2px; }
@@ -155,7 +159,7 @@
                        background: #fff; transition: .15s; }
   .toggle input:checked + .sw { background: var(--red); }
   .toggle input:checked + .sw::after { left: 18px; }
-  .mapbox { display: flex; justify-content: center; margin-top: 4px; min-height: 200px; }
+  .mapbox { display: flex; justify-content: center; min-height: 200px; overflow: hidden; }   /* hides the image's title band */
   .map { position: relative; display: inline-block; line-height: 0; }
   .map img.main { display: block; max-width: 100%; height: auto; }
   .map img.ovl, .map img.lay { position: absolute; pointer-events: none; }
@@ -228,9 +232,13 @@
       <input type="range" id="hour" min="-3" max="0" step="1" value="0" aria-label="Analysis hour"></div>
       <div class="ticks" id="ticks"></div>
     </div>
-    <button id="loop" title="Play the hours as a loop">▶ Loop</button>
-    <button id="gifbtn" class="primary">🎞️ Create GIF</button>
-    <button id="drawbtn" title="Draw fronts, notes and outlines on the map (D)">✏️ Draw<span class="badge" id="drawcount" hidden></span></button>
+    <div class="btns">
+      <button id="loop" title="Play the hours as a loop">▶ Loop</button>
+      <button id="gifbtn" class="primary">🎞️ Create GIF</button>
+      <button id="copyimg" title="Copy the map, with its title and your drawings, to paste into chat or email (Ctrl+C)">📋 Copy map</button>
+      <button id="dlpng" title="Save the map, with its title and your drawings, as a PNG file">⬇️ Download</button>
+      <button id="drawbtn" title="Draw fronts, notes and outlines on the map (D)">✏️ Draw<span class="badge" id="drawcount" hidden></span></button>
+    </div>
     <div class="toggles">
       <label class="toggle"><input type="checkbox" id="cwa"><span class="sw"></span>Show CWA boundaries</label>
       <label class="toggle" id="radartoggle" title="MRMS composite reflectivity at the analysis hour, under the map's lines"><input type="checkbox" id="radar"><span class="sw"></span>Show radar</label>
@@ -239,8 +247,6 @@
 
   <div id="drawbar" hidden></div>
 
-  <div class="dqwarn" id="dqwarn" role="status" hidden></div>
-  <div class="fcnote" id="fcnote" role="status" hidden></div>
   <div class="crumb" id="crumb"></div>
   <div class="mapbox" id="mapbox">
     <div class="map" id="map" hidden>
@@ -256,7 +262,7 @@
 
   <div class="foot">
     <span><kbd>←</kbd> <kbd>→</kbd> change hour · <kbd>↑</kbd> <kbd>↓</kbd> change parameter · <kbd>D</kbd> draw ·
-      <a href="#" id="dlpng">Download this map (PNG)</a> · <a href="#" id="copyimg" title="Copy the map, with your drawings, to paste into chat or email (Ctrl+C)">Copy map</a> · <a href="#" id="copylink">Copy link to this view</a></span>
+      <a href="#" id="copylink">Copy link to this view</a></span>
     <span>Maps: SPC SFCOA-HRRR, drawn hourly</span>
   </div>
   <div class="credit">
@@ -455,7 +461,7 @@ function buildMenus() {
   const a = areaBySlug(S.area);
   $("zoomout").hidden = !(a && a.zoom);
   $("sectname").textContent = areaName(S.area);
-  $("crumb").innerHTML = `${esc(S.cat)} › <b>${esc(S.param)}</b> · ${esc(areaName(S.area))}`;
+  setCrumb();
   if (!$("sectpanel").hidden) buildSectors();
 }
 
@@ -697,12 +703,8 @@ function buildSlider() {
     ? `<b class="fc">+${fcRel(h)}h</b> · ${hourLong(h)} · ${fcRun(h)}`
     : `<b>${S.off === 0 ? "Latest" : S.off + "h"}</b> · ${hourLong(h)}${h.type === "final" ? "" : " · " + h.type}` +
       (h.dq ? ' · <span class="dqmark">⚠ data warning</span>' : "");
-  $("fcnote").hidden = !fc;
-  $("fcnote").innerHTML = fc ? `<b>HRRR forecast, not an analysis.</b> ${h.fhr}-hour forecast from the ` +
-    `${h.run.slice(8, 10)}Z HRRR run, valid ${hourLong(h)}. Redrawn each hour as a new run comes in. No radar for forecast hours.` : "";
   $("radar").disabled = fc; $("radartoggle").classList.toggle("off", fc);
-  $("dqwarn").hidden = !h.dq;
-  $("dqwarn").textContent = h.dq ? `⚠ Data warning for ${hourLong(h)}: ${h.dq.note}` : "";
+  if (lastCheck) updateBanner();       // its note follows the hour on screen
 }
 function updateBanner(error) {
   const b = $("banner");
@@ -712,14 +714,21 @@ function updateBanner(error) {
                   `<div>Retrying every ${CFG.REFRESH_S}s</div>`;
     return;
   }
-  b.className = "banner";
-  const h = manifest.hours[0];
+  const h = manifest.hours[0], on = hourAt(S.off);
   const next = Math.max(0, Math.round((lastCheck + CFG.REFRESH_S * 1000 - Date.now()) / 1000));
-  b.innerHTML = `<div><span class="dot"></span><strong>AUTO-REFRESH ACTIVE</strong> | Latest analysis: ` +
-    `<code>${hourLong(h)} (${h.type})</code> | drawn ${ago(h.rendered)}` +
-    (nFc() ? ` | Forecasts: HRRR ${manifest.forecasts[nFc() - 1].run.slice(8, 10)}Z run` : "") + `</div>` +
+  // left: the hour on screen's note if it has one (forecast, data warning), else the latest analysis
+  const left = isFc(on)
+    ? `<strong>HRRR FORECAST, NOT AN ANALYSIS</strong> | ${on.fhr}-hour forecast from the ${on.run.slice(8, 10)}Z HRRR run, ` +
+      `valid ${hourLong(on)} · redrawn as new runs come in · no radar for forecast hours`
+    : on.dq ? `<strong>⚠ DATA WARNING</strong> | ${hourLong(on)}: ${esc(on.dq.note)}`
+    : `<strong>AUTO-REFRESH ACTIVE</strong> | Latest analysis: <code>${hourLong(h)} (${h.type})</code> | drawn ${ago(h.rendered)}` +
+      (nFc() ? ` | Forecasts: HRRR ${manifest.forecasts[nFc() - 1].run.slice(8, 10)}Z run` : "");
+  b.className = "banner" + (isFc(on) ? " fc" : on.dq ? " dq" : "");
+  b.setAttribute("role", "status");
+  b.innerHTML = `<div><span class="dot"></span>${left}</div>` +
     `<div>Last check: ${ago(new Date(lastCheck).toISOString())} | Next check in <strong>${Math.floor(next / 60)}:` +
     `${String(next % 60).padStart(2, "0")}</strong></div>`;
+  b.firstElementChild.title = b.firstElementChild.innerText;     // the whole note, if it's cut off
 }
 
 // ---------- drawing ----------
@@ -731,13 +740,22 @@ function setMsg(text, isErr) {
 function fitHeight() {
   const img = $("img");
   const top = $("mapbox").getBoundingClientRect().top + window.scrollY;
-  img.style.maxHeight = Math.max(320, window.innerHeight - (top - window.scrollY) - 44) + "px";
+  const crop = S.crop || 0, avail = window.innerHeight - (top - window.scrollY) - 30;
+  img.style.maxHeight = Math.max(320, avail / (1 - crop)) + "px";       // the visible part fills the window
+  $("map").style.marginTop = -crop * img.getBoundingClientRect().height + "px";
+}
+// the map's title on screen: parameter, area, hour (and HRRR run on a forecast hour)
+function setCrumb() {
+  const h = manifest && hourAt(S.off);
+  $("crumb").innerHTML = `<b>${esc(S.param)}</b> · ${esc(areaName(S.area))}` + (!h ? "" : " · " +
+    (isFc(h) ? `${fcRun(h)} · valid ${hourLong(h)}` : `${hourLong(h)}${h.type === "final" ? "" : " (" + h.type + ")"}`));
 }
 async function draw() {
   if (!manifest) return;
   const seq = ++drawSeq;
   writeHash();
   const hour = hourAt(S.off);
+  setCrumb();
   const t = setTimeout(() => { if (seq === drawSeq) $("loading").style.display = "block"; }, 150);
   try {
     const m = await getMap(hour, S.area, S.param);
@@ -773,6 +791,7 @@ async function draw() {
       ov.hidden = false;
     } else ov.hidden = true;
     $("msg").hidden = true; $("map").hidden = false;
+    S.crop = Math.max(0, (m.box[1] || 0) - 0.01);    // the image above its map frame: the title band
     fitHeight();
     MesoDraw.setView({area: S.area, box: m.box, nw: m.w, nh: m.h});
     prefetchNeighbors();
@@ -879,7 +898,7 @@ $("dlpng").onclick = async e => {
 };
 // Copy map: the same picture as Download (map, radar, CWA lines, drawings) onto the clipboard
 async function copyMap() {
-  const a = $("copyimg"), say = (t, ms) => { a.textContent = t; setTimeout(() => a.textContent = "Copy map", ms || 1500); };
+  const a = $("copyimg"), say = (t, ms) => { a.textContent = t; setTimeout(() => a.textContent = "📋 Copy map", ms || 1500); };
   if (!manifest || !navigator.clipboard || !window.ClipboardItem) { say("This browser can't copy pictures; use Download", 3500); return; }
   const png = composeFrame(hourAt(S.off), 1).then(c => new Promise((res, rej) => {
     if (!c) rej(new Error("no map shown")); else c.toBlob(b => b ? res(b) : rej(new Error("no picture")), "image/png"); }));

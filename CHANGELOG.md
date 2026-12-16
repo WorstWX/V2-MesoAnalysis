@@ -6,6 +6,11 @@ When you change something, add a line under today's date: **Added** for new maps
 
 ## 2026-12-15
 
+### Changed
+- **Bigger maps on screen.** On a desktop window the map is about 30% wider and taller (CONUS at 1500×950: 957×529 px, up from 742×410). The header, tabs, status bar and toolbar are slimmer, and the title printed at the top of each image is hidden on screen, with the same title shown as one line of page text above the map. Downloads, copies and GIFs keep the full image with its title.
+- **The map no longer moves between hours.** The forecast note and the data warning now appear in the status bar, which turns blue on a forecast hour and yellow on an hour with a data warning, instead of adding a row above the map.
+- **Copy map and Download are buttons** in the toolbar next to Create GIF (they were links at the bottom of the page). Copy link to this view stays at the bottom.
+
 ### Added
 - **HRRR forecast hours.** The time slider now runs three hours past the latest analysis into a shaded, blue forecast section (+1h, +2h, +3h), with HRRR forecast maps of every parameter for every area. On a forecast hour the slider turns blue, the readout names the HRRR run and forecast hour, a note says it's a forecast and not an analysis, and the radar switch is off. Loop and GIFs run from the analysis hours into the forecast hours. Each new HRRR run's 2–4 h forecasts are drawn by a second workflow (`render-forecast.yml`, started by the analysis plan) on 8 machines alongside the analysis maps, so analysis hours aren't delayed. About $1.50 a month more on AWS; GitHub stays free. (c7d0886)
 
