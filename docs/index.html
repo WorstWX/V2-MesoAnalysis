@@ -1043,6 +1043,15 @@ window.addEventListener("hashchange", () => {     // a pasted link in an open ta
 // ---------- phones: the map picker sheet, swiping the map, the status bar ----------
 const CHECK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" ' +
               'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+// the short names forecasters type, for the search box
+const SEARCH_ALSO = [[/Supercell Composite/, "scp"], [/Significant Tornado Parameter|SigTor/, "stp sigtor"],
+  [/Non-Supercell Tornado/, "nst nstp"], [/Violent Tornado/, "vtp"], [/Significant Hail Parameter/, "ship"],
+  [/Large Hail Parameter/, "lhp"], [/Derecho Composite/, "dcp"], [/Craven Brooks/, "cbss"], [/Bulk Richardson/, "brn"],
+  [/Enhanced Stretching/, "esp"], [/Precipitable Water/, "pwat"], [/Surface-Based CAPE/, "sbcape sbcin"],
+  [/Mixed-Layer CAPE/, "mlcape mlcin"], [/Downdraft CAPE/, "dcape"], [/Lapse Rate/, "lapse rates"],
+  [/Effective Bulk Shear/, "ebwd eshr"], [/Effective SRH/, "esrh"], [/SR Winds/, "storm-relative storm relative"],
+  [/PMSL|Mean Sea Level|MSLP/, "mslp pmsl pressure"], [/Theta-E/, "thetae"], [/Frontogenesis/, "fgen"],
+  [/Temperature Advection/, "tadv"], [/Dendritic Growth/, "dgz"], [/EPVg/, "epv"], [/Hodograph/, "hodo"]];
 let sheetOpenCats = new Set();
 function openMapSheet() {
   if (!manifest) return;
@@ -1057,7 +1066,10 @@ function openMapSheet() {
 }
 function fillMapSheet(q) {
   const list = $("maplist"), words = q.toLowerCase().split(/[\s,]+/).filter(Boolean);   // every word, any order
-  const hit = (c, p) => { const t = (c.name + " " + p).toLowerCase(); return words.every(w => t.includes(w)); };
+  const hit = (c, p) => {
+    const t = [c.name, p, ...SEARCH_ALSO.filter(([re]) => re.test(p)).map(([, w]) => w)].join(" ").toLowerCase();
+    return words.every(w => t.includes(w));
+  };
   const qq = words.length > 0;
   list.innerHTML = "";
   let shown = 0;
