@@ -6,7 +6,7 @@ window.MESO_CONFIG = {
 
   // What opens first (area slug: CONUS, R-Southwest, SLC, GJT, ...; parameter: exact menu name or "")
   DEFAULT_AREA: "CONUS",
-  DEFAULT_PARAM: "",
+  DEFAULT_PARAM: "Surface Temp, Dewpoint, and PMSL",   // the map a plain visit opens (with DEFAULT_AREA)
 
   // How often to look for a new hour (seconds)
   REFRESH_S: 60,
