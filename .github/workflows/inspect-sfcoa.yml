@@ -1,4 +1,4 @@
-# Temporary: screenshots of the live page on a phone and a desktop (phone layout check).
+# Temporary (2): screenshots of the live page on a phone and a desktop (phone layout check).
 name: inspect-sfcoa
 on:
   push:
@@ -31,8 +31,14 @@ jobs:
               print('map box (x, y, w, h, page width):', r)
               pg.screenshot(path='phone_latest.png')
               pg.click('#mappick'); pg.wait_for_timeout(600); pg.screenshot(path='phone_picker.png')
-              pg.fill('#mapq', 'stp'); pg.wait_for_timeout(300); print('search stp:', pg.evaluate("[...document.querySelectorAll('.sh-mi')].map(b => b.textContent)"))
-              pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+              for i in range(20):          # this commit's page (search short names)
+                  pg.fill('#mapq', 'stp'); pg.wait_for_timeout(300)
+                  got = pg.evaluate("[...document.querySelectorAll('.sh-mi')].map(b => b.textContent)")
+                  if got: break
+                  pg.goto(URL + '?v=%d' % time.time()); pg.wait_for_function("() => !document.getElementById('map').hidden", timeout=60000)
+                  time.sleep(15); pg.click('#mappick'); pg.wait_for_timeout(600)
+              print('search stp:', got); pg.screenshot(path='phone_search.png')
+              pg.click('#mapclose'); pg.wait_for_timeout(300)
               pg.click('#nexth'); pg.wait_for_timeout(2500); print('after next hour:', pg.inner_text('#hourlbl'), '|', pg.inner_text('#banner'))
               pg.screenshot(path='phone_fc1.png')
               pg.click('#areapick'); pg.wait_for_timeout(800); pg.screenshot(path='phone_sector.png')
