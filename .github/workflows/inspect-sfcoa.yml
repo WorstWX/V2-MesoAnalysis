@@ -1,0 +1,46 @@
+# Temporary (17): the live page with forecast hours, in a real browser.
+name: inspect-sfcoa
+on:
+  push:
+    branches: [inspect-sfcoa]
+    paths: ['.github/workflows/inspect-sfcoa.yml']
+permissions:
+  contents: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q playwright && python -m playwright install --with-deps chromium > /dev/null
+      - run: |
+          mkdir -p out
+          python - <<'PY' | tee out/log.txt
+          from playwright.sync_api import sync_playwright
+          URL = 'https://worstwx.github.io/V2-MesoAnalysis/'
+          errs = []
+          with sync_playwright() as p:
+              br = p.chromium.launch()
+              for name, w, h, t, extra in (('desk_fc1', 1499, 948, 1, dict(color_scheme='dark')), ('desk_latest', 1499, 948, 0, dict(color_scheme='dark')),
+                                           ('phone_fc2', 390, 844, 2, dict(device_scale_factor=2, is_mobile=True, has_touch=True))):
+                  ctx = br.new_context(viewport={'width': w, 'height': h}, **extra)
+                  pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+                  pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
+                  pg.goto(f"{URL}?v={t}#a=CONUS&p=Surface%20Temp%2C%20Dewpoint%2C%20and%20PMSL&t={t}")
+                  pg.wait_for_function("() => !document.getElementById('map').hidden || !document.getElementById('msg').hidden", timeout=60000)
+                  pg.wait_for_timeout(2500)
+                  r = pg.evaluate("""() => ({off: S.off, n: manifest.hours.length, nf: nFc(), label: document.getElementById('hourlbl').innerText,
+                      ticks: [...document.querySelectorAll('#ticks > span')].map(s => s.innerText).join(' | '),
+                      note: document.querySelector('#banner > div').title, crumb: document.getElementById('crumb').innerText, imgtop: document.getElementById('img').getBoundingClientRect().top, btns: [...document.querySelectorAll('.btns button')].map(b => b.innerText).join(' | '),
+                      msg: document.getElementById('msg').hidden ? '' : document.getElementById('msg').innerText,
+                      img: document.getElementById('img').naturalWidth + 'x' + document.getElementById('img').naturalHeight,
+                      banner: document.getElementById('banner').innerText.replace(/\\s+/g, ' ')})""")
+                  print(name, r)
+                  pg.screenshot(path=f'out/{name}.png')
+                  ctx.close()
+          print('errors:', errs or 'none')
+          PY
+      - run: |
+          cd out && git init -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm test
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" beta-test
