@@ -1,46 +1,49 @@
-# Temporary (17): the live page with forecast hours, in a real browser.
+# Temporary: screenshots of the live page on a phone and a desktop (phone layout check).
 name: inspect-sfcoa
 on:
   push:
     branches: [inspect-sfcoa]
     paths: ['.github/workflows/inspect-sfcoa.yml']
-permissions:
-  contents: write
+permissions: {contents: write}
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - uses: actions/setup-python@v5
-        with: {python-version: '3.12'}
       - run: pip install -q playwright && python -m playwright install --with-deps chromium > /dev/null
       - run: |
-          mkdir -p out
-          python - <<'PY' | tee out/log.txt
+          mkdir out && cd out && python - <<'PY' 2>&1 | tee log.txt
+          import time
           from playwright.sync_api import sync_playwright
           URL = 'https://worstwx.github.io/V2-MesoAnalysis/'
-          errs = []
           with sync_playwright() as p:
               br = p.chromium.launch()
-              for name, w, h, t, extra in (('desk_fc1', 1499, 948, 1, dict(color_scheme='dark')), ('desk_latest', 1499, 948, 0, dict(color_scheme='dark')),
-                                           ('phone_fc2', 390, 844, 2, dict(device_scale_factor=2, is_mobile=True, has_touch=True))):
-                  ctx = br.new_context(viewport={'width': w, 'height': h}, **extra)
-                  pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
-                  pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
-                  pg.goto(f"{URL}?v={t}#a=CONUS&p=Surface%20Temp%2C%20Dewpoint%2C%20and%20PMSL&t={t}")
-                  pg.wait_for_function("() => !document.getElementById('map').hidden || !document.getElementById('msg').hidden", timeout=60000)
-                  pg.wait_for_timeout(2500)
-                  r = pg.evaluate("""() => ({off: S.off, n: manifest.hours.length, nf: nFc(), label: document.getElementById('hourlbl').innerText,
-                      ticks: [...document.querySelectorAll('#ticks > span')].map(s => s.innerText).join(' | '),
-                      note: document.querySelector('#banner > div').title, crumb: document.getElementById('crumb').innerText, imgtop: document.getElementById('img').getBoundingClientRect().top, btns: [...document.querySelectorAll('.btns button')].map(b => b.innerText).join(' | '),
-                      msg: document.getElementById('msg').hidden ? '' : document.getElementById('msg').innerText,
-                      img: document.getElementById('img').naturalWidth + 'x' + document.getElementById('img').naturalHeight,
-                      banner: document.getElementById('banner').innerText.replace(/\\s+/g, ' ')})""")
-                  print(name, r)
-                  pg.screenshot(path=f'out/{name}.png')
-                  ctx.close()
-          print('errors:', errs or 'none')
+              ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme='dark')
+              pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+              for i in range(30):          # wait for the Pages deploy
+                  pg.goto(URL + '?v=%d' % time.time())
+                  if pg.locator('#mappick').count(): break
+                  time.sleep(20)
+              print('new page live after', i, 'tries')
+              pg.wait_for_function("() => !document.getElementById('map').hidden", timeout=60000); pg.wait_for_timeout(1500)
+              print('plain link opens:', pg.inner_text('#areashort'), '|', pg.inner_text('#mapname'), '|', pg.inner_text('#banner'))
+              r = pg.evaluate("() => { const r = document.getElementById('img').getBoundingClientRect(); return [r.left, r.top, r.width, r.height, document.scrollingElement.scrollWidth]; }")
+              print('map box (x, y, w, h, page width):', r)
+              pg.screenshot(path='phone_latest.png')
+              pg.click('#mappick'); pg.wait_for_timeout(600); pg.screenshot(path='phone_picker.png')
+              pg.fill('#mapq', 'stp'); pg.wait_for_timeout(300); print('search stp:', pg.evaluate("[...document.querySelectorAll('.sh-mi')].map(b => b.textContent)"))
+              pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+              pg.click('#nexth'); pg.wait_for_timeout(2500); print('after next hour:', pg.inner_text('#hourlbl'), '|', pg.inner_text('#banner'))
+              pg.screenshot(path='phone_fc1.png')
+              pg.click('#areapick'); pg.wait_for_timeout(800); pg.screenshot(path='phone_sector.png')
+              print('phone errors:', errs or 'none'); ctx.close()
+              ctx = br.new_context(viewport={'width': 1499, 'height': 948}, color_scheme='dark')
+              pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+              pg.goto(URL + '?v=%d' % time.time()); pg.wait_for_function("() => !document.getElementById('map').hidden", timeout=60000); pg.wait_for_timeout(1500)
+              print('desktop pickers hidden:', pg.evaluate("document.getElementById('pickers').getBoundingClientRect().height") == 0, '| tabs:', pg.evaluate("document.getElementById('tabs').getBoundingClientRect().height"))
+              pg.screenshot(path='desk_latest.png'); print('desktop errors:', errs or 'none')
+              br.close()
           PY
       - run: |
-          cd out && git init -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm test
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" beta-test
+          cd out && git init -q && git checkout -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@example.com commit -qm "live phone check" &&
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" beta-test
