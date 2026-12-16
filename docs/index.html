@@ -36,7 +36,7 @@
   .banner.fc .dot { background: #93c5fd; box-shadow: 0 0 6px #93c5fd; }
   .banner.dq { background: linear-gradient(90deg,#7a4d05 0%,#a16207 100%); border-color: #fbbf24; color: #fff8e6; }
   .banner.dq .dot { background: #fde68a; box-shadow: 0 0 6px #fde68a; }
-  @media (max-width: 700px) { .banner > div:last-child { display: none; } }
+  @media (min-width: 641px) and (max-width: 700px) { .banner > div:last-child { display: none; } }
   .banner.err { background: linear-gradient(90deg,#7f1d1d 0%,#991b1b 100%); border-color: #f87171; }
   .dot { display: inline-block; width: 10px; height: 10px; background: #4ade80; border-radius: 50%; margin-right: 7px;
          box-shadow: 0 0 6px #4ade80; vertical-align: -1px; }
@@ -161,10 +161,13 @@
   .toggle input:checked + .sw::after { left: 18px; }
   .mapbox { display: flex; justify-content: center; min-height: 200px; overflow: hidden; }   /* hides the image's title band */
   .map { position: relative; display: inline-block; line-height: 0; }
+  .map[hidden] { display: none; }      /* no map for this hour: just the note, not the last map */
   .map img.main { display: block; max-width: 100%; height: auto; }
   .map img.ovl, .map img.lay { position: absolute; pointer-events: none; }
   .map img.lay.full { left: 0; top: 0; width: 100%; height: 100%; }
   .toggles { display: flex; flex-direction: column; gap: 4px; justify-content: center; }
+  .hourrow { display: flex; align-items: flex-start; gap: 8px; }
+  .hourrow .rcol { flex: 1; min-width: 0; }
   /* radar color key: MRMS composite reflectivity, shown while "Show radar" is on */
   .radleg { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px;
             font-size: 12px; color: var(--muted); margin: 6px 0 0; }   /* under the map, so the map keeps its size */
@@ -195,18 +198,117 @@
   .dlg .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; }
   .dlg .status { color: var(--muted); font-size: 13px; min-height: 18px; margin-top: 8px; }
   .dlg img { max-width: 100%; border: 1px solid var(--border); border-radius: 6px; margin-top: 10px; display: none; }
+  /* ---------- phones (option A, "map first"): .dt is desktop-only, .ph phone-only ---------- */
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (min-width: 641px) { .ph { display: none !important; } }
+  dialog.sheet { display: none; }
+  @media (max-width: 640px) {
+    .dt { display: none !important; }
+    .wrap { display: flex; flex-direction: column; padding: 0 12px 10px; }
+    .head { order: 1; flex-wrap: nowrap; height: 52px; margin: 0; }
+    h1 { font-size: 17px; white-space: nowrap; }
+    .headr { flex-wrap: nowrap; gap: 4px; margin-right: -8px; }
+    #zoomout { height: 36px; padding: 0 10px; }
+    button.icon { width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--label);
+                  display: inline-flex; align-items: center; justify-content: center; }
+    #darkbtn .sun, html.dark #darkbtn .moon { display: none; }
+    html.dark #darkbtn .sun { display: inline; }
+    .pickers { order: 2; display: flex; gap: 8px; }
+    .pickers button { height: 44px; border-radius: 10px; padding: 0 10px; display: flex; align-items: center; gap: 6px;
+                      font-size: 14px; color: var(--text); }
+    .pickers svg { flex: 0 0 auto; color: var(--muted); }
+    #areapick { flex: 0 1 auto; max-width: 42%; font-weight: 600; }
+    #areapick #areashort { overflow: hidden; text-overflow: ellipsis; }
+    #areapick[aria-expanded=true] { border-color: var(--red); background: rgba(255,75,75,.12); }
+    #mappick { flex: 1; min-width: 0; text-align: left; }
+    .pk { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+    .pk small { font-size: 10.5px; color: var(--muted); }
+    .pk > span { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tabs, .crumb { display: none; }
+    .banner { order: 3; margin: 8px 0 0; min-height: 28px; padding: 3px 10px; font-size: 12px; cursor: pointer; }
+    .banner > div:last-child { color: rgba(255,255,255,.78); }
+    .banner.fc > div:last-child, .banner.dq > div:last-child, .banner.err > div:last-child { display: none; }
+    .banner.open > div:first-child { white-space: normal; }
+    .mapbox { order: 4; margin: 8px -12px 0; min-height: 140px; }
+    .radleg { order: 5; }
+    #drawbar { order: 6; margin: 8px 0 0; }
+    .row2 { order: 7; display: flex; flex-direction: column; align-items: stretch; gap: 12px; margin: 10px 0 0; }
+    .slider .top { font-size: 13.5px; margin-bottom: 4px; }
+    button.step { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border-radius: 10px; display: flex;
+                  align-items: center; justify-content: center; }
+    .hourrow input[type=range] { height: 30px; }
+    .ticks { font-size: 10.5px; padding: 0; }
+    .ticks .odd:not(.dqmark) { visibility: hidden; }
+    .row2 .btns { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    .row2 .btns button { position: relative; height: 56px; padding: 0 2px; border-radius: 10px; display: flex;
+                         flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11.5px;
+                         background: var(--panel); }
+    .row2 .btns button.primary { background: var(--red); color: #fff; font-weight: 600; }
+    #drawbtn .badge { position: absolute; top: 4px; right: 4px; margin: 0; }
+    .toggles { flex-direction: row; gap: 8px; }
+    .toggles .toggle { flex: 1; justify-content: center; height: 44px; border: 1px solid var(--border); border-radius: 22px;
+                       background: var(--panel); font-size: 13.5px; }
+    .foot { order: 8; flex-direction: column; align-items: center; text-align: center; margin-top: 14px; font-size: 12px; }
+    .foot span.ph { display: block; margin-bottom: 4px; }
+    .credit { order: 9; font-size: 12px; }
+    /* map picker: a sheet from the bottom of the screen */
+    dialog.sheet[open] { display: flex; flex-direction: column; width: 100%; max-width: 100%; max-height: 86vh;
+                         margin: auto 0 0; border-radius: 16px 16px 0 0; padding: 6px 0 0; background: var(--panel); }
+    .sh-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 0 16px; }
+    .sh-head h2 { margin: 0; font-size: 18px; }
+    .sh-search { display: flex; align-items: center; gap: 8px; height: 44px; margin: 4px 14px 8px; padding: 0 12px;
+                 border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--muted); }
+    .sh-search input { flex: 1; min-width: 0; height: 40px; border: 0; padding: 0; background: transparent; font-size: 16px; }
+    .sh-search input:focus { outline: none; }
+    .sh-search:focus-within { outline: 2px solid #ff8c8c; outline-offset: 1px; }
+    .sh-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 0 18px;
+               border-top: 1px solid var(--border); }
+    .sh-list button { display: flex; align-items: center; gap: 8px; width: 100%; height: auto; border: 0; border-radius: 0;
+                      background: transparent; color: var(--text); text-align: left; white-space: normal; }
+    .sh-ch { min-height: 48px; padding: 0 16px; font-size: 15px; font-weight: 600; border-bottom: 1px solid var(--border) !important; }
+    .sh-ch span { flex: 1; }
+    .sh-ch small { font-size: 12px; font-weight: 400; color: var(--muted); }
+    .sh-ch.cur span::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 8px; border-radius: 50%;
+                             background: var(--red); vertical-align: 2px; }
+    .sh-ch svg { color: var(--muted); transition: transform .15s; }
+    .sh-ch[aria-expanded=true] svg { transform: rotate(180deg); }
+    .sh-items { background: var(--bg); border-bottom: 1px solid var(--border); }
+    .sh-items[hidden] { display: none; }
+    .sh-mi { min-height: 46px; padding: 8px 16px 8px 26px; font-size: 14.5px; line-height: 1.3; }
+    .sh-mi span { flex: 1; }
+    .sh-mi.on { color: var(--redtext); font-weight: 600; background: rgba(255,75,75,.10); }
+    .sh-mi svg { color: var(--red); flex: 0 0 auto; }
+    .sh-none { padding: 24px 16px; color: var(--muted); text-align: center; }
+    .grid3 { grid-template-columns: 1fr 1fr; }
+    .dlg { padding: 16px 16px 18px; }
+  }
+  @media (hover: none) {        /* touch screens: no hover color left behind on the button you tapped */
+    button:hover { border-color: var(--border); color: var(--text); }
+    button.primary:hover { border-color: var(--red); color: #fff; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="head" id="head">
-  <h1>🌪️ SPC Mesoanalysis Dashboard</h1>
+  <h1>🌪️ <span class="dt">SPC </span>Mesoanalysis<span class="dt"> Dashboard</span></h1>
     <div class="headr">
-      <span class="sectlbl">Sector: <b id="sectname">…</b></span>
-      <button id="zoomout" hidden>Zoom out to region</button>
-      <button id="sectbtn" aria-expanded="false" aria-controls="sectpanel">🗺️ Change Sector</button>
-      <label class="toggle" title="Dark page (the maps stay as drawn)"><input type="checkbox" id="dark"><span class="sw"></span>Dark mode</label>
+      <span class="sectlbl dt">Sector: <b id="sectname">…</b></span>
+      <button id="zoomout" hidden><span class="dt">Zoom out to region</span><span class="ph">Zoom out</span></button>
+      <button id="sectbtn" class="dt" aria-expanded="false" aria-controls="sectpanel">🗺️ Change Sector</button>
+      <label class="toggle dt" title="Dark page (the maps stay as drawn)"><input type="checkbox" id="dark"><span class="sw"></span>Dark mode</label>
+      <button id="darkbtn" class="ph icon" type="button" aria-label="Dark mode" aria-pressed="false"><svg class="moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
     </div>
+  </div>
+
+  <div class="pickers ph" id="pickers">
+    <button id="areapick" type="button" aria-expanded="false" aria-controls="sectpanel">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+      <span class="sr">Sector: </span><span id="areashort">…</span><svg class="ph" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <button id="mappick" type="button" aria-haspopup="dialog">
+      <span class="pk"><small id="mapcat"></small><span><span class="sr">Map: </span><span id="mapname">…</span></span></span><svg class="ph" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
   </div>
 
   <div class="sectpanel" id="sectpanel" role="dialog" aria-label="Change sector" hidden>
@@ -227,21 +329,27 @@
 
   <div class="row row2">
     <div class="slider">
-      <div class="top"><span id="slidertitle">Analysis hour</span><span id="hourlbl"></span></div>
-      <div class="rangewrap"><div class="fczone" id="fczone" hidden></div>
-      <input type="range" id="hour" min="-3" max="0" step="1" value="0" aria-label="Analysis hour"></div>
-      <div class="ticks" id="ticks"></div>
+      <div class="top"><span id="slidertitle" class="dt">Analysis hour</span><span id="hourlbl"></span></div>
+      <div class="hourrow">
+        <button id="prevh" class="ph step" type="button" aria-label="Hour before"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="rcol">
+          <div class="rangewrap"><div class="fczone" id="fczone" hidden></div>
+          <input type="range" id="hour" min="-3" max="0" step="1" value="0" aria-label="Analysis hour"></div>
+          <div class="ticks" id="ticks"></div>
+        </div>
+        <button id="nexth" class="ph step" type="button" aria-label="Hour after"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
     </div>
     <div class="btns">
-      <button id="loop" title="Play the hours as a loop">▶ Loop</button>
-      <button id="gifbtn" class="primary">🎞️ Create GIF</button>
-      <button id="copyimg" title="Copy the map, with its title and your drawings, to paste into chat or email (Ctrl+C)">📋 Copy map</button>
-      <button id="dlpng" title="Save the map, with its title and your drawings, as a PNG file">⬇️ Download</button>
-      <button id="drawbtn" title="Draw fronts, notes and outlines on the map (D)">✏️ Draw<span class="badge" id="drawcount" hidden></span></button>
+      <button id="loop" title="Play the hours as a loop"></button>
+      <button id="gifbtn" class="primary"><span class="dt">🎞️ Create </span><svg class="ico ph" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18M3 12h18M17 3v18"/></svg>GIF</button>
+      <button id="copyimg" title="Copy the map, with its title and your drawings, to paste into chat or email (Ctrl+C)"><span class="dt">📋 </span><svg class="ico ph" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span id="copylbl">Copy<span class="dt"> map</span></span></button>
+      <button id="dlpng" title="Save the map, with its title and your drawings, as a PNG file"><span class="dt">⬇️ Download</span><svg class="ico ph" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg><span class="ph">Save</span></button>
+      <button id="drawbtn" title="Draw fronts, notes and outlines on the map (D)"><span class="dt">✏️ </span><svg class="ico ph" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></svg>Draw<span class="badge" id="drawcount" hidden></span></button>
     </div>
     <div class="toggles">
-      <label class="toggle"><input type="checkbox" id="cwa"><span class="sw"></span>Show CWA boundaries</label>
-      <label class="toggle" id="radartoggle" title="MRMS composite reflectivity at the analysis hour, under the map's lines"><input type="checkbox" id="radar"><span class="sw"></span>Show radar</label>
+      <label class="toggle"><input type="checkbox" id="cwa"><span class="sw"></span><span class="dt">Show CWA boundaries</span><span class="ph">CWA boundaries</span></label>
+      <label class="toggle" id="radartoggle" title="MRMS composite reflectivity at the analysis hour, under the map's lines"><input type="checkbox" id="radar"><span class="sw"></span><span class="dt">Show radar</span><span class="ph">Radar</span></label>
     </div>
   </div>
 
@@ -261,7 +369,8 @@
   <div class="radleg" id="radleg" hidden></div>
 
   <div class="foot">
-    <span><kbd>←</kbd> <kbd>→</kbd> change hour · <kbd>↑</kbd> <kbd>↓</kbd> change parameter · <kbd>D</kbd> draw ·
+    <span><span class="dt"><kbd>←</kbd> <kbd>→</kbd> change hour · <kbd>↑</kbd> <kbd>↓</kbd> change parameter · <kbd>D</kbd> draw ·</span>
+      <span class="ph">Swipe the map left or right to change the hour ·</span>
       <a href="#" id="copylink">Copy link to this view</a></span>
     <span>Maps: SPC SFCOA-HRRR, drawn hourly</span>
   </div>
@@ -270,6 +379,14 @@
     <div>For bug reports and suggestions, please email <a href="mailto:Joseph.Worster@NOAA.gov">Joseph.Worster@NOAA.gov</a></div>
   </div>
 </div>
+
+<dialog id="mapdlg" class="sheet" aria-labelledby="mapdlgh">
+  <div class="sh-head"><h2 id="mapdlgh">Choose a map</h2>
+    <button id="mapclose" class="icon" type="button" aria-label="Close" autofocus><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <label class="sh-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <span class="sr">Search the maps</span><input type="search" id="mapq" placeholder="Search the maps" autocomplete="off" enterkeyhint="search"></label>
+  <div class="sh-list" id="maplist"></div>
+</dialog>
 
 <dialog id="gifdlg">
   <div class="dlg">
@@ -311,12 +428,19 @@ const indexCache = new Map();          // hour path -> index.json
 const blobCache = new Map();           // key -> object URL (LRU)
 const BLOB_MAX = 120;
 
+// phones get the "map first" layout (CSS: max-width 640px)
+const phoneMQ = matchMedia("(max-width: 640px)");
+const isPhone = () => phoneMQ.matches;
+
 // ---------- dark mode (the page only; maps are shown as drawn) ----------
 $("dark").checked = document.documentElement.classList.contains("dark");
+$("darkbtn").setAttribute("aria-pressed", String($("dark").checked));
 $("dark").onchange = e => {
   document.documentElement.classList.toggle("dark", e.target.checked);
+  $("darkbtn").setAttribute("aria-pressed", String(e.target.checked));
   try { localStorage.setItem("meso-dark", e.target.checked ? "1" : "0"); } catch (_) {}
 };
+$("darkbtn").onclick = () => { $("dark").checked = !$("dark").checked; $("dark").onchange({target: $("dark")}); };
 
 // ---------- data ----------
 async function fetchJSON(url, noCache) {
@@ -461,6 +585,9 @@ function buildMenus() {
   const a = areaBySlug(S.area);
   $("zoomout").hidden = !(a && a.zoom);
   $("sectname").textContent = areaName(S.area);
+  $("areashort").textContent = !a ? S.area : a.kind === "conus" ? "CONUS" : a.kind === "region" ? regionShort(a) : a.slug;
+  $("mapcat").textContent = S.cat;
+  $("mapname").textContent = S.param;
   setCrumb();
   if (!$("sectpanel").hidden) buildSectors();
 }
@@ -544,22 +671,23 @@ function areaName(slug) {
   const o = officeByCode.get(a.slug);
   return o ? `${a.slug} · ${o.n}, ${o.s}` : a.slug;
 }
+const sectOpener = () => isPhone() ? $("areapick") : $("sectbtn");
 function pickArea(slug) {
   stopLoop(); S.area = slug; closeSectors(); buildMenus(); draw();
-  $("sectbtn").focus();
+  sectOpener().focus();
 }
 function openSectors() {
   setMenu(null);
-  const p = $("sectpanel"), head = $("head");
+  const p = $("sectpanel"), head = isPhone() ? $("pickers") : $("head");
   p.style.top = head.offsetTop + head.offsetHeight + 4 + "px";
   p.hidden = false;
-  $("sectbtn").setAttribute("aria-expanded", "true");
+  $("sectbtn").setAttribute("aria-expanded", "true"); $("areapick").setAttribute("aria-expanded", "true");
   buildSectors();
 }
 function closeSectors() {
   if ($("sectpanel").hidden) return;
   $("sectpanel").hidden = true;
-  $("sectbtn").setAttribute("aria-expanded", "false");
+  $("sectbtn").setAttribute("aria-expanded", "false"); $("areapick").setAttribute("aria-expanded", "false");
   hideTip();
 }
 function buildSectors() {
@@ -666,11 +794,11 @@ function hideTip() {
     if (p && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); if (!p.classList.contains("off")) pickArea(p.dataset.c); }
   });
 }
-$("sectbtn").onclick = () => $("sectpanel").hidden ? openSectors() : closeSectors();
+$("sectbtn").onclick = $("areapick").onclick = () => $("sectpanel").hidden ? openSectors() : closeSectors();
 document.addEventListener("pointerdown", e => {
   if (!e.target.closest) return;
   if (openCat && !e.target.closest("#tabs")) setMenu(null);
-  if (!$("sectpanel").hidden && !e.target.closest("#sectpanel, #sectbtn")) closeSectors();
+  if (!$("sectpanel").hidden && !e.target.closest("#sectpanel, #sectbtn, #areapick")) closeSectors();
 });
 function buildSlider() {
   const n = manifest.hours.length;
@@ -687,6 +815,7 @@ function buildSlider() {
     if (ho.dq) { s.className = "dqmark"; s.title = "Data warning for this hour"; }
     if (o === 0) s.classList.add("now");
     if (isFc(ho)) { s.className = "fctick"; s.title = `Forecast: ${fcRun(ho)}`; }
+    if (o % 2) s.classList.add("odd");          // phones label every other hour, counted from "Latest"
     $("ticks").appendChild(s);
   }
   // the forecast part of the slider is shaded, from halfway between "Latest" and the first forecast hour
@@ -704,18 +833,31 @@ function buildSlider() {
     : `<b>${S.off === 0 ? "Latest" : S.off + "h"}</b> · ${hourLong(h)}${h.type === "final" ? "" : " · " + h.type}` +
       (h.dq ? ' · <span class="dqmark">⚠ data warning</span>' : "");
   $("radar").disabled = fc; $("radartoggle").classList.toggle("off", fc);
+  $("prevh").disabled = S.off <= -(n - 1); $("nexth").disabled = S.off >= nf;
   if (lastCheck) updateBanner();       // its note follows the hour on screen
 }
+let bannerOpen = false;
 function updateBanner(error) {
   const b = $("banner");
   if (error) {
-    b.className = "banner err";
+    b.className = "banner err" + (bannerOpen ? " open" : "");
     b.innerHTML = `<div><span class="dot"></span><strong>CAN'T REACH THE MAP DATA</strong> | ${error}</div>` +
                   `<div>Retrying every ${CFG.REFRESH_S}s</div>`;
     return;
   }
   const h = manifest.hours[0], on = hourAt(S.off);
   const next = Math.max(0, Math.round((lastCheck + CFG.REFRESH_S * 1000 - Date.now()) / 1000));
+  const mmss = `${Math.floor(next / 60)}:${String(next % 60).padStart(2, "0")}`;
+  b.setAttribute("role", "status");
+  if (isPhone()) {
+    const z = x => x.id.slice(8, 10) + "Z";
+    const left = isFc(on) ? `<strong>HRRR forecast,</strong> not an analysis · valid ${z(on)}`
+      : on.dq ? `<strong>⚠ Data warning</strong> · ${z(on)}: ${esc(on.dq.note)}`
+      : `<strong>Latest ${z(h)}</strong> · drawn ${ago(h.rendered)}`;
+    b.className = "banner" + (isFc(on) ? " fc" : on.dq ? " dq" : "") + (bannerOpen ? " open" : "");
+    b.innerHTML = `<div><span class="dot"></span>${left}</div><div>next check ${mmss}</div>`;
+    return;
+  }
   // left: the hour on screen's note if it has one (forecast, data warning), else the latest analysis
   const left = isFc(on)
     ? `<strong>HRRR FORECAST, NOT AN ANALYSIS</strong> | ${on.fhr}-hour forecast from the ${on.run.slice(8, 10)}Z HRRR run, ` +
@@ -724,10 +866,8 @@ function updateBanner(error) {
     : `<strong>AUTO-REFRESH ACTIVE</strong> | Latest analysis: <code>${hourLong(h)} (${h.type})</code> | drawn ${ago(h.rendered)}` +
       (nFc() ? ` | Forecasts: HRRR ${manifest.forecasts[nFc() - 1].run.slice(8, 10)}Z run` : "");
   b.className = "banner" + (isFc(on) ? " fc" : on.dq ? " dq" : "");
-  b.setAttribute("role", "status");
   b.innerHTML = `<div><span class="dot"></span>${left}</div>` +
-    `<div>Last check: ${ago(new Date(lastCheck).toISOString())} | Next check in <strong>${Math.floor(next / 60)}:` +
-    `${String(next % 60).padStart(2, "0")}</strong></div>`;
+    `<div>Last check: ${ago(new Date(lastCheck).toISOString())} | Next check in <strong>${mmss}</strong></div>`;
   b.firstElementChild.title = b.firstElementChild.innerText;     // the whole note, if it's cut off
 }
 
@@ -838,7 +978,7 @@ $("cwa").onchange = e => { S.cwa = e.target.checked; draw(); };
 $("radar").onchange = e => { S.radar = e.target.checked; draw(); };
 $("loop").onclick = () => {
   if (loopTimer) { stopLoop(); return; }
-  $("loop").textContent = "⏸ Stop";
+  loopLabel(true);
   const n = manifest.hours.length;
   if (S.off === 0 || S.off >= nFc()) S.off = -(n - 1);     // from the oldest hour through the forecast hours
   const step = () => {
@@ -848,12 +988,29 @@ $("loop").onclick = () => {
   };
   step();
 };
-function stopLoop() { clearTimeout(loopTimer); loopTimer = null; $("loop").textContent = "▶ Loop"; }
+const ICON = d => `<svg class="ico ph" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" ` +
+                  `stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+function loopLabel(playing) {
+  $("loop").innerHTML = playing ? `<span class="dt">⏸ </span>${ICON('<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>')}Stop`
+                                : `<span class="dt">▶ </span>${ICON('<path d="M6 3l14 9-14 9z"/>')}Loop`;
+}
+loopLabel(false);
+function stopLoop() { clearTimeout(loopTimer); loopTimer = null; loopLabel(false); }
+// one hour earlier (-1) or later (+1): the step buttons and swiping the map
+function stepHour(d) {
+  if (!manifest) return;
+  stopLoop();
+  const o = Math.max(-(manifest.hours.length - 1), Math.min(nFc(), S.off + d));
+  if (o === S.off) return;
+  S.off = o; buildSlider(); draw();
+}
+$("prevh").onclick = () => stepHour(-1);
+$("nexth").onclick = () => stepHour(1);
 document.addEventListener("keydown", e => {
   if (!manifest || e.target.closest("input[type=number], input[type=color], textarea, dialog, .drawbar, .ann-bar")) return;
   if (e.key === "Escape") {
     if (openCat) { const t = tabFor(openCat); setMenu(null); if (t) t.focus(); }
-    else if (!$("sectpanel").hidden) { closeSectors(); $("sectbtn").focus(); }
+    else if (!$("sectpanel").hidden) { closeSectors(); sectOpener().focus(); }
     return;
   }
   if (e.target.closest("#sectpanel")) return;      // arrows don't change the map while picking a sector
@@ -883,6 +1040,88 @@ window.addEventListener("hashchange", () => {     // a pasted link in an open ta
   stopLoop(); readHash(); $("cwa").checked = S.cwa; $("radar").checked = S.radar; S.cat = catOf(S.param) || S.cat; setMenu(null); closeSectors();
   buildMenus(); buildSlider(); draw();
 });
+// ---------- phones: the map picker sheet, swiping the map, the status bar ----------
+const CHECK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" ' +
+              'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+let sheetOpenCats = new Set();
+function openMapSheet() {
+  if (!manifest) return;
+  stopLoop(); setMenu(null); closeSectors();
+  sheetOpenCats = new Set([S.cat]);                 // the current map's category starts open
+  $("mapq").value = "";
+  $("mapq").placeholder = `Search ${manifest.categories.reduce((n, c) => n + c.params.length, 0)} maps`;
+  fillMapSheet("");
+  $("mapdlg").showModal();
+  const on = $("maplist").querySelector(".sh-mi.on");
+  if (on) on.scrollIntoView({block: "center"});
+}
+function fillMapSheet(q) {
+  const list = $("maplist"), words = q.toLowerCase().split(/[\s,]+/).filter(Boolean);   // every word, any order
+  const hit = (c, p) => { const t = (c.name + " " + p).toLowerCase(); return words.every(w => t.includes(w)); };
+  const qq = words.length > 0;
+  list.innerHTML = "";
+  let shown = 0;
+  for (const c of manifest.categories) {
+    const ps = qq ? c.params.filter(p => hit(c, p)) : c.params;
+    if (!ps.length) continue;
+    const open = !!qq || sheetOpenCats.has(c.name);
+    const sec = document.createElement("section");
+    const head = document.createElement("button"), items = document.createElement("div");
+    head.type = "button"; head.className = "sh-ch" + (c.params.includes(S.param) ? " cur" : "");
+    head.setAttribute("aria-expanded", String(open));
+    head.innerHTML = `<span>${esc(c.name)}</span><small>${ps.length} map${ps.length === 1 ? "" : "s"}</small>${CHEV}`;
+    items.className = "sh-items"; items.hidden = !open;
+    head.onclick = () => {
+      const o = items.hidden;
+      items.hidden = !o; head.setAttribute("aria-expanded", String(o));
+      if (o) sheetOpenCats.add(c.name); else sheetOpenCats.delete(c.name);
+    };
+    for (const p of ps) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "sh-mi" + (p === S.param ? " on" : "");
+      if (p === S.param) b.setAttribute("aria-current", "true");
+      b.innerHTML = `<span>${esc(p)}</span>` + (p === S.param ? CHECK : "");
+      b.onclick = () => {
+        $("mapdlg").close();
+        if (p !== S.param) { S.param = p; S.cat = c.name; buildMenus(); draw(); }
+      };
+      items.appendChild(b); shown++;
+    }
+    sec.append(head, items); list.appendChild(sec);
+  }
+  if (!shown) list.innerHTML = '<div class="sh-none">No maps match.</div>';
+}
+$("mappick").onclick = openMapSheet;
+$("mapclose").onclick = () => $("mapdlg").close();
+$("mapq").oninput = e => fillMapSheet(e.target.value);
+$("mapdlg").addEventListener("click", e => { if (e.target === $("mapdlg")) $("mapdlg").close(); });   // tap above the sheet
+// swipe the map left (later) or right (earlier); not while drawing, pinching or zoomed in
+{
+  const box = $("mapbox");
+  let sx = null, sy = 0, st = 0;
+  box.addEventListener("touchstart", e => {
+    sx = null;
+    if (e.touches.length !== 1 || !manifest || $("map").hidden || $("drawbtn").getAttribute("aria-pressed") === "true") return;
+    if (window.visualViewport && visualViewport.scale > 1.05) return;     // zoomed in: the finger pans the page
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
+  }, {passive: true});
+  box.addEventListener("touchmove", e => { if (e.touches.length > 1) sx = null; }, {passive: true});
+  box.addEventListener("touchend", e => {
+    if (sx === null || e.changedTouches.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    sx = null;
+    if (Math.abs(dx) >= 50 && Math.abs(dy) < Math.abs(dx) * 0.6 && Date.now() - st < 800) stepHour(dx < 0 ? 1 : -1);
+  });
+}
+$("banner").onclick = () => {           // phones: tap the status bar to read all of a long note
+  if (!isPhone()) return;
+  bannerOpen = !bannerOpen; $("banner").classList.toggle("open", bannerOpen);
+};
+phoneMQ.addEventListener("change", () => {        // e.g. a phone turned sideways
+  setMenu(null); closeSectors();
+  if ($("mapdlg").open) $("mapdlg").close();
+  if (manifest) { buildSlider(); updateBanner(); fitHeight(); }
+});
 $("copylink").onclick = e => {
   e.preventDefault();
   navigator.clipboard.writeText(location.href).then(() => {
@@ -898,8 +1137,11 @@ $("dlpng").onclick = async e => {
 };
 // Copy map: the same picture as Download (map, radar, CWA lines, drawings) onto the clipboard
 async function copyMap() {
-  const a = $("copyimg"), say = (t, ms) => { a.textContent = t; setTimeout(() => a.textContent = "📋 Copy map", ms || 1500); };
-  if (!manifest || !navigator.clipboard || !window.ClipboardItem) { say("This browser can't copy pictures; use Download", 3500); return; }
+  const a = $("copylbl"), say = (t, short, ms) => {
+    a.textContent = isPhone() ? short : t;
+    clearTimeout(copyMap.t); copyMap.t = setTimeout(() => a.innerHTML = 'Copy<span class="dt"> map</span>', ms || 1500);
+  };
+  if (!manifest || !navigator.clipboard || !window.ClipboardItem) { say("This browser can't copy pictures; use Download", "Use Save", 3500); return; }
   const png = composeFrame(hourAt(S.off), 1).then(c => new Promise((res, rej) => {
     if (!c) rej(new Error("no map shown")); else c.toBlob(b => b ? res(b) : rej(new Error("no picture")), "image/png"); }));
   try {
@@ -908,8 +1150,8 @@ async function copyMap() {
       if (err && err.name === "NotAllowedError") throw err;
       await navigator.clipboard.write([new ClipboardItem({"image/png": await png})]);       // browsers that want the picture first
     }
-    say("Copied ✓");
-  } catch (err) { say("Couldn't copy (" + (err.message || err) + "); use Download", 3500); }
+    say("Copied ✓", "Copied ✓");
+  } catch (err) { say("Couldn't copy (" + (err.message || err) + "); use Download", "Use Save", 3500); }
 }
 $("copyimg").onclick = e => { e.preventDefault(); copyMap(); };
 document.addEventListener("keydown", e => {       // Ctrl/Cmd+C with nothing selected copies the map
