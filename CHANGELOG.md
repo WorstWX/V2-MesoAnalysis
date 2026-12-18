@@ -4,6 +4,11 @@ Notable changes to the SPC Mesoanalysis viewer (the page in `docs/`) and the map
 
 When you change something, add a line under today's date: **Added** for new maps or features, **Changed** for things that work differently, **Fixed** for bugs.
 
+## 2026-12-17
+
+### Changed
+- Footer credit: "Created by Joe Worster" (no office name), and the contact address is now jworster17@gmail.com. Example bucket names in SETUP.md and config.js no longer start with "nws-slc".
+
 ## 2026-12-15
 
 ### Added

@@ -80,7 +80,7 @@ The upload adds these files:
 
 1. Sign in to the AWS console and open **S3 → Create bucket**.
 2. Fill in the basics:
-   - **Bucket name:** something unique, e.g. `nws-slc-mesoviewer`. This is your `BUCKET`.
+   - **Bucket name:** something unique, e.g. `my-mesoviewer`. This is your `BUCKET`.
    - **Region:** `us-east-1` is fine. This is your `REGION`.
 3. Set public access:
    1. **Uncheck** "Block all public access".

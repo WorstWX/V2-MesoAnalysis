@@ -9,7 +9,7 @@ Option A pre-draws ~8,700 matplotlib pictures per hour (64 maps x 124 areas). Ev
 new hours land 15-25 min after SPC posts them. Other mesoanalysis sites are current within minutes because GitHub
 only computes numbers and the browser draws. Goal for B: **a new hour online ~3-5 min after SPC posts it.**
 
-## Requirements from the user (Joseph Worster, NWS SLC)
+## Requirements from the user (Joe Worster)
 
 - **Same fixed views as today** (Full CONUS, 7 regions, every CONUS office); **no panning**. Each image must stay over
   the same area. Same menus, slider, Loop, Create GIF, CWA toggle, link-to-view as `docs/index.html`.
