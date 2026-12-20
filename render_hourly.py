@@ -75,6 +75,16 @@ DQ_WATER_K = 3.0          # mean 2-m T or dewpoint change over open water that f
 DQ_BIG_K = 5.0            # ...or a change this big ...
 DQ_BIG_SHARE = 0.25       # ...over this share of the whole grid
 DQ_MAX_GAP_H = 3          # only hours this close together are compared
+# Over 2-3 hours, real changes are bigger: both limits grow with the gap (Dec 19: they were the same for 1-3 h, so a
+# missing hour in the morning could flag a normal warm-up)
+DQ_WATER_K_PER_EXTRA_H = 1.5
+DQ_BIG_K_PER_EXTRA_H = 3.0
+
+
+def dq_limits(gap_h):
+    """(open-water limit, big-change limit) in K for two analyses gap_h hours apart."""
+    extra = max(float(gap_h) - 1.0, 0.0)
+    return DQ_WATER_K + DQ_WATER_K_PER_EXTRA_H * extra, DQ_BIG_K + DQ_BIG_K_PER_EXTRA_H * extra
 # Radar: MRMS composite reflectivity (strongest echo in each column, 0.01 deg, every 2 min) from NOAA's open
 # data on AWS, the file closest to each analysis hour. Drawn per area as a transparent layer that the viewer stacks
 # between the map and the map's line work (its "lines layer") when "Show radar" is on.
@@ -451,6 +461,16 @@ def render_hour(core, path, areas, tree, workers, lines=RADAR):
         else:
             results.setdefault(slug, {})[param] = (png, box, size)
 
+    # Profile quantities for the composite maps (SARS, MCS, microburst, p-type, ... and on forecast hours DCAPE and
+    # 0-3 km CAPE): once for the whole grid, before the workers fork, so each area's maps only take their slice.
+    t0 = time.perf_counter()
+    if hasattr(core, 'precompute_derived'):
+        try:
+            core.precompute_derived(path)
+            log(f"  profile quantities for the whole grid in {time.perf_counter() - t0:.0f}s")
+        except Exception:
+            log(f"  profile quantities failed (maps compute their own):\n{traceback.format_exc()}")
+
     # Warm-up in this process, one map per area: loads the data and projects the base-map outlines once,
     # so every worker (forked from here) starts with those caches already filled.
     t0 = time.perf_counter()
@@ -657,23 +677,24 @@ def surface_fingerprint(core, path):
             'water': water.astype(int).tolist()}
 
 
-def dq_stats(a, b):
-    """(open-water mean 2-m T change, same for dewpoint, share of the grid whose 2-m T changed > DQ_BIG_K), a - b."""
+def dq_stats(a, b, big_k=DQ_BIG_K):
+    """(open-water mean 2-m T change, same for dewpoint, share of the grid whose 2-m T changed > big_k), a - b."""
     import numpy as np
     ta, tb = np.array(a['t'], dtype=np.float64), np.array(b['t'], dtype=np.float64)
     da, db = np.array(a['td'], dtype=np.float64), np.array(b['td'], dtype=np.float64)
     w = np.array(a['water'], dtype=bool)
     both = np.isfinite(ta) & np.isfinite(tb)
     return (float(np.nanmean((ta - tb)[w])), float(np.nanmean((da - db)[w])),
-            float(np.mean(np.abs(ta - tb)[both] > DQ_BIG_K)))
+            float(np.mean(np.abs(ta - tb)[both] > big_k)))
 
 
-def dq_jump(a, b):
-    """dq_stats(a, b) if hour a looks off against hour b, else None."""
+def dq_jump(a, b, gap_h=1):
+    """dq_stats(a, b) if hour a looks off against hour b (gap_h hours apart), else None."""
     if a.get('shape') != b.get('shape'):
         return None
-    st = dq_stats(a, b)
-    return st if (abs(st[0]) > DQ_WATER_K or abs(st[1]) > DQ_WATER_K or st[2] > DQ_BIG_SHARE) else None
+    water_k, big_k = dq_limits(gap_h)
+    st = dq_stats(a, b, big_k)
+    return st if (abs(st[0]) > water_k or abs(st[1]) > water_k or st[2] > DQ_BIG_SHARE) else None
 
 
 def dq_flags(fps):
@@ -682,33 +703,35 @@ def dq_flags(fps):
     hour is the odd one out (so the hour that comes back to normal is never the one flagged)."""
     ids = sorted(fps)
     when = lambda i: datetime.strptime(i, '%Y%m%d%H')
-    near = lambda x, y: abs((when(x) - when(y)).total_seconds()) <= DQ_MAX_GAP_H * 3600
+    gap = lambda x, y: abs((when(x) - when(y)).total_seconds()) / 3600.0
+    near = lambda x, y: gap(x, y) <= DQ_MAX_GAP_H
     flags = {}
     for k, h in enumerate(ids):
         ref = next((r for r in reversed(ids[:k]) if r not in flags and near(r, h)), None)
         if ref is None:
             continue
-        jump = dq_jump(fps[h], fps[ref])
+        jump = dq_jump(fps[h], fps[ref], gap(h, ref))
         if not jump:
             continue
         nxt = ids[k + 1] if k + 1 < len(ids) and near(h, ids[k + 1]) else None
-        if nxt and not dq_jump(fps[nxt], fps[h]) and dq_jump(fps[nxt], fps[ref]):
-            flags[ref] = (h, dq_stats(fps[ref], fps[h]))
+        if nxt and not dq_jump(fps[nxt], fps[h], gap(nxt, h)) and dq_jump(fps[nxt], fps[ref], gap(nxt, ref)):
+            flags[ref] = (h, dq_stats(fps[ref], fps[h], dq_limits(gap(ref, h))[1]))
         else:
             flags[h] = (ref, jump)
     return flags
 
 
-def dq_note(other, st):
+def dq_note(other, st, gap_h=1):
     dt, dtd, share = st
     when = f"{other[-2:]}Z"
+    water_k, big_k = dq_limits(gap_h)
     bits = []
-    if max(abs(dt), abs(dtd)) > DQ_WATER_K:
+    if max(abs(dt), abs(dtd)) > water_k:
         name, d = ('temperatures', dt) if abs(dt) >= abs(dtd) else ('dewpoints', dtd)
         bits.append(f"2-m {name} over the open ocean are {abs(d):.1f}°C {'lower' if d < 0 else 'higher'} than at {when} "
                     f"(over open water they normally change by less than 2°C in an hour)")
     if share > DQ_BIG_SHARE:
-        bits.append(f"{share:.0%} of the map's 2-m temperatures differ by more than {DQ_BIG_K:.0f}°C from {when}")
+        bits.append(f"{share:.0%} of the map's 2-m temperatures differ by more than {big_k:.0f}°C from {when}")
     return ("SPC's surface analysis for this hour looks off: " + "; ".join(bits) +
             ". Maps built from surface temperature, dewpoint or wind may be wrong for this hour.")
 
@@ -725,10 +748,11 @@ def run_data_check(store, hours):
         h.pop('dq', None)
         if i in flags:
             other, st = flags[i]
-            h['dq'] = {'note': dq_note(other, st), 'vs': other, 'dt_water': round(st[0], 1),
+            gap_h = abs((datetime.strptime(i, '%Y%m%d%H') - datetime.strptime(other, '%Y%m%d%H')).total_seconds()) / 3600
+            h['dq'] = {'note': dq_note(other, st, gap_h), 'vs': other, 'dt_water': round(st[0], 1),
                        'dtd_water': round(st[1], 1), 'share': round(st[2], 3)}
             log(f"{i}: DATA WARNING vs {other}: open-water 2-m T {st[0]:+.1f} K, dewpoint {st[1]:+.1f} K, "
-                f"{st[2]:.0%} of the grid changed > {DQ_BIG_K:.0f} K")
+                f"{st[2]:.0%} of the grid changed > {dq_limits(gap_h)[1]:.0f} K")
 
 
 # ------------------------------------------------------------------------------------------
