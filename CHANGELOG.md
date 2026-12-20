@@ -7,7 +7,7 @@ When you change something, add a line under today's date: **Added** for new maps
 ## 2026-12-19
 
 ### Fixed
-- **CIN on the CAPE & CIN maps.** Areas with no CAPE counted as 0 J/kg of CIN when the map was smoothed, so the cap along the edge of the CAPE read too low, over the widest strip on Full CONUS. Those areas now count as missing.
+- **CIN on the CAPE & CIN maps.** Areas with no CAPE counted as 0 J/kg of CIN when the map was smoothed, so the cap along the edge of the CAPE read too low, over the widest strip on Full CONUS. Those areas now count as missing. (0647241)
 
 ## 2026-12-17
 
