@@ -29,7 +29,8 @@ date_str, fname, cyc, atype = runs[0]
 path = core.fetch_run_file(date_str, fname)
 P('analysis file:', fname, date_str, atype)
 ds, lons, lats, xp, yp = core.get_cached_dataset_and_grid(path)
-H = pd.to_datetime(ds.coords['time'].values)
+H = pd.Timestamp(date_str + cyc)   # e.g. 2026122002
+H = pd.to_datetime(date_str + cyc, format='%Y%m%d%H')
 P('valid', H)
 zdim = 'isobaric' if 'isobaric' in ds.dims else ('isobaricInhPa' if 'isobaricInhPa' in ds.dims else 'pressure')
 have = set(ds.data_vars)

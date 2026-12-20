@@ -1,4 +1,4 @@
-# Temporary (3): code-review checks on today's data (diag/diag.py against main's code).
+# Temporary (4): code-review checks on today's data (diag/diag.py against main's code).
 name: inspect-sfcoa
 on:
   push:
