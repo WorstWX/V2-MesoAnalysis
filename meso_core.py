@@ -3926,6 +3926,16 @@ def _smooth(arr, sigma):
     return out
 
 
+def _smooth_patches(arr, sigma, min_cover=0.35):
+    """_smooth() for a field with real gaps, like CIN where there is no CAPE: only points with a value are averaged,
+    and places where less than min_cover of the surroundings has one stay blank, so lone points don't make specks."""
+    out = _smooth(arr, sigma)
+    if sigma > 0:
+        cover = ndimage.gaussian_filter(np.isfinite(arr).astype(np.float64), sigma=sigma)
+        out = np.where(cover >= min_cover, out, np.nan)
+    return out
+
+
 def _hatched_bands(ax, x, y, z, levels, colors, hatch='////', zorder=1.5, tint_alpha=0.0):
     """SPC-style colored diagonal hatching, one color per band, transparent between lines.
     tint_alpha > 0 adds a see-through fill in a lighter shade of each band's color underneath."""
@@ -5200,9 +5210,13 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
         cape, cin = data
         sigma_val = cfg.get('smoothing', 0)
         cape_clean = np.nan_to_num(_crop(cape)[::skip_fill, ::skip_fill], nan=0.0)
-        cin_clean = np.nan_to_num(_crop(cin)[::skip_fill, ::skip_fill], nan=0.0)
+        # No CAPE is a true 0, but CIN is missing there, not 0: averaging in zeros pulled the cap down along CAPE edges
+        cin_sub = np.asarray(_crop(cin)[::skip_fill, ::skip_fill], dtype=np.float64)
+        cin_sub = np.where((cin_sub > 0) | (cape_clean > 0), cin_sub, np.nan)
         cape_plot = ndimage.gaussian_filter(cape_clean, sigma=sigma_val) if sigma_val > 0 else cape_clean
-        cin_plot = ndimage.gaussian_filter(cin_clean, sigma=sigma_val) if sigma_val > 0 else cin_clean
+        cin_plot = _smooth_patches(cin_sub, sigma_val)
+        if not np.isfinite(cin_plot).any():            # no CAPE anywhere in this view: nothing to hatch
+            cin_plot = np.zeros_like(cape_plot)
 
         if cfg.get('cin_hatch'):
             _hatched_bands(ax, x_sub, y_sub, cin_plot, cfg['cin_levels'], cfg['cin_colors'], zorder=1.5)
