@@ -1,4 +1,4 @@
-# Temporary (2): screenshots of the live page on a phone and a desktop (phone layout check).
+# Temporary (3): code-review checks on today's data (diag/diag.py against main's code).
 name: inspect-sfcoa
 on:
   push:
@@ -8,48 +8,16 @@ permissions: {contents: write}
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 50
     steps:
-      - run: pip install -q playwright && python -m playwright install --with-deps chromium > /dev/null
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - run: git fetch -q origin inspect-sfcoa && git show FETCH_HEAD:diag/diag.py > diag.py
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip, cache-dependency-path: requirements.txt}
+      - run: pip install -q -r requirements.txt boto3
+      - run: python diag.py
+        continue-on-error: true
       - run: |
-          mkdir out && cd out && python - <<'PY' 2>&1 | tee log.txt
-          import time
-          from playwright.sync_api import sync_playwright
-          URL = 'https://worstwx.github.io/V2-MesoAnalysis/'
-          with sync_playwright() as p:
-              br = p.chromium.launch()
-              ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme='dark')
-              pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-              for i in range(30):          # wait for the Pages deploy
-                  pg.goto(URL + '?v=%d' % time.time())
-                  if pg.locator('#mappick').count(): break
-                  time.sleep(20)
-              print('new page live after', i, 'tries')
-              pg.wait_for_function("() => !document.getElementById('map').hidden", timeout=60000); pg.wait_for_timeout(1500)
-              print('plain link opens:', pg.inner_text('#areashort'), '|', pg.inner_text('#mapname'), '|', pg.inner_text('#banner'))
-              r = pg.evaluate("() => { const r = document.getElementById('img').getBoundingClientRect(); return [r.left, r.top, r.width, r.height, document.scrollingElement.scrollWidth]; }")
-              print('map box (x, y, w, h, page width):', r)
-              pg.screenshot(path='phone_latest.png')
-              pg.click('#mappick'); pg.wait_for_timeout(600); pg.screenshot(path='phone_picker.png')
-              for i in range(20):          # this commit's page (search short names)
-                  pg.fill('#mapq', 'stp'); pg.wait_for_timeout(300)
-                  got = pg.evaluate("[...document.querySelectorAll('.sh-mi')].map(b => b.textContent)")
-                  if got: break
-                  pg.goto(URL + '?v=%d' % time.time()); pg.wait_for_function("() => !document.getElementById('map').hidden", timeout=60000)
-                  time.sleep(15); pg.click('#mappick'); pg.wait_for_timeout(600)
-              print('search stp:', got); pg.screenshot(path='phone_search.png')
-              pg.click('#mapclose'); pg.wait_for_timeout(300)
-              pg.click('#nexth'); pg.wait_for_timeout(2500); print('after next hour:', pg.inner_text('#hourlbl'), '|', pg.inner_text('#banner'))
-              pg.screenshot(path='phone_fc1.png')
-              pg.click('#areapick'); pg.wait_for_timeout(800); pg.screenshot(path='phone_sector.png')
-              print('phone errors:', errs or 'none'); ctx.close()
-              ctx = br.new_context(viewport={'width': 1499, 'height': 948}, color_scheme='dark')
-              pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-              pg.goto(URL + '?v=%d' % time.time()); pg.wait_for_function("() => !document.getElementById('map').hidden", timeout=60000); pg.wait_for_timeout(1500)
-              print('desktop pickers hidden:', pg.evaluate("document.getElementById('pickers').getBoundingClientRect().height") == 0, '| tabs:', pg.evaluate("document.getElementById('tabs').getBoundingClientRect().height"))
-              pg.screenshot(path='desk_latest.png'); print('desktop errors:', errs or 'none')
-              br.close()
-          PY
-      - run: |
-          cd out && git init -q && git checkout -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@example.com commit -qm "live phone check" &&
+          cd out && git init -q && git checkout -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@example.com commit -qm "review checks" &&
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" beta-test
