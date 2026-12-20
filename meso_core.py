@@ -299,6 +299,67 @@ def _td_from_q(p_hpa, q):
     return 243.5 * ln_e / (17.67 - ln_e) + 273.15
 
 
+# Moist adiabat for every lifted or sinking saturated parcel: 'wobus' is SHARPpy's (SPC's sounding code), whose parcels
+# run about 0.5 C warmer aloft than the textbook pseudo-adiabat ('pseudo', used before Dec 20)
+MOIST_ADIABAT = 'wobus'
+
+
+def _wobf(tc):
+    """Wobus function (C), as in SHARPpy's thermo.wobf."""
+    t = np.asarray(tc, dtype=np.float64) - 20.0
+    npol = 1.0 + t * (-8.841660499999999e-3 + t * (1.4714143e-4 + t * (-9.671989000000001e-7 + t * (
+        -3.2607217e-8 + t * (-3.8598073e-10)))))
+    ppol = t * (4.9618922e-07 + t * (-6.1059365e-09 + t * (3.9401551e-11 + t * (-1.2588129e-13 + t * 1.6688280e-16))))
+    ppol = 1.0 + t * (3.6182989e-03 + t * (-1.3603273e-05 + ppol))
+    with np.errstate(over='ignore', divide='ignore', invalid='ignore'):
+        return np.where(t <= 0, 15.13 / npol ** 4, 29.93 / ppol ** 4 + 0.96 * t - 14.8)
+
+
+def _satlift(p, thetam, conv=0.1):
+    """Temperature (C) at p (hPa) of the saturated parcel whose Wobus potential temperature is thetam (C): SHARPpy's
+    thermo.satlift, with its secant iteration and 0.1 C convergence, for arrays."""
+    rocp, zc = 0.28571426, 273.15
+    p, thetam = np.broadcast_arrays(np.asarray(p, dtype=np.float64), np.asarray(thetam, dtype=np.float64))
+    pwrp = (p / 1000.0) ** rocp
+    with np.errstate(over='ignore', divide='ignore', invalid='ignore'):
+        t1 = (thetam + zc) * pwrp - zc
+        e1 = _wobf(t1) - _wobf(thetam)
+        t2 = t1 - e1
+        e2 = (t2 + zc) / pwrp - zc
+        e2 = e2 + _wobf(t2) - _wobf(e2) - thetam
+        eor = e2
+        out = t2 - eor
+        done = np.abs(eor) <= conv
+        for _ in range(20):
+            if done.all():
+                break
+            rate = np.where(e2 != e1, (t2 - t1) / np.where(e2 != e1, e2 - e1, 1.0), 0.0)
+            t1, e1 = t2, e2
+            t2 = t1 - e1 * rate
+            e2 = (t2 + zc) / pwrp - zc
+            e2 = e2 + _wobf(t2) - _wobf(e2) - thetam
+            eor = e2 * rate
+            out = np.where(done, out, t2 - eor)
+            done |= np.abs(eor) <= conv
+    return np.where(np.abs(p - 1000.0) <= 0.001, thetam, out)
+
+
+def _moist_to(t_k, p0, p1):
+    """Temperature (K) of a saturated parcel moved along the moist adiabat from (p0 hPa, t_k) to p1 hPa."""
+    if MOIST_ADIABAT == 'wobus':
+        rocp, zc = 0.28571426, 273.15
+        tc = np.asarray(t_k, dtype=np.float64) - zc
+        thta = (tc + zc) * (1000.0 / p0) ** rocp - zc
+        return _satlift(p1, thta - _wobf(thta) + _wobf(tc)) + zc
+    dl = np.log(p1) - np.log(p0)                     # textbook pseudo-adiabat, one midpoint step
+
+    def gam(tt, pp):
+        qs = _EPS * _es_hpa(tt) / np.maximum(pp - _es_hpa(tt), 1.0)
+        return (_RD * tt + _LV * qs) / (_CPD + (_LV ** 2 * qs * _EPS) / (_RD * tt ** 2))
+    t_mid = t_k + 0.5 * gam(t_k, p0) * dl
+    return t_k + gam(t_mid, p0 * np.exp(0.5 * dl)) * dl
+
+
 def _lcl_t(t_k, td_k):
     """Bolton (1980) LCL temperature."""
     return 1.0 / (1.0 / np.maximum(td_k - 56.0, 1.0) + np.log(np.maximum(t_k / td_k, 1.0)) / 800.0) + 56.0
@@ -403,14 +464,6 @@ class _Column:
         lnp0, lnpt = np.log(p0), np.log(np.minimum(p_top, p0 - 1.0))
         dl = (lnpt - lnp0) / n_steps
 
-        def moist_step(t, p, dlnp):
-            def gam(tt, pp):
-                qs = _EPS * _es_hpa(tt) / np.maximum(pp - _es_hpa(tt), 1.0)
-                return (_RD * tt + _LV * qs) / (_CPD + (_LV ** 2 * qs * _EPS) / (_RD * tt ** 2))
-            g1 = gam(t, p)
-            t_mid = t + 0.5 * g1 * dlnp
-            return t + gam(t_mid, p * np.exp(0.5 * dlnp)) * dlnp
-
         tp_a = T0.copy()
         found = np.zeros(sub.n, bool)
         c_cape = np.zeros(sub.n); c_cin = np.zeros(sub.n); c_el = np.full(sub.n, np.nan)
@@ -423,7 +476,7 @@ class _Column:
             cross = (pa > p_lcl) & (pb <= p_lcl)
             p_start = np.where(cross, p_lcl, pa)
             t_start = np.where(cross, t_lcl, tp_a)
-            moist_b = moist_step(t_start, p_start, lpb - np.log(p_start))
+            moist_b = _moist_to(t_start, p_start, pb)
             tp_b = np.where(pb > p_lcl, dry_b, moist_b)
             p_m = np.exp(0.5 * (lpa + lpb))
             tp_m = 0.5 * (tp_a + tp_b)
@@ -2858,12 +2911,6 @@ def _in_strips(func, ds_main, z_dim, max_points=STRIP_MAX_POINTS):
 # forks its workers (precompute_derived), and every area's maps take their slice; elsewhere they are computed per
 # area view and kept for that view's other maps.
 # =====================================================================================================================
-def _moist_gamma(t, p):
-    """dT/dln(p) along a pseudo-adiabat (K), as in _Column.parcel."""
-    qs = _EPS * _es_hpa(t) / np.maximum(p - _es_hpa(t), 1.0)
-    return (_RD * t + _LV * qs) / (_CPD + (_LV ** 2 * qs * _EPS) / (_RD * t ** 2))
-
-
 def _thetae_bolton(p, t, q):
     """Equivalent potential temperature (K), Bolton (1980); p hPa, t K, q kg/kg."""
     tl = _lcl_t(t, np.minimum(_td_from_q(p, q), t))
@@ -3063,8 +3110,7 @@ def _profile_strip(ds, z_dim):
     tp = tl.copy()
     for s in range(24):
         pa = np.exp(lp0 + s * dl)
-        tm = tp + 0.5 * _moist_gamma(tp, pa) * dl
-        tp = tp + _moist_gamma(tm, pa * np.exp(0.5 * dl)) * dl
+        tp = _moist_to(tp, pa, pa * np.exp(dl))
     tp = np.where(p_lcl <= 500.0, t2 * (500.0 / psfc) ** _KAPPA, tp)
     qs5 = _EPS * _es_hpa(tp) / np.maximum(500.0 - _es_hpa(tp), 1.0)
     t5, q5 = P.at_p(500.0, 'T', 'q')
@@ -3395,8 +3441,7 @@ def compute_dcape_3d(ds_main, z_dim):
     dcape = np.zeros(P.n)
     for _ in range(k):
         pa = np.exp(lp)
-        tm = tp + 0.5 * _moist_gamma(tp, pa) * dl
-        tp2 = tp + _moist_gamma(tm, pa * np.exp(0.5 * dl)) * dl
+        tp2 = _moist_to(tp, pa, pa * np.exp(dl))
         lp = lp + dl
         tenv2, = P.at_p(np.exp(lp), 'T')
         # g (Te - Tp) / Te dz, with g dz = Rd Te dln(p) (hypsometric): Rd (Te - Tp) dln(p)
@@ -3433,9 +3478,7 @@ def compute_mlcape_0_3km(ds_main, z_dim):
         dry = thm * (pb / 1000.0) ** _KAPPA
         cross = (pa > plcl) & (pb <= plcl)
         p0, tt = np.where(cross, plcl, pa), np.where(cross, tl, tp)
-        dln = np.log(pb) - np.log(p0)
-        tmid = tt + 0.5 * _moist_gamma(tt, p0) * dln
-        tpb = np.where(pb > plcl, dry, tt + _moist_gamma(tmid, p0 * np.exp(0.5 * dln)) * dln)
+        tpb = np.where(pb > plcl, dry, _moist_to(tt, p0, pb))
         pm = np.exp(0.5 * (np.log(pa) + np.log(pb)))
         tpm = 0.5 * (tp + tpb)
         sat = pm <= plcl
