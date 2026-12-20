@@ -269,15 +269,17 @@ FC_CHEAP_NAMES = ['shear_0_3km_u', 'shear_0_3km_v', 'shear_0_8km_u', 'shear_0_8k
                   'ml_lcl_hght_agl', 'sb_lcl_hght_agl']
 FC_EFF_NAMES = ['eil_bottom_hght_agl', 'eil_top_hght_agl', 'srh_eff', 'srh_eff_left',
                 'effective_shear_u', 'effective_shear_v', 'mu_el_hght_agl',
-                # Bunkers motion from the effective layer (SPC's), replacing HRRR's own, and the SRH that uses it
+                # Bunkers motion computed the way SPC's file has it, replacing HRRR's own, and the SRH that uses it
                 'supercell_right_mover_u', 'supercell_right_mover_v', 'supercell_left_mover_u', 'supercell_left_mover_v',
                 'srh_0_500m', 'srh_0_1km', 'srh_0_3km',
                 # CAPE and CIN computed like SPC's (virtual temperature; 100 mb mixed layer; most unstable parcel in the
                 # lowest 300 mb) instead of HRRR's own, which ran ~0.6x SPC's for SB/MU CAPE at the same valid time
                 'sb_cape', 'sb_cinh', 'ml_cape', 'ml_cinh', 'mu_cape', 'mu_cinh']
-# Effective SRH: SPC's own values match SRH over the inflow layer where it is deep, but run well above it where the
-# layer is shallow; ESRH is taken over at least this depth from the layer's base (calibrated against SPC's analysis)
-ESRH_MIN_DEPTH_M = 0.0
+# Effective SRH: SPC's own values match SRH over the inflow layer where the layer is deep (r 0.97), but where it is
+# shallow (most layers are under 200 m) they run like SRH over the lowest ~500-700 m. So on forecast hours ESRH is taken
+# over at least this depth from the layer's base, which brings it in line with SPC's analysis values (calibrated Dec 19
+# on HRRR forecast soundings against SPC's analysis at the same time; with 0 m it ran ~0.2-0.4x SPC's).
+ESRH_MIN_DEPTH_M = 500.0
 # SHIP's freezing-level term: SHARPpy (SPC's sounding code) uses the freezing level's height above sea level
 SHIP_FZL_MSL = True
 
@@ -506,12 +508,12 @@ def _col_parcel_at(col, h):
 
 
 def _fc_eff_part(col, out, psfc, T2, q2, ustm, vstm, lmu, lmv, mucape, mucin):
-    """Effective inflow layer (Thompson et al. 2007) and what depends on it, as SHARPpy computes them for SPC's
-    soundings: the layer is the lowest contiguous run of parcels with CAPE >= 100 and CIN >= -250 J/kg; Bunkers storm
-    motion from the layer's base up 65% of the way to the MU parcel's EL (SHARPpy's bunkers_storm_motion), or from
-    the 0-6 km wind where there is no layer; effective SRH with that motion; effective bulk shear from the base to
-    halfway to the EL. (Dec 19: the layer's edges were only ever on pressure levels, 25 hPa apart, so 29% of layers had
-    no depth; the storm motion was HRRR's own, about 0.8 of SPC's; effective SRH came out ~0.2 of SPC's.)"""
+    """Forecast-hour sounding fields that HRRR doesn't give, or gives differently from SPC, computed as SPC / SHARPpy do:
+    SB, 100 mb ML and MU CAPE and CIN (virtual temperature); the effective inflow layer (Thompson et al. 2007: the
+    lowest contiguous run of parcels with CAPE >= 100 and CIN >= -250 J/kg, its edges refined between pressure levels);
+    Bunkers storm motion as in SPC's file; 0-0.5/1/3 km and effective SRH with that motion; effective bulk shear from
+    the base to halfway to the MU EL (matches SPC's: r 0.96). (Dec 19: HRRR's own CAPE ran ~0.6x SPC's, the layer's
+    edges sat on pressure levels only, the storm motion was HRRR's, and effective SRH came out ~0.2x SPC's.)"""
     n = col.n
     allc = np.ones(n, bool)
     # surface-based, 100 mb mixed-layer and most-unstable parcels, as SPC / SHARPpy lift them
@@ -586,17 +588,13 @@ def _fc_eff_part(col, out, psfc, T2, q2, ustm, vstm, lmu, lmv, mucape, mucin):
     out['eil_bottom_hght_agl'] = base
     out['eil_top_hght_agl'] = top
     b0 = np.where(has, base, 0.0)
-    # Bunkers storm motion (Bunkers et al. 2014 with the effective layer; else the original 0-6 km method)
+    # Bunkers storm motion as SPC's file has it (checked Dec 19: SPC's right mover = 0-6 km mean wind, a plain average
+    # over pressure, + 7.5 m/s at right angles to the 0-6 km shear, also where there is an inflow layer: r 0.98).
+    # That is SHARPpy's non_parcel_bunkers_motion (Bunkers et al. 2000).
     d = 7.5
-    use_eil = has & np.isfinite(mu_el) & (mucape > 100.0) & (mu_el > b0)
-    h65 = np.where(use_eil, b0 + 0.65 * (np.where(use_eil, mu_el, 0.0) - b0), 6000.0)
-    zb = np.where(use_eil, b0, 0.0)
-    mnu_e, mnv_e = _col_mean_wind(col, zb, h65, weighted=True)
-    mnu_n, mnv_n = _col_mean_wind(col, 0.0, 6000.0, weighted=False)
-    mnu, mnv = np.where(use_eil, mnu_e, mnu_n), np.where(use_eil, mnv_e, mnv_n)
-    ub_, vb_ = col.wind_at(zb)
-    ut_, vt_ = col.wind_at(h65)
-    shu, shv = ut_ - ub_, vt_ - vb_
+    mnu, mnv = _col_mean_wind(col, 0.0, 6000.0, k=25, weighted=False)
+    u6, v6 = col.wind_at(6000.0)
+    shu, shv = u6 - col.u10, v6 - col.v10
     mag = np.maximum(np.hypot(shu, shv), 1e-3)
     rmu, rmv = mnu + d / mag * shv, mnv - d / mag * shu
     lmu, lmv = mnu - d / mag * shv, mnv + d / mag * shu
@@ -4026,12 +4024,15 @@ def get_parameter_data(ds_main, param_key):
                 return np.asarray(_derived(ds_main, 'sars')[fb_type], dtype=np.float64)
 
             elif fb_type == 'lhp':
-                # Large Hail Parameter (Johnson & Sugden 2014), as SHARPpy computes it
+                # Large Hail Parameter (Johnson & Sugden 2014): (term A x term B) + 5 where MUCAPE >= 400 J/kg and 0-6 km
+                # shear >= 14 m/s. SPC's own values show how it treats negative terms (checked Dec 19): the product
+                # is used as it is, so one negative term gives 0-5; both negative gives 0; never below 0. (SHARPpy
+                # instead sets a negative term to 0, which makes LHP 5 wherever the two thresholds are met.)
                 hgz = _file_or(ds_main, ['hgz_depth'], lambda: _prof(ds_main, 'hgz_depth'))
-                term_a = np.maximum((mucape - 2000.0) / 1000.0 + (3200.0 - z0(hgz)) / 500.0 + (lr75 - 6.5) / 2.0, 0.0)
-                term_b = np.maximum((_prof(ds_main, 'shear_el') - 25.0) / 5.0 + (_prof(ds_main, 'grw_alpha_el') + 5.0)
-                                    / 20.0 + (_prof(ds_main, 'srw_alpha_mid') - 80.0) / 10.0, 0.0)
-                lhp = term_a * z0(term_b) + 5.0
+                term_a = (mucape - 2000.0) / 1000.0 + (3200.0 - z0(hgz)) / 500.0 + (lr75 - 6.5) / 2.0
+                term_b = z0((_prof(ds_main, 'shear_el') - 25.0) / 5.0 + (_prof(ds_main, 'grw_alpha_el') + 5.0) / 20.0
+                            + (_prof(ds_main, 'srw_alpha_mid') - 80.0) / 10.0)
+                lhp = np.where((term_a < 0) & (term_b < 0), 0.0, np.maximum(term_a * term_b + 5.0, 0.0))
                 return np.where((mucape >= 400.0) & (shr6 >= 14.0), lhp, 0.0)
 
             elif fb_type == 'dcp':
