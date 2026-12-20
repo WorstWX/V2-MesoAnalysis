@@ -1,4 +1,4 @@
-# Temporary (13): Wobus moist adiabat vs SPC (diag/diag9.py against branch wobus).
+# Temporary (14): surface air vs calculation in the CAPE gap (diag/diag10.py against branch wobus).
 name: inspect-sfcoa
 on:
   push:
@@ -12,11 +12,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {ref: wobus}
-      - run: git fetch -q origin inspect-sfcoa && git show FETCH_HEAD:diag/diag9.py > diag9.py
+      - run: git fetch -q origin inspect-sfcoa && git show FETCH_HEAD:diag/diag10.py > diag10.py
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip, cache-dependency-path: requirements.txt}
       - run: pip install -q -r requirements.txt boto3
-      - run: python diag9.py
+      - run: python diag10.py
         continue-on-error: true
       - run: |
           cd out && git init -q && git checkout -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@example.com commit -qm "review checks" &&
