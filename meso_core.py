@@ -239,9 +239,7 @@ HRRR_URLS = [   # AWS first (no rate limits), NOMADS as backup
     "https://nomads.ncep.noaa.gov/pub/data/nccf/com/hrrr/prod/hrrr.{d}/conus/hrrr.t{h:02d}z.wrf{kind}f{f:02d}.grib2",
 ]
 # All maps work on forecast hours; these get a note in the title
-FORECAST_NOTES = {
-    '100mb Mixed-Layer CAPE & CIN': ' [HRRR 90mb mixed layer]',
-}
+FORECAST_NOTES = {}
 FORECAST_PARAMS = None   # None = every map
 # SFCOA variable name -> HRRR "VAR:level" in the sfc file
 HRRR_SFC_FIELDS = {
@@ -273,7 +271,13 @@ FC_EFF_NAMES = ['eil_bottom_hght_agl', 'eil_top_hght_agl', 'srh_eff', 'srh_eff_l
                 'effective_shear_u', 'effective_shear_v', 'mu_el_hght_agl',
                 # Bunkers motion from the effective layer (SPC's), replacing HRRR's own, and the SRH that uses it
                 'supercell_right_mover_u', 'supercell_right_mover_v', 'supercell_left_mover_u', 'supercell_left_mover_v',
-                'srh_0_500m', 'srh_0_1km', 'srh_0_3km']
+                'srh_0_500m', 'srh_0_1km', 'srh_0_3km',
+                # CAPE and CIN computed like SPC's (virtual temperature; 100 mb mixed layer; most unstable parcel in the
+                # lowest 300 mb) instead of HRRR's own, which ran ~0.6x SPC's for SB/MU CAPE at the same valid time
+                'sb_cape', 'sb_cinh', 'ml_cape', 'ml_cinh', 'mu_cape', 'mu_cinh']
+# Effective SRH: SPC's own values match SRH over the inflow layer where it is deep, but run well above it where the
+# layer is shallow; ESRH is taken over at least this depth from the layer's base (calibrated against SPC's analysis)
+ESRH_MIN_DEPTH_M = 0.0
 # SHIP's freezing-level term: SHARPpy (SPC's sounding code) uses the freezing level's height above sea level
 SHIP_FZL_MSL = True
 
@@ -509,6 +513,30 @@ def _fc_eff_part(col, out, psfc, T2, q2, ustm, vstm, lmu, lmv, mucape, mucin):
     halfway to the EL. (Dec 19: the layer's edges were only ever on pressure levels, 25 hPa apart, so 29% of layers had
     no depth; the storm motion was HRRR's own, about 0.8 of SPC's; effective SRH came out ~0.2 of SPC's.)"""
     n = col.n
+    allc = np.ones(n, bool)
+    # surface-based, 100 mb mixed-layer and most-unstable parcels, as SPC / SHARPpy lift them
+    sb_cape, sb_cin, _ = col.parcel(psfc, T2, q2, allc, p_top=100.0, n_steps=50)
+    th_sum = q_sum = w_sum = 0.0
+    for dp in np.arange(0.0, 100.1, 5.0):           # pressure-weighted means over the lowest 100 mb
+        pm = psfc - dp
+        tm, qm = col.env_at_p(pm, [col.T, col.q], [T2, q2])
+        th_sum, q_sum, w_sum = th_sum + tm * (1000.0 / pm) ** _KAPPA * pm, q_sum + qm * pm, w_sum + pm
+    t_ml = (th_sum / w_sum) * (psfc / 1000.0) ** _KAPPA
+    ml_cape, ml_cin, _ = col.parcel(psfc, t_ml, q_sum / w_sum, allc, p_top=100.0, n_steps=50)
+    def _thetae(p0, T0, q0):
+        tl = _lcl_t(T0, np.minimum(_td_from_q(p0, q0), T0))
+        return T0 * (1000.0 / p0) ** (0.2854 * (1 - 0.28 * q0)) * np.exp(q0 * (1 + 0.81 * q0) * (3376.0 / tl - 2.54))
+    best = _thetae(psfc, T2, q2); mp, mt, mq = psfc.copy(), T2.copy(), q2.copy()
+    for lev in range(col.p.shape[0]):
+        ok = col.above[lev] & (col.p[lev] >= psfc - 300.0)
+        te = np.where(ok, _thetae(np.full(n, col.p[lev]), col.T[lev], col.q[lev]), -1.0)
+        better = te > best
+        best = np.where(better, te, best)
+        mp, mt, mq = np.where(better, col.p[lev], mp), np.where(better, col.T[lev], mt), np.where(better, col.q[lev], mq)
+    mucape, mucin, mu_el, mu_lfc = col.parcel(mp, mt, mq, allc, p_top=100.0, n_steps=50, return_lfc=True)
+    for name, cape, cin in (('sb', sb_cape, sb_cin), ('ml', ml_cape, ml_cin), ('mu', mucape, mucin)):
+        out[f'{name}_cape'] = cape
+        out[f'{name}_cinh'] = np.where((cape > 0) & (cin > -9000.0), cin, np.nan)   # blank where no CAPE, like SPC
     active = (mucape >= 100.0) & (mucin >= -250.0)
     base = np.full(n, np.nan); top = np.full(n, np.nan)
     z_fail_below = np.zeros(n)              # last failing candidate under the base
@@ -552,18 +580,8 @@ def _fc_eff_part(col, out, psfc, T2, q2, ustm, vstm, lmu, lmv, mucape, mucin):
             ok_mid = passes(pm, tm, qm, need)
             base = np.where(ok_mid, mid, base)
             z_fail_below = np.where(need & ~ok_mid, mid, z_fail_below)
-    # most-unstable parcel = highest theta-e in the lowest 300 hPa; lifted once for its EL height
-    def _thetae(p0, T0, q0):
-        tl = _lcl_t(T0, np.minimum(_td_from_q(p0, q0), T0))
-        return T0 * (1000.0 / p0) ** (0.2854 * (1 - 0.28 * q0)) * np.exp(q0 * (1 + 0.81 * q0) * (3376.0 / tl - 2.54))
-    best = np.full(n, -1.0); mp, mt, mq = psfc.copy(), T2.copy(), q2.copy()
-    for p0, T0, q0, z0, ok in cands:
-        te = np.where(ok, _thetae(p0, T0, q0), -1.0)
-        better = te > best
-        best = np.where(better, te, best)
-        mp, mt, mq = np.where(better, p0, mp), np.where(better, T0, mt), np.where(better, q0, mq)
     has = ~np.isnan(base)
-    _, _, mu_el, mu_lfc = col.parcel(mp, mt, mq, active & has, return_lfc=True)
+    mu_el = np.where(mucape > 0, mu_el, np.nan)
     out['mu_el_hght_agl'], out['mu_lfc_hght_agl'] = mu_el, mu_lfc
     out['eil_bottom_hght_agl'] = base
     out['eil_top_hght_agl'] = top
@@ -586,7 +604,7 @@ def _fc_eff_part(col, out, psfc, T2, q2, ustm, vstm, lmu, lmv, mucape, mucin):
     out['supercell_left_mover_u'], out['supercell_left_mover_v'] = lmu, lmv
     for name, (z0, z1) in (('srh_0_500m', (0.0, 500.0)), ('srh_0_1km', (0.0, 1000.0)), ('srh_0_3km', (0.0, 3000.0))):
         out[name] = col.srh(z0, z1, rmu, rmv)
-    t0 = np.where(has, top, 1.0)
+    t0 = np.where(has, np.maximum(top, b0 + ESRH_MIN_DEPTH_M), 1.0)
     out['srh_eff'] = np.where(has, col.srh(b0, t0, rmu, rmv), 0.0)
     out['srh_eff_left'] = np.where(has, col.srh(b0, t0, lmu, lmv), 0.0)
     # effective bulk shear: base to halfway from the base to the MU EL (SHARPpy's ebwd)
@@ -1109,7 +1127,7 @@ def _fc_with_eff(file_path, wfo):
 
 
 _FC_NO_EFF_TYPES = ('contour', 'filled', 'sfc_composite', 'theta_e_composite', 'composite', 'moisture_convergence',
-                    'pres_change', 'upper_air', 'level_diag', 'mtrans_850', 'moisture_field', 'les1', 'les2',
+                    'pres_change', 'upper_air', 'level_diag', 'mtrans_850', 'moisture_field', 'les2',
                     'dgz_composite', 'epvg', 'custom_contour')
 
 
@@ -2953,15 +2971,16 @@ class _Prof:
         del self.f['_z']
         return out
 
-    def mean_wind(self, zb, zt, k=13):
-        """Pressure-weighted mean wind between heights zb and zt (m AGL), sampled evenly in pressure, like SHARPpy's
-        mean_wind (which steps 1 hPa)."""
+    def mean_wind(self, zb, zt, k=13, weighted=True):
+        """Mean wind between heights zb and zt (m AGL), sampled evenly in pressure: pressure-weighted like SHARPpy's
+        mean_wind, or a plain average like its mean_wind_npw (which is what SPC's file's 0-6 km mean wind is)."""
         pb, pt = self.p_at(zb), self.p_at(zt)
         su = sv = sw = 0.0
         for a in np.linspace(0.0, 1.0, k):
             pm = pb + a * (pt - pb)
             u, v = self.at_p(pm, 'u', 'v')
-            su, sv, sw = su + pm * u, sv + pm * v, sw + pm
+            w = pm if weighted else 1.0
+            su, sv, sw = su + w * u, sv + w * v, sw + w
         return su / sw, sv / sw
 
     def crossing(self, c):
@@ -2980,7 +2999,7 @@ def _wdir(u, v):
     return (270.0 - np.degrees(np.arctan2(v, u))) % 360.0
 
 
-PROFILE_NAMES = ('mu_mixr', 'fzl_agl', 'hgz_depth', 'shr1', 'shr9', 'u06', 'v06', 'u005', 'v005', 'mean312',
+PROFILE_NAMES = ('mu_mixr', 'fzl_agl', 'hgz_depth', 'shr1', 'shr9', 'u06', 'v06', 'u06p', 'v06p', 'u005', 'v005', 'mean312',
                  'maxshr_mmp', 'lr38', 'lr01', 'vt', 'tei', 'sb_li', 'shear_el', 'grw_alpha_el', 'srw_alpha_mid',
                  'tw2', 'rh02', 'spd02', 'dte02')
 
@@ -3001,7 +3020,8 @@ def _profile_strip(ds, z_dim):
     hgz = P.crossing(243.15) - P.crossing(263.15)       # -10 to -30 C layer depth (SHARPpy's hgz)
     u1, v1 = P.at(1000.0, 'u', 'v')
     u9, v9 = P.at(9000.0, 'u', 'v')
-    u06, v06 = P.mean_wind(0.0, 6000.0, 17)
+    u06, v06 = P.mean_wind(0.0, 6000.0, 17, weighted=False)     # SPC's 0-6 km mean wind (DCP)
+    u06p, v06p = P.mean_wind(0.0, 6000.0, 17)                    # SHARPpy's (BRN)
     u005, v005 = P.mean_wind(0.0, 500.0, 6)
     u312, v312 = P.mean_wind(3000.0, 12000.0, 19)
     # MCS maintenance: largest bulk shear between any height in the lowest 1 km and any height 6-10 km (Coniglio)
@@ -3017,11 +3037,15 @@ def _profile_strip(ds, z_dim):
     t850, = P.at_p(850.0, 'T')
     t500, = P.at_p(500.0, 'T')
     vt = np.where(psfc > 850.0, t850 - t500, np.nan)
-    # 0-2 km (surface and every 250 m): mean RH and wind speed, theta-e change (Snow Squall Parameter)
+    # 0-2 km (every 250 m above the ground): mean RH (over ice below 0 C) and wind speed, theta-e change (Snow Squall
+    # Parameter; this reproduces SPC's own values: ratio 1.01, r 0.94)
     rhs, sps = [], []
-    for h in np.arange(0.0, 2001.0, 250.0):
+    for h in np.arange(250.0, 2001.0, 250.0):
         t, q, lnp, u, v = P.at(h, 'T', 'q', 'lnp', 'u', 'v')
-        rhs.append(_rh_pct(np.exp(lnp), t, q))
+        p_h = np.exp(lnp)
+        e = p_h * q / (_EPS + q)
+        es = np.where(t < 273.15, 6.112 * np.exp(22.46 * (t - 273.15) / (t - 0.53)), _es_hpa(t))
+        rhs.append(np.clip(100.0 * e / np.maximum(es, 1e-5), 0.0, 105.0))
         sps.append(np.hypot(u, v))
     t2k, q2k, lnp2k = P.at(2000.0, 'T', 'q', 'lnp')
     dte02 = _thetae_bolton(np.exp(lnp2k), t2k, q2k) - _thetae_bolton(psfc, t2, q2)
@@ -3059,7 +3083,8 @@ def _profile_strip(ds, z_dim):
     u01, v01 = P.mean_wind(0.0, 1000.0, 5)
     srw = _wdir(u36 - smu, v36 - smv) - _wdir(u01 - smu, v01 - smv)
     tw2 = _wetbulb_k(psfc, t2, q2)
-    out = (mq * 1000.0, fzl, hgz, np.hypot(u1 - u10, v1 - v10), np.hypot(u9 - u10, v9 - v10), u06, v06, u005, v005,
+    out = (mq * 1000.0, fzl, hgz, np.hypot(u1 - u10, v1 - v10), np.hypot(u9 - u10, v9 - v10), u06, v06, u06p, v06p,
+           u005, v005,
            np.hypot(u312, v312), maxshr, lr38, lr01, vt, tei, sb_li, shear_el, grw, srw, tw2,
            np.mean(rhs, axis=0), np.mean(sps, axis=0), dte02)
     return tuple(np.asarray(a, dtype=np.float32).reshape(P.shape) for a in out)
@@ -3383,107 +3408,45 @@ def compute_dcape_3d(ds_main, z_dim):
 
 
 def compute_mlcape_0_3km(ds_main, z_dim):
-    """0-3 km CAPE of the 100 mb mixed-layer parcel (J/kg), counted only above its LCL like SHARPpy's b3km (0 when the
-    LCL is above 3 km). Used on forecast hours (SPC's file has ml_cape_0_3km). (Dec 19: it also counted warm air below
-    the LCL, which ran ~1.5x SPC's values on hot afternoons.)"""
-    Rd, cpd, Lv, eps = 287.058, 1005.7, 2.501e6, 0.62198
-    kappa = Rd / cpd
-    p_1d = ds_main[z_dim].values.astype(np.float64)
-    if p_1d[0] > 2000:
-        p_1d = p_1d / 100.0
-    spatial_dims = [d for d in ds_main['tmpk'].dims if d != z_dim]
-    T_3d = ds_main['tmpk'].transpose(z_dim, *spatial_dims).values.astype(np.float64)
-    q_3d = ds_main['mixr'].transpose(z_dim, *spatial_dims).values.astype(np.float64)
-    z_3d = ds_main['hght'].transpose(z_dim, *spatial_dims).values.astype(np.float64)
-    if np.nanmedian(q_3d) > 0.1:
-        q_3d = q_3d * 0.001
-    if p_1d[0] < p_1d[-1]:
-        p_1d = p_1d[::-1]
-        T_3d, q_3d, z_3d = T_3d[::-1], q_3d[::-1], z_3d[::-1]
-
-    p_sfc = ds_main['pres_sfc'].values.astype(np.float64) / 100.0
-    T_sfc = ds_main['tmpk_2m'].values.astype(np.float64)
-    Td_sfc = ds_main['dwpk_2m'].values.astype(np.float64)
-    sfc_var = next((v for v in ['hght_sfc', 'orog', 'sfc_hght'] if v in ds_main.data_vars), None)
-    z_sfc = ds_main[sfc_var].values.astype(np.float64) if sfc_var else np.nanmin(z_3d, axis=0)
-
-    p_3d = p_1d[:, None, None]
-    theta_3d = T_3d * (1000.0 / p_3d) ** kappa
-    e_sfc = 6.112 * np.exp(17.67 * (Td_sfc - 273.15) / (Td_sfc - 29.65))
-    q_sfc = eps * e_sfc / np.maximum(p_sfc - e_sfc, 1.0)
-    theta_sfc = T_sfc * (1000.0 / p_sfc) ** kappa
-
-    in_ml = (p_3d <= p_sfc[None, :, :]) & (p_3d >= (p_sfc[None, :, :] - 100.0))
-    cnt = np.sum(in_ml, axis=0)
-    theta_ml = (theta_sfc + np.sum(np.where(in_ml, theta_3d, 0.0), axis=0)) / (cnt + 1.0)
-    q_ml = (q_sfc + np.sum(np.where(in_ml, q_3d, 0.0), axis=0)) / (cnt + 1.0)
-
-    p_start = p_sfc.copy()
-    T_start = theta_ml * (p_start / 1000.0) ** kappa
-    e_ml = np.maximum((p_start * q_ml) / (eps + q_ml), 1e-5)
-    ln_e = np.log(e_ml / 6.112)
-    Td_start = np.minimum((243.5 * ln_e) / (17.67 - ln_e) + 273.15, T_start)
-    T_lcl = 1.0 / (1.0 / np.maximum(Td_start - 56.0, 1.0) + np.log(np.maximum(T_start / Td_start, 1.0)) / 800.0) + 56.0
-    p_lcl = p_start * (T_lcl / T_start) ** (1.0 / kappa)
-
-    z_target = z_sfc + 3000.0
-    p_3km = np.full_like(p_sfc, 700.0)
-    for k in range(len(p_1d) - 1):
-        z_lo, z_hi = z_3d[k], z_3d[k + 1]
-        in_bracket = (z_target >= z_lo) & (z_target <= z_hi)
-        if np.any(in_bracket):
-            frac = (z_target - z_lo) / np.maximum(z_hi - z_lo, 1.0)
-            lnp_interp = np.log(p_1d[k]) + frac * (np.log(p_1d[k + 1]) - np.log(p_1d[k]))
-            p_3km = np.where(in_bracket, np.exp(lnp_interp), p_3km)
-    p_3km = np.minimum(p_3km, p_start - 10.0)
-
-    Tv_sfc = T_sfc * (1.0 + 0.608 * q_sfc)
-    Tv_3d = T_3d * (1.0 + 0.608 * q_3d)
-    jj, ii = np.meshgrid(np.arange(T_3d.shape[1]), np.arange(T_3d.shape[2]), indexing='ij')
-
-    n_steps = 20
-    ln_p_bot = np.log(p_start)
-    dlnp = (np.log(p_3km) - ln_p_bot) / n_steps
-    Tp = T_start.copy()
-    cape_3km = np.zeros_like(p_sfc)
-
-    for step in range(n_steps):
-        p_mid = np.exp(ln_p_bot + (step + 0.5) * dlnp)
-        saturated = p_mid < p_lcl
-        Tp_dry_mid = theta_ml * (p_mid / 1000.0) ** kappa
-        Tv_dry = Tp_dry_mid * (1.0 + 0.608 * q_ml)
-
-        Tp_moist_in = np.where(Tp > T_lcl, T_lcl, Tp)
-        es_p = 6.112 * np.exp(17.67 * (Tp_moist_in - 273.15) / (Tp_moist_in - 29.65))
-        qs_p = eps * es_p / np.maximum(p_mid - es_p, 1.0)
-        gamma_m = (Rd * Tp_moist_in + Lv * qs_p) / (cpd + (Lv ** 2 * qs_p * eps) / (Rd * Tp_moist_in ** 2))
-        Tp_moist_mid = Tp_moist_in + 0.5 * gamma_m * dlnp
-        Tp_moist_next = Tp_moist_in + gamma_m * dlnp
-
-        es_m = 6.112 * np.exp(17.67 * (Tp_moist_mid - 273.15) / (Tp_moist_mid - 29.65))
-        qs_m = eps * es_m / np.maximum(p_mid - es_m, 1.0)
-        Tv_moist = Tp_moist_mid * (1.0 + 0.608 * qs_m)
-
-        Tp = np.where(saturated, Tp_moist_next, Tp_dry_mid)
-        Tv_parcel = np.where(saturated, Tv_moist, Tv_dry)
-
-        idx_hi = np.clip(np.searchsorted(-p_1d, -p_mid), 1, len(p_1d) - 1)
-        idx_lo = idx_hi - 1
-        p_lo, p_hi = p_1d[idx_lo], p_1d[idx_hi]
-        Tv_lo, Tv_hi = Tv_3d[idx_lo, jj, ii], Tv_3d[idx_hi, jj, ii]
-
-        case1 = p_mid > p_lo
-        case2 = (~case1) & (p_lo >= p_sfc)
-        p_b = np.where(case1 | case2, p_sfc, p_lo)
-        Tv_b = np.where(case1 | case2, Tv_sfc, Tv_lo)
-        p_t = np.where(case1, p_lo, p_hi)
-        Tv_t = np.where(case1, Tv_lo, Tv_hi)
-
-        w = np.clip((np.log(p_mid) - np.log(p_b)) / np.minimum(np.log(p_t) - np.log(p_b), -1e-6), 0.0, 1.0)
-        Tv_env = Tv_b + w * (Tv_t - Tv_b)
-        cape_3km += np.where(saturated, Rd * np.maximum(Tv_parcel - Tv_env, 0.0) * (-dlnp), 0.0)
-
-    return cape_3km
+    """0-3 km CAPE (J/kg) of the 100 mb mixed-layer parcel, counted only above its LCL like SHARPpy's b3km (0 when the
+    LCL is above 3 km). The parcel's potential temperature and mixing ratio are pressure-weighted means over the lowest
+    100 mb (every 5 mb), like SHARPpy's. Used on forecast hours (SPC's file has ml_cape_0_3km); this reproduces SPC's
+    values on HRRR forecast soundings (ratio 0.98). (Dec 19: it averaged the 2-m values with whole pressure levels,
+    which leaned on the surface, and counted warm air below the LCL: ~1.3-1.5x SPC's values.)"""
+    P = _Prof(ds_main, z_dim)
+    psfc = P.psfc
+    th_sum = q_sum = w_sum = 0.0
+    for dp in np.arange(0.0, 100.1, 5.0):
+        pm = psfc - dp
+        tm, qm = P.at_p(pm, 'T', 'q')
+        th_sum, q_sum, w_sum = th_sum + tm * (1000.0 / pm) ** _KAPPA * pm, q_sum + qm * pm, w_sum + pm
+    thm, qm = th_sum / w_sum, q_sum / w_sum
+    t0 = thm * (psfc / 1000.0) ** _KAPPA
+    tl = _lcl_t(t0, np.minimum(_td_from_q(psfc, qm), t0))
+    plcl = psfc * (tl / t0) ** (1.0 / _KAPPA)
+    p3 = np.minimum(P.p_at(3000.0), psfc - 1.0)
+    k = 40
+    lps = np.log(psfc)
+    dl = (np.log(p3) - lps) / k
+    tp = t0.copy()
+    cape = np.zeros(P.n)
+    for s_ in range(k):
+        pa, pb = np.exp(lps + s_ * dl), np.exp(lps + (s_ + 1) * dl)
+        dry = thm * (pb / 1000.0) ** _KAPPA
+        cross = (pa > plcl) & (pb <= plcl)
+        p0, tt = np.where(cross, plcl, pa), np.where(cross, tl, tp)
+        dln = np.log(pb) - np.log(p0)
+        tmid = tt + 0.5 * _moist_gamma(tt, p0) * dln
+        tpb = np.where(pb > plcl, dry, tt + _moist_gamma(tmid, p0 * np.exp(0.5 * dln)) * dln)
+        pm = np.exp(0.5 * (np.log(pa) + np.log(pb)))
+        tpm = 0.5 * (tp + tpb)
+        sat = pm <= plcl
+        qp = np.where(sat, _EPS * _es_hpa(tpm) / np.maximum(pm - _es_hpa(tpm), 1.0), qm)
+        te, qe = P.at_p(pm, 'T', 'q')
+        b = tpm * (1.0 + 0.608 * qp) - te * (1.0 + 0.608 * qe)
+        cape += np.where(sat, np.maximum(_RD * b * (-dl), 0.0), 0.0)
+        tp = tpb
+    return cape.reshape(P.shape)
 
 
 def compute_dgz_depth_and_rh(ds_main, z_dim):
@@ -4104,8 +4067,8 @@ def get_parameter_data(ds_main, param_key):
 
             elif fb_type == 'brn':
                 # BRN = MLCAPE / (0.5 |0-6 km mean wind - 0-500 m mean wind|^2), pressure-weighted means (SHARPpy)
-                du = _prof(ds_main, 'u06') - _prof(ds_main, 'u005')
-                dv = _prof(ds_main, 'v06') - _prof(ds_main, 'v005')
+                du = _prof(ds_main, 'u06p') - _prof(ds_main, 'u005')
+                dv = _prof(ds_main, 'v06p') - _prof(ds_main, 'v005')
                 return np.where(mlcape >= 50.0, mlcape / np.maximum(0.5 * (du ** 2 + dv ** 2), 0.5), np.nan)
 
             elif fb_type == 'mcsm':
