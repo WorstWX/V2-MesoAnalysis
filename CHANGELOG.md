@@ -6,6 +6,20 @@ When you change something, add a line under today's date: **Added** for new maps
 
 ## 2026-12-19
 
+### Fixed (code review)
+A review found that many composite maps didn't use SPC's formulas. Where SPC's analysis file doesn't carry a value (and on HRRR forecast hours, for all of them), the code had stand-in formulas that were rough guesses. Each is now SPC's or SHARPpy's definition (SHARPpy is the sounding code behind SPC's own), checked against SPC's values in the analysis file where it has them.
+- **Unit guesses.** Units came from each view's values, so the same field could come out in different units in different areas: precipitable water over northern New England showed 22–24 "inches", and on some views the conditional tornado probability and the SARS percentages were 100x too big. Units now come from the file's units only. SPC's file calls SHIP `shp` and the 100 mb mean mixing ratio `mixr_mean_100hPa`; the code was looking for other names, so it used its stand-ins on every analysis hour. It now reads both.
+- **Composites now computed to their published definitions:** derecho composite (the shear and mean-wind terms are in knots, so it was about 3x too low); EHI (from MLCAPE); supercell composite (effective shear term at most 1); SHIP (SHARPpy's, with SPC's correction); LHP; conditional sigtor probability (Togstad et al. 2011; equation 2 uses 0–1 km shear, not SRH, and the title now says so); non-supercell tornado parameter; violent tornado parameter; ESP; BRN; MCS maintenance probability; microburst composite; snow squall parameter; 0–3 km MLCAPE (it counted warm air below the LCL); DCAPE. The SARS maps now use the actual SARS analog method with SHARPpy's sounding database (`data/sars_hail.txt`, BSD license). Where SPC's file has the value, the formulas reproduce it: SCP, STP, SHIP, DCP and EHI exactly, snow squall to within 1%.
+- **SARS Sig. Hail Percentage** shows only the significant-hail percentage, as lines and shading. SARS has no "base hail percentage", so those lines were made up.
+- **Precipitation type** now uses the Bourgouin energy method (NCEP's version). The old rule had a gap between 0 and 0.5 °C and only gave rain, snow, sleet or freezing rain.
+- **HRRR forecast hours** no longer use HRRR's own CAPE, CIN, storm motion and SRH, which ran well below SPC's at the same time (SB and MU CAPE about 0.6x, effective SRH about 0.2x). They are now computed from the HRRR soundings the way SPC does it: SB, 100 mb mixed-layer and most-unstable CAPE and CIN; the effective inflow layer, with its top and bottom found between pressure levels; Bunkers storm motion from the 0–6 km wind, as in SPC's file; SRH with that motion; DCAPE. Effective SRH is taken over at least the lowest 500 m of the inflow layer, which is how SPC's own values behave when the layer is shallow. The mixed-layer CAPE map's "[HRRR 90mb mixed layer]" note is gone.
+
+### Changed (code review)
+- **Smoothing.** On the CAPE & CIN maps the CAPE and CIN are smoothed before the CONUS and region views are thinned. The smoothing width is the same as before, but small CAPE maxima no longer come and go between hours. The lapse-rate and LCL maps are smoothed by distance (6 km for an office, 18 km for CONUS), not by a fixed 6 km. On the 850mb Moisture Transport map, the height lines are smoothed 18–54 km and theta-e 12–36 km; both were 30–60 km, which blurred out fronts.
+- **Wind barbs** on the surface and pressure-level maps are smoothed over a quarter of the barb spacing, so each barb shows the wind around it rather than a single 3-km point.
+- **Data warnings** allow more change when the hours being compared are 2–3 hours apart.
+- The renderer computes the profile quantities once per hour for the whole grid, and each area uses its slice.
+
 ### Fixed
 - **CIN on the CAPE & CIN maps.** Areas with no CAPE counted as 0 J/kg of CIN when the map was smoothed, so the cap along the edge of the CAPE read too low, over the widest strip on Full CONUS. Those areas now count as missing. (0647241)
 
