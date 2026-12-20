@@ -1,4 +1,4 @@
-# Temporary (5): code-review checks on today's data (diag/diag.py against main's code).
+# Temporary (6): code-review checks on today's data (diag/diag.py against main's code).
 name: inspect-sfcoa
 on:
   push:
@@ -12,11 +12,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {ref: main}
-      - run: git fetch -q origin inspect-sfcoa && git show FETCH_HEAD:diag/diag.py > diag.py
+      - run: git fetch -q origin inspect-sfcoa && git show FETCH_HEAD:diag/diag2.py > diag2.py
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip, cache-dependency-path: requirements.txt}
       - run: pip install -q -r requirements.txt boto3
-      - run: python diag.py
+      - run: python diag2.py
         continue-on-error: true
       - run: |
           cd out && git init -q && git checkout -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@example.com commit -qm "review checks" &&
