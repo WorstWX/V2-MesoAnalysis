@@ -5385,10 +5385,11 @@ def _draw_map_png(file_path, parameter, wfo='Full CONUS', show_cwa=True, return_
                 if 0 <= code <= 10:
                     lo_v, la_v = lons_c[r_i, c_i], lats_c[r_i, c_i]
                     if lon_min <= lo_v <= lon_max and lat_min <= la_v <= lat_max:
-                        ax.text(lo_v, la_v, str(code), color=color_map.get(code, '#555555'),
+                        # placed in the map's own (projected) coordinates: no per-label reprojection, much faster
+                        ax.text(x_c[r_i, c_i], y_c[r_i, c_i], str(code), color=color_map.get(code, '#555555'),
                                 fontsize=cfg.get('ptype_fontsize', 8.0),
                                 fontweight='normal' if cfg.get('ptype_colors') or code == 0 else 'bold',
-                                ha='center', va='center', transform=ccrs.PlateCarree(), zorder=3)
+                                ha='center', va='center', zorder=3)
 
     elif cfg['plot_type'] == 'les1':
         bl_rh, dt_sfc_850, sbcape = data
