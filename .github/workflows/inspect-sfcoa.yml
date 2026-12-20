@@ -1,4 +1,4 @@
-# Temporary (12): what makes forecast hours differ from SPC (diag/diag8.py against main).
+# Temporary (13): Wobus moist adiabat vs SPC (diag/diag9.py against branch wobus).
 name: inspect-sfcoa
 on:
   push:
@@ -11,12 +11,12 @@ jobs:
     timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
-        with: {ref: main}
-      - run: git fetch -q origin inspect-sfcoa && git show FETCH_HEAD:diag/diag8.py > diag8.py
+        with: {ref: wobus}
+      - run: git fetch -q origin inspect-sfcoa && git show FETCH_HEAD:diag/diag9.py > diag9.py
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip, cache-dependency-path: requirements.txt}
       - run: pip install -q -r requirements.txt boto3
-      - run: python diag8.py
+      - run: python diag9.py
         continue-on-error: true
       - run: |
           cd out && git init -q && git checkout -q -b beta-test && git add . && git -c user.name=bot -c user.email=bot@example.com commit -qm "review checks" &&
