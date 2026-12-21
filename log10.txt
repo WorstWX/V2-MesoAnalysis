@@ -1,0 +1,24 @@
+Traceback (most recent call last):
+  File "/home/runner/work/V2-MesoAnalysis/V2-MesoAnalysis/diag10.py", line 36, in <module>
+    date_str, fname, cyc, atype = next(r for r in runs if kind in r[1])
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+StopIteration
+
+
+=== SPC final spc_post.t23z.sfcoa_hrrr.final.nc vs HRRR 22Z run, F01
+  points with SPC SBCAPE >= 100: 59730 sampled, 4049 of them >= 1000
+  HRRR minus SPC 2-m temperature (K)   : median -0.40, at SBCAPE>=1000 -0.30
+  HRRR minus SPC 2-m dewpoint (K)      : median -1.17, at SBCAPE>=1000 -1.26
+  HRRR minus SPC surface pressure (hPa): median +0.30, at SBCAPE>=1000 +0.40
+  SB CAPE from HRRR 2-m air, pseudo, 50 steps: r=0.847 ratio=0.536 median diff=-184.5 (n=59730); at >=1000: r=0.694 ratio=0.589 median diff=-492.8 (n=4049)
+  SB CAPE from HRRR 2-m air, pseudo, 150 steps: r=0.848 ratio=0.534 median diff=-184.7 (n=59730); at >=1000: r=0.693 ratio=0.589 median diff=-494.1 (n=4049)
+  SB CAPE from HRRR 2-m air, wobus, 50 steps: r=0.853 ratio=0.522 median diff=-187.5 (n=59730); at >=1000: r=0.698 ratio=0.611 median diff=-475.0 (n=4049)
+  SB CAPE from HRRR 2-m air, wobus, 150 steps: r=0.854 ratio=0.517 median diff=-188.7 (n=59730); at >=1000: r=0.698 ratio=0.609 median diff=-479.1 (n=4049)
+  SB CAPE from SPC 2-m air, pseudo, 50 steps: r=0.987 ratio=0.949 median diff=-23.4 (n=59730); at >=1000: r=0.958 ratio=0.965 median diff=-42.4 (n=4049)
+  SB CAPE from SPC 2-m air, pseudo, 150 steps: r=0.987 ratio=0.949 median diff=-23.2 (n=59730); at >=1000: r=0.959 ratio=0.964 median diff=-43.0 (n=4049)
+  SB CAPE from SPC 2-m air, wobus, 50 steps: r=0.978 ratio=0.939 median diff=-24.4 (n=59730); at >=1000: r=0.935 ratio=0.986 median diff=-16.8 (n=4049)
+  SB CAPE from SPC 2-m air, wobus, 150 steps: r=0.978 ratio=0.934 median diff=-26.5 (n=59730); at >=1000: r=0.934 ratio=0.983 median diff=-20.6 (n=4049)
+  SB LI (SPC 2-m air, HRRR 500 mb), pseudo: median ours - SPC -0.23 K; where SPC LI <= -2: -0.43 K
+  SB LI (SPC 2-m air, HRRR 500 mb), wobus: median ours - SPC +0.26 K; where SPC LI <= -2: -0.05 K
+  SB LCL height ours - SPC: median -8 m
+done
